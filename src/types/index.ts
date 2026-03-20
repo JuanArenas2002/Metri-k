@@ -91,11 +91,20 @@ export interface Publication {
   id: string;
   title: string;
   year: number;
-  type: 'journal' | 'conference' | 'book' | 'article';
+  type: string; // 'journal' | 'conference' | 'book' | 'article' | 'GNC' | 'DTI' | 'ASC' | 'FRH' | etc.
+  subtype?: string;
   journal?: string;
   doi?: string;
   url?: string;
-  status: 'published' | 'pending' | 'in_press';
+  status: string; // 'published' | 'pending' | 'in_press' | 'Publicado' | 'Pendiente Aval' | etc.
+}
+
+export interface ProductionMetrics {
+  gnc: number;
+  dti: number;
+  asc: number;
+  frh: number;
+  projects: number;
 }
 
 export interface ResearchProject {
@@ -147,6 +156,10 @@ export interface ResearcherProfile {
   bio?: string;
   profileImage?: string;
   specialty?: string;
+  institution?: string;
+  degree?: string;
+  researchCategory?: string;
+  researchLines?: string[];
   hIndex?: number;
   citationCount?: number;
   documents?: number;
@@ -158,4 +171,178 @@ export interface ResearcherProfile {
     researchGate?: string;
     linkedin?: string;
   };
+}
+
+// ── Author Charts Metrics Types ───────────────────────────────────────────────
+
+export interface AuthorGeneralMetrics {
+  total_publications: number;
+  total_citations: number;
+  h_index: number;
+  cpp: number;
+  avg_publications_per_year: number;
+  years_active_count: number;
+  years_active_from: number;
+  years_active_to: number;
+  most_cited_pub_count: number;
+}
+
+export interface AuthorPublicationByYear {
+  year: number;
+  publications_count: number;
+  citations_count: number;
+  avg_citations_per_pub: number;
+}
+
+export interface AuthorPublicationType {
+  type_name: string;
+  count: number;
+  percentage: number;
+}
+
+export interface AuthorTopJournal {
+  journal_name: string;
+  publications_count: number;
+  total_citations: number;
+  avg_citations: number;
+  issn?: string;
+}
+
+export interface AuthorOpenAccess {
+  open_access_count: number;
+  open_access_percentage: number;
+  total_with_oa_status: number;
+  oa_status_distribution: Record<string, number>;
+}
+
+export interface AuthorChartsMetrics {
+  author_id: number;
+  author_name: string;
+  orcid?: string;
+  general_metrics: AuthorGeneralMetrics;
+  publications_by_year: AuthorPublicationByYear[];
+  publication_types: AuthorPublicationType[];
+  top_journals: AuthorTopJournal[];
+  open_access: AuthorOpenAccess;
+  institutional_publications: number;
+  languages: Record<string, number>;
+}
+
+// ── Author Inventory Types ────────────────────────────────────────────────────
+
+export interface InventoryProduct {
+  id: number;
+  title: string;
+  doi?: string;
+  publication_year?: number;
+  publication_date?: string;
+  publication_type?: string;
+  source_journal?: string;
+  issn?: string;
+  citation_count: number;
+  is_open_access?: boolean;
+  field_provenance?: Record<string, string>;
+  sources: string[];
+  source_links: Record<string, string>;
+}
+
+export interface InventoryTypeSummary {
+  publication_type: string;
+  count: number;
+}
+
+export interface InventorySourceSummary {
+  source: string;
+  count: number;
+}
+
+export interface InventoryYearSummary {
+  year?: number;
+  count: number;
+}
+
+export interface InventorySummaryData {
+  total_products: number;
+  total_citations: number;
+  by_type: InventoryTypeSummary[];
+  by_source: InventorySourceSummary[];
+  by_year: InventoryYearSummary[];
+  sources_coverage: Record<string, number>;
+}
+
+export interface AuthorInventoryResponse {
+  author: {
+    id: number;
+    name: string;
+    pub_count: number;
+    scopus_id?: string;
+    orcid?: string;
+  };
+  summary: InventorySummaryData;
+  products: InventoryProduct[];
+}
+
+// ── Scopus Analysis Types ─────────────────────────────────────────────────────
+// Scopus Analysis Types
+export interface PublicationByYear {
+  year: number;
+  count: number;
+  percentage: number;
+  citations: number;
+  avg_citations_per_publication: number;
+}
+
+export interface CitationByYear {
+  year: number;
+  citations: number;
+  publications: number;
+}
+
+export interface PublicationDetail {
+  id: number;
+  title: string;
+  year: number;
+  doi?: string;
+  citations: number;
+  publication_type: string;
+  source_journal?: string;
+  url?: string;
+  authors_count?: number;
+  is_open_access?: boolean;
+}
+
+export interface ScopusStatistics {
+  total_publications: number;
+  total_citations: number;
+  min_year: number;
+  max_year: number;
+  avg_per_year: number;
+  peak_year: number;
+  peak_publications: number;
+  active_years: number;
+  h_index: number;
+  citation_per_publication: number;
+  percent_cited: number;
+  publications_by_year: PublicationByYear[];
+  citations_by_year: CitationByYear[];
+  publications_detail: PublicationDetail[];
+}
+
+export interface ScopusAnalysisResponse {
+  success: boolean;
+  message: string;
+  query_used: string;
+  total_publications: number;
+  total_citations: number;
+  statistics: ScopusStatistics;
+  publications_by_year: PublicationByYear[];
+  citations_by_year: CitationByYear[];
+  publications_detail: PublicationDetail[];
+  top_cited_publications: PublicationDetail[];
+  publication_types_distribution: Record<string, number>;
+  journals_distribution: Record<string, number>;
+  findings_positive?: string[];
+  findings_negative?: string[];
+  findings_notes?: string[];
+  generated_at: string;
 }

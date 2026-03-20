@@ -1,97 +1,447 @@
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import useResearchers from '../hooks/useResearchers';
+import useResearchers, { type Author } from '../hooks/useResearchers';
+import { platformUrl } from '../config/externalLinks';
+
+// ── Keyframe styles injected once ─────────────────────────────────────────────
+const ANIM_STYLE = `
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.card-in {
+  animation: cardIn 0.28s ease both;
+}
+`;
+
+// ── Avatar ────────────────────────────────────────────────────────────────────
+const AVATAR_GRADIENTS = [
+  ['#0056b3', '#0099ff'],
+  ['#7c3aed', '#a78bfa'],
+  ['#0f766e', '#2dd4bf'],
+  ['#b45309', '#fbbf24'],
+  ['#be123c', '#fb7185'],
+  ['#0369a1', '#38bdf8'],
+];
+function getGradient(id: number) {
+  return AVATAR_GRADIENTS[id % AVATAR_GRADIENTS.length];
+}
+
+// ── Skeleton card ─────────────────────────────────────────────────────────────
+function SkeletonCard() {
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex flex-col items-center animate-pulse">
+      <div className="w-20 h-20 rounded-full bg-slate-200 mb-4" />
+      <div className="h-4 bg-slate-200 rounded w-3/4 mb-2" />
+      <div className="h-3 bg-slate-100 rounded w-1/2 mb-4" />
+      <div className="w-full border-t border-slate-100 pt-3 grid grid-cols-2 gap-2">
+        <div className="h-8 bg-slate-100 rounded" />
+        <div className="h-8 bg-slate-100 rounded" />
+      </div>
+      <div className="w-full mt-3 flex gap-1.5 justify-center">
+        <div className="h-5 w-12 bg-slate-100 rounded-full" />
+        <div className="h-5 w-16 bg-slate-100 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+// ── Skeleton row ──────────────────────────────────────────────────────────────
+function SkeletonRow() {
+  return (
+    <tr className="border-b border-slate-100 animate-pulse">
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-4">
+          <div className="w-10 h-10 rounded-full bg-slate-200 flex-shrink-0" />
+          <div className="space-y-2">
+            <div className="h-4 bg-slate-200 rounded w-44" />
+            <div className="h-3 bg-slate-100 rounded w-20" />
+          </div>
+        </div>
+      </td>
+      <td className="px-6 py-4"><div className="h-4 bg-slate-200 rounded w-10" /></td>
+      <td className="px-6 py-4"><div className="h-4 bg-slate-100 rounded w-32" /></td>
+      <td className="px-6 py-4">
+        <div className="flex gap-1.5">
+          <div className="h-5 w-12 bg-slate-100 rounded-full" />
+          <div className="h-5 w-14 bg-slate-100 rounded-full" />
+        </div>
+      </td>
+      <td className="px-6 py-4" />
+    </tr>
+  );
+}
+
+// ── Researcher card ───────────────────────────────────────────────────────────
+function ResearcherCard({
+  author,
+  onClick,
+  index,
+}: {
+  author: Author;
+  onClick: () => void;
+  index: number;
+}) {
+  const [from, to] = getGradient(author.id);
+  const initials = author.name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+  return (
+    <div
+      onClick={onClick}
+      className="card-in bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex flex-col items-center text-center cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group"
+      style={{ animationDelay: `${Math.min(index * 35, 280)}ms` }}
+    >
+      <div
+        className="w-20 h-20 rounded-full flex items-center justify-center text-white font-extrabold text-2xl mb-4 flex-shrink-0 shadow-sm"
+        style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
+      >
+        {initials}
+      </div>
+
+      <h3 className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors leading-snug mb-1 line-clamp-2">
+        {author.name}
+      </h3>
+
+      {author.is_institutional && (
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-wider mb-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+          Institucional
+        </span>
+      )}
+
+      <div className="w-full border-t border-slate-100 mt-3 pt-3 grid grid-cols-2 gap-2">
+        <div>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Productos</p>
+          <p className="text-base font-extrabold text-slate-800">{author.pub_count}</p>
+        </div>
+        <div>
+          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">ORCID</p>
+          <p className="text-xs font-semibold text-slate-600 truncate">
+            {author.orcid ? author.orcid.replace('https://orcid.org/', '') : '—'}
+          </p>
+        </div>
+      </div>
+
+      <div className="w-full mt-3 flex flex-wrap justify-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+        {author.orcid && (
+          <a href={platformUrl.orcid(author.orcid)!} target="_blank" rel="noopener noreferrer"
+            className="text-[10px] font-semibold bg-green-50 text-green-700 border border-green-100 px-2 py-0.5 rounded-full hover:bg-green-100 transition-colors">
+            ORCID
+          </a>
+        )}
+        {author.scopus_id && (
+          <a href={platformUrl.scopus(author.scopus_id)!} target="_blank" rel="noopener noreferrer"
+            className="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-full hover:bg-amber-100 transition-colors">
+            Scopus
+          </a>
+        )}
+        {author.wos_id && (
+          <a href={platformUrl.wos(author.wos_id)!} target="_blank" rel="noopener noreferrer"
+            className="text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-100 px-2 py-0.5 rounded-full hover:bg-teal-100 transition-colors">
+            WoS
+          </a>
+        )}
+        {author.cvlac_id && (
+          <a href={platformUrl.cvlac(author.cvlac_id)!} target="_blank" rel="noopener noreferrer"
+            className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full hover:bg-indigo-100 transition-colors">
+            CvLAC
+          </a>
+        )}
+        {author.openalex_id && (
+          <a href={platformUrl.openalex(author.openalex_id)!} target="_blank" rel="noopener noreferrer"
+            className="text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 rounded-full hover:bg-slate-200 transition-colors">
+            OpenAlex
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── List row ──────────────────────────────────────────────────────────────────
+function ResearcherRow({
+  author,
+  onClick,
+  index,
+}: {
+  author: Author;
+  onClick: () => void;
+  index: number;
+}) {
+  const [from, to] = getGradient(author.id);
+  const initials = author.name
+    .split(' ')
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+
+  return (
+    <tr
+      onClick={onClick}
+      className="card-in hover:bg-slate-50/70 cursor-pointer transition-colors group border-b border-slate-100 last:border-0"
+      style={{ animationDelay: `${Math.min(index * 25, 200)}ms` }}
+    >
+      <td className="px-6 py-4">
+        <div className="flex items-center gap-4">
+          <div
+            className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+            style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
+          >
+            {initials}
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">
+              {author.name}
+            </p>
+            {author.is_institutional && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 uppercase tracking-wider">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                Institucional
+              </span>
+            )}
+          </div>
+        </div>
+      </td>
+      <td className="px-6 py-4 text-sm font-semibold text-slate-700">{author.pub_count}</td>
+      <td className="px-6 py-4 text-xs text-slate-500 font-mono">
+        {author.orcid ? author.orcid.replace('https://orcid.org/', '') : '—'}
+      </td>
+      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+        <div className="flex flex-wrap gap-1.5">
+          {author.orcid && (
+            <a href={platformUrl.orcid(author.orcid)!} target="_blank" rel="noopener noreferrer"
+              className="text-[10px] font-semibold bg-green-50 text-green-700 border border-green-100 px-2 py-0.5 rounded-full hover:bg-green-100 transition-colors">ORCID</a>
+          )}
+          {author.scopus_id && (
+            <a href={platformUrl.scopus(author.scopus_id)!} target="_blank" rel="noopener noreferrer"
+              className="text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-full hover:bg-amber-100 transition-colors">Scopus</a>
+          )}
+          {author.wos_id && (
+            <a href={platformUrl.wos(author.wos_id)!} target="_blank" rel="noopener noreferrer"
+              className="text-[10px] font-semibold bg-teal-50 text-teal-700 border border-teal-100 px-2 py-0.5 rounded-full hover:bg-teal-100 transition-colors">WoS</a>
+          )}
+          {author.cvlac_id && (
+            <a href={platformUrl.cvlac(author.cvlac_id)!} target="_blank" rel="noopener noreferrer"
+              className="text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full hover:bg-indigo-100 transition-colors">CvLAC</a>
+          )}
+          {author.openalex_id && (
+            <a href={platformUrl.openalex(author.openalex_id)!} target="_blank" rel="noopener noreferrer"
+              className="text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 rounded-full hover:bg-slate-200 transition-colors">OpenAlex</a>
+          )}
+        </div>
+      </td>
+      <td className="px-6 py-4 text-right">
+        <span className="material-symbols-outlined text-slate-300 group-hover:text-blue-500 transition-colors text-[20px]">
+          chevron_right
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+// ── Page ─────────────────────────────────────────────────────────────────────
+type ViewMode = 'grid' | 'list';
+
+const SKELETON_COUNT = { grid: 10, list: 8 };
 
 export default function ResearchersList() {
   const navigate = useNavigate();
-  const { researchers, isLoading, error } = useResearchers({ limit: 12 });
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const { researchers, isLoading, error, query, search } = useResearchers({ limit: 50 });
 
-  const handleResearcherClick = (id: number) => {
-    navigate(`/investigador/${id}`);
-  };
+  // Keep last non-empty result to show while a new search loads
+  const prevRef = useRef<Author[]>([]);
+  useEffect(() => {
+    if (!isLoading && researchers.length > 0) {
+      prevRef.current = researchers;
+    }
+  }, [isLoading, researchers]);
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Cargando investigadores...</p>
-        </div>
-      </div>
-    );
-  }
+  const handleClick = (id: number) => navigate(`/investigador/${id}`);
 
-  if (error) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center text-red-600">
-          <p className="font-semibold mb-2">Error al cargar</p>
-          <p className="text-sm">{error}</p>
-        </div>
-      </div>
-    );
-  }
+  const isFirstLoad = isLoading && prevRef.current.length === 0;
+  const isRefreshing = isLoading && prevRef.current.length > 0;
 
-  if (researchers.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] text-center">
-        <span className="material-symbols-outlined text-6xl text-gray-300 mb-4">
-          person_search
-        </span>
-        <h2 className="text-xl font-semibold text-gray-700 mb-2">Sin investigadores</h2>
-        <p className="text-gray-500">
-          {error ? 'Error al cargar investigadores' : 'No hay investigadores disponibles'}
-        </p>
-      </div>
-    );
-  }
+  // What to render: if refreshing → stale data dimmed; otherwise the real list
+  const displayed = isRefreshing ? prevRef.current : researchers;
+
+  // Key to force re-mount (re-trigger animations) when results change
+  const gridKey = isLoading ? 'loading' : `results-${researchers.map((a) => a.id).join('-')}`;
 
   return (
-    <div className="space-y-6 lg:space-y-8">
-      {/* Header */}
-      <div className="space-y-2">
-        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold text-gray-900">Investigadores</h1>
-        <p className="text-gray-600 text-base md:text-lg">
-          Conoce a nuestro equipo de investigadores
-        </p>
-      </div>
+    <>
+      {/* Inject keyframe animation */}
+      <style>{ANIM_STYLE}</style>
 
-      {/* Researchers Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6 lg:gap-8">
-        {researchers.map((researcher) => (
-          <div
-            key={researcher.id}
-            onClick={() => handleResearcherClick(researcher.id)}
-            className="bg-white rounded-lg border border-slate-200 p-6 lg:p-8 cursor-pointer hover:shadow-lg hover:-translate-y-1 transition-all duration-200 hover:border-blue-300"
-          >
-            {/* Avatar - Icon placeholder */}
-            <div className="flex justify-center mb-4">
-              <div className="w-24 h-24 md:w-28 md:h-28 lg:w-32 lg:h-32 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white">
-                <span className="material-symbols-outlined text-5xl md:text-6xl">person</span>
-              </div>
-            </div>
+      <div className="space-y-6">
+        {/* ── Page header ── */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
+              Investigadores
+            </h1>
+            <p className="text-sm text-slate-500 mt-1 transition-all duration-300">
+              {isLoading
+                ? 'Buscando...'
+                : query
+                ? `${researchers.length} resultado${researchers.length !== 1 ? 's' : ''} para "${query}"`
+                : `${researchers.length} investigador${researchers.length !== 1 ? 'es' : ''} disponible${researchers.length !== 1 ? 's' : ''}`}
+            </p>
+          </div>
 
-            {/* Info */}
-            <div className="text-center space-y-2">
-              <h3 className="text-lg md:text-xl font-semibold text-gray-900 truncate">
-                {researcher.name}
-              </h3>
-              <p className="text-sm md:text-base text-blue-600 font-medium">
-                Publicaciones: {researcher.pub_count}
-              </p>
-              {researcher.orcid && (
-                <p className="text-xs md:text-sm text-gray-500">
-                  ORCID: {researcher.orcid}
-                </p>
-              )}
-              <div className="pt-2 border-t border-slate-100">
-                <p className="text-xs text-gray-400">
-                  ID: {researcher.id}
-                </p>
-              </div>
+          {/* View toggle */}
+          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg self-start sm:self-auto">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${
+                viewMode === 'grid' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">grid_view</span>
+              Tarjetas
+            </button>
+            <button
+              onClick={() => setViewMode('list')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${
+                viewMode === 'list' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              <span className="material-symbols-outlined text-[18px]">view_list</span>
+              Lista
+            </button>
+          </div>
+        </div>
+
+        {/* ── Search bar ── */}
+        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+          <div className="relative max-w-lg">
+            {/* Spinner or search icon */}
+            {isLoading ? (
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5">
+                <span className="block w-5 h-5 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin" />
+              </span>
+            ) : (
+              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-slate-400">
+                search
+              </span>
+            )}
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+              placeholder="Buscar por nombre u ORCID exacto..."
+              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
+            />
+            {query && !isLoading && (
+              <button
+                onClick={() => search('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-400 mt-2 ml-1">
+            Búsqueda flexible por nombre · ORCID exacto también funciona
+          </p>
+        </div>
+
+        {/* ── Error ── */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
+            <span className="material-symbols-outlined text-red-500">error</span>
+            <div>
+              <p className="text-sm font-semibold text-red-700">Error al cargar investigadores</p>
+              <p className="text-xs text-red-500 mt-0.5">{error}</p>
             </div>
           </div>
-        ))}
+        )}
+
+        {/* ── Grid view ── */}
+        {viewMode === 'grid' && !error && (
+          <div
+            key={gridKey}
+            className={`grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 transition-opacity duration-200 ${
+              isRefreshing ? 'opacity-40 pointer-events-none select-none' : 'opacity-100'
+            }`}
+          >
+            {isFirstLoad
+              ? Array.from({ length: SKELETON_COUNT.grid }).map((_, i) => <SkeletonCard key={i} />)
+              : displayed.map((author, i) => (
+                  <ResearcherCard
+                    key={author.id}
+                    author={author}
+                    onClick={() => handleClick(author.id)}
+                    index={i}
+                  />
+                ))}
+          </div>
+        )}
+
+        {/* ── List view ── */}
+        {viewMode === 'list' && !error && (
+          <div
+            className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-opacity duration-200 ${
+              isRefreshing ? 'opacity-40 pointer-events-none select-none' : 'opacity-100'
+            }`}
+          >
+            <div className="overflow-x-auto">
+          <table className="w-full border-collapse min-w-[560px]">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-100">
+                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Investigador</th>
+                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Productos</th>
+                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">ORCID</th>
+                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Identificadores</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody key={gridKey}>
+                {isFirstLoad
+                  ? Array.from({ length: SKELETON_COUNT.list }).map((_, i) => <SkeletonRow key={i} />)
+                  : displayed.map((author, i) => (
+                      <ResearcherRow
+                        key={author.id}
+                        author={author}
+                        onClick={() => handleClick(author.id)}
+                        index={i}
+                      />
+                    ))}
+              </tbody>
+            </table>
+          </div>
+          </div>
+        )}
+
+        {/* ── Empty state ── */}
+        {!isLoading && !error && researchers.length === 0 && (
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm py-20 flex flex-col items-center text-center card-in">
+            <span className="material-symbols-outlined text-6xl text-slate-200 mb-4">person_search</span>
+            <h2 className="text-lg font-bold text-slate-700 mb-1">
+              {query ? 'Sin resultados' : 'No hay investigadores'}
+            </h2>
+            <p className="text-sm text-slate-400 max-w-xs">
+              {query
+                ? `No se encontraron investigadores con "${query}". Intenta con otro término.`
+                : 'No hay investigadores disponibles en este momento.'}
+            </p>
+            {query && (
+              <button
+                onClick={() => search('')}
+                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+              >
+                Limpiar búsqueda
+              </button>
+            )}
+          </div>
+        )}
       </div>
-    </div>
+    </>
   );
 }

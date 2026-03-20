@@ -3,19 +3,12 @@ import { ICONS } from '../../constants';
 
 interface HeaderProps {
   title: string;
+  onMenuClick?: () => void;
   onSearch?: (query: string) => void;
   userAvatar?: string;
 }
 
-/**
- * Header Component
- * Top navigation bar with title, search, notifications, help and user avatar
- */
-const Header: React.FC<HeaderProps> = ({
-  title,
-  onSearch,
-  userAvatar,
-}) => {
+const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvatar }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -25,17 +18,27 @@ const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md shadow-[0_12px_32px_-4px_rgba(0,36,66,0.06)] px-8 py-4 w-full">
-      <div className="flex justify-between items-center">
-        {/* Left Section - Title */}
-        <div className="flex items-center gap-6 min-w-0">
-          <h2 className="text-[#002442] font-headline font-bold text-lg truncate">{title}</h2>
-        </div>
+    <header className="sticky top-0 z-[60] bg-white/90 backdrop-blur-md shadow-[0_4px_24px_-4px_rgba(0,36,66,0.08)] px-4 sm:px-6 lg:px-8 py-3 w-full">
+      <div className="flex items-center gap-3">
 
-        {/* Right Section - Search, Notifications, Help, Avatar */}
-        <div className="flex items-center gap-4">
-          {/* Search Input */}
-          <div className="relative group hidden sm:block">
+        {/* Hamburger — mobile only */}
+        <button
+          onClick={onMenuClick}
+          className="lg:hidden flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors flex-shrink-0"
+          aria-label="Abrir menú"
+        >
+          <span className="material-symbols-outlined text-[22px]">{ICONS.MENU}</span>
+        </button>
+
+        {/* Title */}
+        <h2 className="text-[#002442] font-headline font-bold text-base sm:text-lg truncate flex-1 min-w-0">
+          {title}
+        </h2>
+
+        {/* Right actions */}
+        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          {/* Search — hidden on smallest screens */}
+          <div className="relative hidden md:block">
             <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">
               {ICONS.SEARCH}
             </span>
@@ -44,30 +47,23 @@ const Header: React.FC<HeaderProps> = ({
               placeholder="Buscar"
               value={searchQuery}
               onChange={handleSearchChange}
-              className="bg-surface-container-low border-none rounded-full px-4 py-1.5 text-sm w-64 focus:ring-1 focus:ring-primary pl-9 outline-none transition-all"
+              className="bg-slate-100 border-none rounded-full px-4 py-1.5 text-sm w-48 lg:w-64 focus:ring-2 focus:ring-blue-400 pl-9 outline-none transition-all"
             />
           </div>
 
-          {/* Notifications Button */}
-          <button className="text-on-surface-variant hover:text-primary transition-colors">
-            <span className="material-symbols-outlined">{ICONS.NOTIFICATIONS}</span>
+          <button className="text-slate-500 hover:text-blue-600 transition-colors">
+            <span className="material-symbols-outlined text-[22px]">{ICONS.NOTIFICATIONS}</span>
           </button>
 
-          {/* Help Button */}
-          <button className="text-on-surface-variant hover:text-primary transition-colors hidden sm:block">
-            <span className="material-symbols-outlined">{ICONS.HELP}</span>
+          <button className="text-slate-500 hover:text-blue-600 transition-colors hidden sm:block">
+            <span className="material-symbols-outlined text-[22px]">{ICONS.HELP}</span>
           </button>
 
-          {/* User Avatar */}
-          <div className="h-8 w-8 rounded-full bg-secondary-container overflow-hidden">
+          <div className="h-8 w-8 rounded-full bg-blue-600 overflow-hidden flex-shrink-0">
             {userAvatar ? (
-              <img
-                src={userAvatar}
-                alt="User profile"
-                className="w-full h-full object-cover"
-              />
+              <img src={userAvatar} alt="User profile" className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white text-xs font-bold">
+              <div className="w-full h-full bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center text-white text-xs font-bold">
                 U
               </div>
             )}

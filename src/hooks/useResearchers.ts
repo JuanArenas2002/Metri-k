@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { api } from '../services/api';
 
 /**
@@ -20,105 +20,139 @@ export interface Author {
 }
 
 interface UseResearchersOptions {
-  skip?: number;
   limit?: number;
-  search?: string;
+}
+
+const DEBOUNCE_MS = 350;
+
+/**
+ * Normalise a single raw API item into a typed Author.
+ * Handles field name variations between /authors and /authors/search endpoints.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function normalizeAuthor(raw: any): Author {
+  return {
+    id:              raw.id,
+    name:            raw.name ?? raw.full_name ?? '',
+    normalized_name: raw.normalized_name ?? raw.normalizedName ?? raw.name ?? '',
+    orcid:           raw.orcid ?? undefined,
+    openalex_id:     raw.openalex_id ?? raw.openalexId ?? raw.openalex ?? undefined,
+    scopus_id:       raw.scopus_id ?? raw.scopusId ?? raw.scopus ?? undefined,
+    wos_id:          raw.wos_id ?? raw.wosId ?? raw.wos ?? undefined,
+    cvlac_id:        raw.cvlac_id ?? raw.cvlacId ?? raw.cvlac ?? undefined,
+    is_institutional: raw.is_institutional ?? raw.isInstitutional ?? raw.institutional ?? false,
+    // pub_count might come under several names depending on the endpoint
+    pub_count: raw.pub_count
+      ?? raw.publication_count
+      ?? raw.publications_count
+      ?? raw.products_count
+      ?? raw.total_publications
+      ?? raw.pubCount
+      ?? 0,
+    created_at: raw.created_at ?? raw.createdAt ?? '',
+    updated_at: raw.updated_at ?? raw.updatedAt ?? '',
+  };
+}
+
+/**
+ * Extract and normalise any API response shape into Author[]
+ */
+function extractAuthors(response: unknown): Author[] {
+  let raw: unknown[] = [];
+
+  if (Array.isArray(response)) {
+    raw = response;
+  } else if (response && typeof response === 'object') {
+    const r = response as Record<string, unknown>;
+    for (const key of ['data', 'results', 'items', 'authors']) {
+      if (Array.isArray(r[key])) { raw = r[key] as unknown[]; break; }
+    }
+  }
+
+  return raw.map(normalizeAuthor);
 }
 
 /**
  * useResearchers Hook
- * Manages researchers/authors list state and data fetching
- * Integrated with API endpoints
+ * Manages researchers list with debounced quick-search
+ * Uses /authors/search?q=...&limit=... when a query is provided,
+ * falls back to /authors?limit=... for the initial load.
  */
 export const useResearchers = (options?: UseResearchersOptions) => {
+  const limit = options?.limit ?? 20;
+
   const [researchers, setResearchers] = useState<Author[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [total, setTotal] = useState(0);
-  const [skip, setSkip] = useState(options?.skip || 0);
-  const [limit, setLimit] = useState(options?.limit || 20);
+  const [query, setQuery] = useState('');
 
-  // Fetch researchers from API
-  const fetchResearchers = useCallback(async (fetchOptions?: UseResearchersOptions) => {
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ── Low-level fetch ──────────────────────────────────────────────────────
+  const doFetch = useCallback(async (q: string) => {
     setIsLoading(true);
     setError(null);
     try {
-      const params = {
-        skip: fetchOptions?.skip ?? skip,
-        limit: fetchOptions?.limit ?? limit,
-        search: fetchOptions?.search,
-      };
-
-      const response = await api.getAuthors(params);
-
-      // Handle both array and paginated response formats
-      if (Array.isArray(response)) {
-        setResearchers(response);
-        setTotal(response.length);
-      } else if (response?.data && Array.isArray(response.data)) {
-        setResearchers(response.data);
-        setTotal(response.total || response.data.length);
-      } else if (response?.results && Array.isArray(response.results)) {
-        // Handle results key format
-        setResearchers(response.results);
-        setTotal(response.total || response.count || response.results.length);
-      } else if (typeof response === 'object' && response !== null) {
-        // Try to find any array in the response
-        const arrayKey = Object.keys(response).find(key => Array.isArray(response[key]));
-        if (arrayKey) {
-          setResearchers(response[arrayKey]);
-          setTotal(response.total || response[arrayKey].length);
-        } else {
-          throw new Error('Could not find array in API response');
-        }
+      let response: unknown;
+      if (q.trim().length > 0) {
+        response = await api.searchAuthors({ q: q.trim(), limit });
       } else {
-        throw new Error(`Invalid API response format: ${typeof response}`);
+        response = await api.getAuthors({ limit });
       }
+
+      let authors = extractAuthors(response);
+
+      // If the search endpoint returned authors without pub_count, enrich them
+      // individually using getAuthorById (only for small result sets).
+      const missing = authors.filter((a) => a.pub_count === 0);
+      if (missing.length > 0 && missing.length === authors.length && missing.length <= 20) {
+        const enriched = await Promise.allSettled(
+          authors.map((a) => api.getAuthorById(a.id))
+        );
+        authors = authors.map((a, i) => {
+          const result = enriched[i];
+          if (result.status === 'fulfilled') {
+            return normalizeAuthor({ ...a, ...result.value });
+          }
+          return a;
+        });
+      }
+
+      setResearchers(authors);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch researchers');
-      console.error('Error fetching researchers:', err);
+      setError(err instanceof Error ? err.message : 'Error al cargar investigadores');
       setResearchers([]);
     } finally {
       setIsLoading(false);
     }
-  }, [skip, limit]);
+  }, [limit]);
 
-  // Auto-fetch on mount or when options change
+  // ── Initial load ─────────────────────────────────────────────────────────
   useEffect(() => {
-    fetchResearchers(options);
+    doFetch('');
+  }, [doFetch]);
+
+  // ── Debounced search ─────────────────────────────────────────────────────
+  const search = useCallback((value: string) => {
+    setQuery(value);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      doFetch(value);
+    }, DEBOUNCE_MS);
+  }, [doFetch]);
+
+  // Cleanup on unmount
+  useEffect(() => () => {
+    if (debounceRef.current) clearTimeout(debounceRef.current);
   }, []);
-
-  // Search researchers
-  const search = useCallback((query: string) => {
-    setSkip(0);
-    fetchResearchers({ skip: 0, limit, search: query });
-  }, [limit, fetchResearchers]);
-
-  // Pagination handlers
-  const nextPage = useCallback(() => {
-    const newSkip = skip + limit;
-    setSkip(newSkip);
-    fetchResearchers({ skip: newSkip, limit });
-  }, [skip, limit, fetchResearchers]);
-
-  const prevPage = useCallback(() => {
-    const newSkip = Math.max(0, skip - limit);
-    setSkip(newSkip);
-    fetchResearchers({ skip: newSkip, limit });
-  }, [skip, limit, fetchResearchers]);
 
   return {
     researchers,
     isLoading,
     error,
-    total,
-    skip,
-    limit,
-    setLimit,
+    query,
     search,
-    fetchResearchers,
-    nextPage,
-    prevPage,
+    refetch: () => doFetch(query),
   };
 };
 

@@ -5,8 +5,8 @@
 
 import axios, { AxiosInstance } from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
-const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT || '30000');
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT as string);
 
 /**
  * Axios instance with default configuration
@@ -59,6 +59,15 @@ export const api = {
   },
 
   /**
+   * Quick search authors by name (ILIKE) or exact ORCID — no pagination
+   * Params: q (min 1 char), limit (default 20, max 100)
+   */
+  async searchAuthors(params: { q: string; limit?: number }) {
+    const response = await axiosInstance.get('/authors/search', { params });
+    return response.data;
+  },
+
+  /**
    * Get research group by ID
    */
   async getGroupById(groupId: string | number) {
@@ -95,6 +104,74 @@ export const api = {
    */
   async getGroupODS(groupId: string | number) {
     const response = await axiosInstance.get(`/groups/${groupId}/ods`);
+    return response.data;
+  },
+
+  /**
+   * Get productions/publications for an author (paginated)
+   * @deprecated Use getAuthorInventory instead
+   */
+  async getAuthorProductions(authorId: string | number, params?: { skip?: number; limit?: number; type?: string }) {
+    const response = await axiosInstance.get(`/authors/${authorId}/inventory`, { params });
+    return response.data;
+  },
+
+  /**
+   * Get full inventory of an author via /authors/inventory?author_id=X
+   * Returns author info, summary stats, and full product list with source links.
+   */
+  async getAuthorInventory(
+    authorId: string | number,
+    params?: {
+      year?: number;
+      publication_type?: string;
+      source?: string;
+      institutional_only?: boolean;
+    }
+  ) {
+    const response = await axiosInstance.get('/authors/inventory', {
+      params: { author_id: authorId, ...params },
+    });
+    return response.data;
+  },
+
+  /**
+   * Get production metrics for an author (GNC, DTI, ASC, FRH, projects counts)
+   */
+  async getAuthorMetrics(authorId: string | number) {
+    const response = await axiosInstance.get(`/authors/${authorId}/metrics`);
+    return response.data;
+  },
+
+  /**
+   * Get complete bibliometric metrics for an author from the local inventory.
+   * Endpoint: GET /authors/charts/metrics/{author_id}
+   */
+  async getAuthorChartsMetrics(authorId: string | number) {
+    const response = await axiosInstance.get(`/authors/charts/metrics/${authorId}`);
+    return response.data;
+  },
+
+  /**
+   * Get Scopus analysis charts for an author
+   * Returns publications by year, citations by year, and detailed statistics
+   * @param authorId - Author ID (required)
+   * @param yearFrom - Optional starting year filter
+   * @param yearTo - Optional ending year filter
+   * @param campo - Optional disciplinary field (CIENCIAS_SALUD, CIENCIAS_BASICAS, INGENIERIA, CIENCIAS_SOCIALES, ARTES_HUMANIDADES)
+   */
+  async getAuthorChartsAnalysis(
+    authorId: string | number,
+    yearFrom?: number,
+    yearTo?: number,
+    campo?: string
+  ) {
+    const params = new URLSearchParams({ author_id: String(authorId) });
+    if (yearFrom !== undefined) params.append('year_from', String(yearFrom));
+    if (yearTo !== undefined) params.append('year_to', String(yearTo));
+    if (campo) params.append('campo', campo);
+
+    const response = await axiosInstance.post(`/authors/charts/analyze-default?${params.toString()}`);
     return response.data;
   },
 

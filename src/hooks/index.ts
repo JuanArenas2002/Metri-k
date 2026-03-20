@@ -6,3 +6,6 @@
 export { useResearcherProfile } from './useResearcherProfile';
 export { useResearchers, type Author } from './useResearchers';
 export { useDashboardData, default } from './useDashboardData';
+export { useAuthorChartsAnalysis } from './useAuthorChartsAnalysis';
+export { useAuthorInventory } from './useAuthorInventory';
+export { useAuthorMetrics } from './useAuthorMetrics';
