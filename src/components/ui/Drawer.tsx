@@ -18,7 +18,7 @@ interface DrawerProps {
   icon?: React.ReactNode;
   /** Panel width (CSS value). Default: min(700px, 100vw) */
   width?: string;
-  /** Pixels from top (below sticky header). Default: 52 */
+  /** Pixels from top. Default: 0 (header z-60 overlaps panel naturally) */
   topOffset?: number;
   /** z-index base. Backdrop = z, panel = z+1. Default: 55 */
   zBase?: number;
@@ -32,7 +32,7 @@ const Drawer: React.FC<DrawerProps> = ({
   subtitle,
   icon,
   width = 'min(700px, 100vw)',
-  topOffset = 52,
+  topOffset = 0,
   zBase = 55,
   children,
 }) => {
@@ -75,7 +75,7 @@ const Drawer: React.FC<DrawerProps> = ({
 
   return (
     <>
-      {/* Backdrop */}
+      {/* Backdrop — covers full viewport; header (z-60) and sidebar (z-60) sit above it */}
       <div
         className="fixed inset-0 transition-opacity duration-300"
         style={{

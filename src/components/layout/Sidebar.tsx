@@ -35,7 +35,7 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose }) => {
       <aside
         className={`
           fixed left-0 top-0 h-full bg-white border-r border-slate-200
-          flex flex-col z-[50] overflow-y-auto
+          flex flex-col z-[60] overflow-y-auto
           transition-all duration-300 ease-in-out
           ${isCollapsed ? 'w-[72px]' : 'w-64'}
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
