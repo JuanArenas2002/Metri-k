@@ -1,13 +1,17 @@
 /**
  * Drawer — animated right-side panel
  *
- * Handles internally:
- *  - mount/unmount with CSS transition (slide from right)
- *  - backdrop (below the sticky header via zIndex prop)
- *  - Escape key close
- *  - body scroll lock while open
+ * Rendered via ReactDOM.createPortal directly into document.body so it is
+ * NEVER trapped inside an ancestor's stacking context.
+ *
+ * z-index hierarchy (all in root stacking context via portal):
+ *   Backdrop  z-55  → below header (z-60) & sidebar (z-60) → they stay visible
+ *   Panel     z-65  → above header & sidebar, always fully visible
+ *
+ * Panel top = CSS var(--header-height) published by Header.tsx via ResizeObserver.
  */
 import React, { useEffect, useState, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 
 interface DrawerProps {
@@ -18,9 +22,7 @@ interface DrawerProps {
   icon?: React.ReactNode;
   /** Panel width (CSS value). Default: min(700px, 100vw) */
   width?: string;
-  /** Pixels from top. Default: 0 (header z-60 overlaps panel naturally) */
-  topOffset?: number;
-  /** z-index base. Backdrop = z, panel = z+1. Default: 55 */
+  /** z-index base for the backdrop. Panel always uses zBase+10. Default: 55 */
   zBase?: number;
   children: React.ReactNode;
 }
@@ -32,15 +34,14 @@ const Drawer: React.FC<DrawerProps> = ({
   subtitle,
   icon,
   width = 'min(700px, 100vw)',
-  topOffset = 0,
   zBase = 55,
   children,
 }) => {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
-  const panelRef = useRef<HTMLDivElement>(null);
+  const panelRef               = useRef<HTMLDivElement>(null);
 
-  // Mount → animate in; close → animate out → unmount
+  // ── Mount → animate in; close → animate out → unmount ───────────────────────
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout>;
     if (isOpen) {
@@ -53,7 +54,7 @@ const Drawer: React.FC<DrawerProps> = ({
     return () => clearTimeout(timeout);
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Escape key
+  // ── Escape key ───────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -61,47 +62,45 @@ const Drawer: React.FC<DrawerProps> = ({
     return () => window.removeEventListener('keydown', handler);
   }, [isOpen, onClose]);
 
-  // Body scroll lock
+  // ── Body scroll lock ─────────────────────────────────────────────────────────
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    document.body.style.overflow = isOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
 
   if (!mounted) return null;
 
-  return (
+  return createPortal(
     <>
-      {/* Backdrop — covers full viewport; header (z-60) and sidebar (z-60) sit above it */}
+      {/* Backdrop — starts at --header-height; header & sidebar (z-60) sit above it */}
       <div
-        className="fixed inset-0 transition-opacity duration-300"
+        className={
+          `fixed left-0 right-0 bottom-0 transition-opacity duration-400 ${visible ? 'backdrop-blur-[2px] opacity-100' : 'opacity-0'}`
+        }
         style={{
+          top: 'var(--header-height, 56px)',
           zIndex: zBase,
-          backgroundColor: 'rgba(15,23,42,0.5)',
-          opacity: visible ? 1 : 0,
+          backgroundColor: 'rgba(15,23,42,0.35)',
         }}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Panel */}
+      {/* Panel — z-65 keeps it above header (z-60) and sidebar (z-60) */}
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="fixed right-0 bottom-0 flex flex-col bg-white shadow-2xl transition-transform duration-300 ease-out"
+        className={`fixed right-0 bottom-0 flex flex-col bg-white shadow-2xl transition-transform duration-500 ${visible ? 'animate-drawer-in' : 'animate-drawer-out'}`}
         style={{
-          top: topOffset,
+          top: 'var(--header-height, 56px)',
           width,
-          zIndex: zBase + 1,
+          zIndex: zBase + 10,
           transform: visible ? 'translateX(0)' : 'translateX(100%)',
         }}
       >
-        {/* Header */}
+        {/* Drawer header */}
         <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-200 bg-white flex-shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             {icon && (
@@ -130,8 +129,26 @@ const Drawer: React.FC<DrawerProps> = ({
           {children}
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 };
+
+// Animaciones personalizadas para el Drawer
+// Agrega esto a tu CSS global si usas Tailwind, o aquí si usas CSS-in-JS
+//
+// @layer utilities {
+//   @keyframes drawer-in {
+//     0% { transform: translateX(100%) scale(0.98); opacity: 0.7; }
+//     80% { transform: translateX(-8px) scale(1.01); opacity: 1; }
+//     100% { transform: translateX(0) scale(1); opacity: 1; }
+//   }
+//   @keyframes drawer-out {
+//     0% { transform: translateX(0) scale(1); opacity: 1; }
+//     100% { transform: translateX(100%) scale(0.98); opacity: 0.7; }
+//   }
+//   .animate-drawer-in { animation: drawer-in 0.45s cubic-bezier(0.4,0,0.2,1); }
+//   .animate-drawer-out { animation: drawer-out 0.32s cubic-bezier(0.4,0,0.2,1); }
+// }
 
 export default Drawer;

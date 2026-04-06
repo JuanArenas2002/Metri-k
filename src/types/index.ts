@@ -282,6 +282,58 @@ export interface AuthorInventoryResponse {
   products: InventoryProduct[];
 }
 
+// ── Publications List Types ───────────────────────────────────────────────────
+
+export interface EstadoPublicacion {
+  id: string | number;
+  nombre: string;
+}
+
+export interface EstadoCatalog {
+  id: number;
+  nombre: string;
+  descripcion?: string;
+}
+
+export interface PublicationRead {
+  authors: never[];
+  id: number;
+  title: string;
+  doi?: string;
+  publication_year?: number;
+  publication_type?: string;
+  source_journal?: string;
+  citation_count: number;
+  is_open_access?: boolean;
+  institutional_authors_count?: number;
+  sources_count?: number;
+  field_provenance?: Record<string, string>;
+  // campos opcionales legacy (por si el backend los añade después)
+  sources?: string[];
+  source_links?: Record<string, string>;
+  estado?: EstadoPublicacion | null;
+}
+
+export interface PublicationFilters {
+  search?: string;
+  year_from?: number;
+  year_to?: number;
+  publication_type?: string;
+  source?: string;
+  is_open_access?: boolean;
+  institutional_only?: boolean;
+  page?: number;
+  page_size?: number;
+}
+
+export interface PublicationsPaginatedResponse {
+  items: PublicationRead[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+}
+
 // ── Scopus Analysis Types ─────────────────────────────────────────────────────
 // Scopus Analysis Types
 export interface PublicationByYear {

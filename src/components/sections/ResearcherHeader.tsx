@@ -275,49 +275,6 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({
                 ))}
               </div>
 
-              {/* Data synchronization buttons */}
-              {(researcher.scopusId || researcher.openalexId || researcher.cvlacId) && (
-                <div className="pt-3 border-t border-slate-100">
-                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2.5">
-                    Sincronizar informacion
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {researcher.scopusId && (
-                      <button
-                        className="inline-flex items-center gap-2 px-3 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold transition-all duration-200 hover:shadow-md active:scale-95 group"
-                        title="Sincronizar datos de Scopus"
-                      >
-                        <span className="material-symbols-outlined text-sm group-hover:animate-spin">
-                          sync
-                        </span>
-                        Scopus
-                      </button>
-                    )}
-                    {researcher.openalexId && (
-                      <button
-                        className="inline-flex items-center gap-2 px-3 py-2 bg-violet-500 hover:bg-violet-600 text-white rounded-lg text-xs font-bold transition-all duration-200 hover:shadow-md active:scale-95 group"
-                        title="Sincronizar datos de OpenAlex"
-                      >
-                        <span className="material-symbols-outlined text-sm group-hover:animate-spin">
-                          sync
-                        </span>
-                        OpenAlex
-                      </button>
-                    )}
-                    {researcher.cvlacId && (
-                      <button
-                        className="inline-flex items-center gap-2 px-3 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg text-xs font-bold transition-all duration-200 hover:shadow-md active:scale-95 group"
-                        title="Sincronizar datos de CvLAC"
-                      >
-                        <span className="material-symbols-outlined text-sm group-hover:animate-spin">
-                          sync
-                        </span>
-                        CvLAC
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           )}
         </div>

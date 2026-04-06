@@ -36,9 +36,7 @@ function App() {
           avatar: userData.avatar,
         }
         setCurrentUser(user)
-      } catch (error) {
-        console.log('No user authenticated or API not available yet')
-        console.error('Error fetching user:', error)
+      } catch {
         setCurrentUser(null)
       } finally {
         setIsLoading(false)

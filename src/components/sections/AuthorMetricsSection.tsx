@@ -409,16 +409,6 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
   return (
     <div className="p-4 sm:p-5 space-y-4">
 
-      {/* Refresh */}
-      <div className="flex justify-end">
-        <button
-          onClick={() => fetchMetrics(authorId)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-500 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition-colors shadow-sm"
-        >
-          <FiRefreshCw size={11} /> Actualizar
-        </button>
-      </div>
-
       {/* KPI Grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <KpiCard icon={<FiBookOpen size={14} />}   label="Publicaciones"   value={gm.total_publications}                                                    color="#3B82F6" />

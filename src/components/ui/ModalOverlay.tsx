@@ -1,14 +1,12 @@
 /**
  * ModalOverlay — centered modal dialog
  *
- * Handles internally:
- *  - mount/unmount with fade+scale transition
- *  - fully opaque backdrop so stacked overlays never cause uneven darkness
- *  - Escape key close
- *  - click-outside close
- *  - body scroll lock while open
+ * Rendered via ReactDOM.createPortal directly into document.body so it is
+ * NEVER trapped inside an ancestor's stacking context. This guarantees it
+ * always appears above the sticky header and sidebar regardless of z-index.
  */
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { FiX } from 'react-icons/fi';
 
 interface ModalOverlayProps {
@@ -18,8 +16,10 @@ interface ModalOverlayProps {
   subtitle?: string;
   /** CSS width value. Default: min(900px, 95vw) */
   maxWidth?: string;
-  /** z-index. Default: 70 (above Drawer's zBase+1=56) */
+  /** z-index. Default: 200 — well above header/sidebar/drawer */
   zIndex?: number;
+  /** When true: disables X button, Escape key and click-outside (e.g. while loading) */
+  locked?: boolean;
   children: React.ReactNode;
 }
 
@@ -29,7 +29,8 @@ const ModalOverlay: React.FC<ModalOverlayProps> = ({
   title,
   subtitle,
   maxWidth = 'min(900px, 95vw)',
-  zIndex = 70,
+  zIndex = 200,
+  locked = false,
   children,
 }) => {
   const [mounted, setMounted] = useState(false);
@@ -47,27 +48,31 @@ const ModalOverlay: React.FC<ModalOverlayProps> = ({
     return () => clearTimeout(timeout);
   }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Escape key
+  // Escape key — blocked when locked
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || locked) return;
     const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, locked]);
+
+  // Body scroll lock
+  useEffect(() => {
+    document.body.style.overflow = isOpen ? 'hidden' : '';
+    return () => { document.body.style.overflow = ''; };
+  }, [isOpen]);
 
   if (!mounted) return null;
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 flex items-center justify-center p-4 sm:p-6"
       style={{
         zIndex,
-        // Use a near-opaque backdrop so any stacked backdrops underneath
-        // are completely hidden — prevents uneven darkness effect
-        backgroundColor: `rgba(15,23,42,${visible ? 0.88 : 0})`,
+        backgroundColor: `rgba(15,23,42,${visible ? 0.75 : 0})`,
         transition: 'background-color 250ms ease',
       }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onClick={(e) => { if (!locked && e.target === e.currentTarget) onClose(); }}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -91,13 +96,15 @@ const ModalOverlay: React.FC<ModalOverlayProps> = ({
               <span className="text-[10px] text-slate-400 leading-tight block">{subtitle}</span>
             )}
           </div>
-          <button
-            onClick={onClose}
-            className="ml-3 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors flex-shrink-0"
-            aria-label="Cerrar"
-          >
-            <FiX size={16} />
-          </button>
+          {!locked && (
+            <button
+              onClick={onClose}
+              className="ml-3 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors flex-shrink-0"
+              aria-label="Cerrar"
+            >
+              <FiX size={16} />
+            </button>
+          )}
         </div>
 
         {/* Body */}
@@ -105,7 +112,8 @@ const ModalOverlay: React.FC<ModalOverlayProps> = ({
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

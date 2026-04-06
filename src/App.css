@@ -1,3 +1,9 @@
+/* ── Animations ─────────────────────────────────────────────────────────────── */
+@keyframes shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 /* ── Color Palette ─────────────────────────────────────────────────────────── */
 :root {
   --color-primary: #0056b3;

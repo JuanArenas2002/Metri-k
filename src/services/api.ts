@@ -1,3 +1,5 @@
+
+
 /**
  * API Service Configuration
  * Centralized API client for all backend requests using Axios
@@ -46,10 +48,20 @@ export const api = {
    * Get author details by ID
    */
   async getAuthorById(authorId: string | number) {
-    const response = await axiosInstance.get(`/authors/${authorId}`);
+    const response = await axiosInstance.get(`/authors/id/${authorId}`);
     return response.data;
   },
 
+
+    /**
+   * Obtener autores de una publicación
+   * @param pubId ID de la publicación
+   * @returns Lista de autores con metadatos
+   */
+  async getPublicationAuthors(pubId: string | number) {
+    const response = await axiosInstance.get(`/publications/${pubId}/authors`);
+    return response.data;
+  },
   /**
    * Get list of authors (paginated)
    */
@@ -99,6 +111,16 @@ export const api = {
     return response.data;
   },
 
+
+  /**
+   * Buscar autores por nombre u ORCID y retornar publicaciones
+   * @param params { q: string, limit?: number, pub_limit?: number }
+   */
+  async searchAuthorsWithPublications(params: { q: string; limit?: number; pub_limit?: number }) {
+    const response = await axiosInstance.get('/authors/search-with-publications', { params });
+    return response.data;
+  },
+
   /**
    * Get ODS contributions for a group
    */
@@ -112,7 +134,7 @@ export const api = {
    * @deprecated Use getAuthorInventory instead
    */
   async getAuthorProductions(authorId: string | number, params?: { skip?: number; limit?: number; type?: string }) {
-    const response = await axiosInstance.get(`/authors/${authorId}/inventory`, { params });
+    const response = await axiosInstance.get(`/authors/inventory`, { params: { author_id: authorId, ...params } });
     return response.data;
   },
 
@@ -172,6 +194,64 @@ export const api = {
     if (campo) params.append('campo', campo);
 
     const response = await axiosInstance.post(`/authors/charts/analyze-default?${params.toString()}`);
+    return response.data;
+  },
+
+  /**
+   * Unified profile extraction — runs all available extractors.
+   * By author_id: GET /authors/unified-profile?author_id={id}&reconcile={bool}
+   * By ORCID:     GET /authors/unified-profile?orcid={orcid}&reconcile={bool}
+   */
+  async getUnifiedProfile(opts: {
+    authorId?: string | number;
+    orcid?: string;
+    platforms?: string;
+    reconcile?: boolean;
+  }) {
+    const params: Record<string, string> = {};
+    if (opts.authorId != null) params.author_id = String(opts.authorId);
+    if (opts.orcid)           params.orcid      = opts.orcid;
+    if (opts.platforms)       params.platforms   = opts.platforms;
+    if (opts.reconcile != null) params.reconcile = String(opts.reconcile);
+    // This endpoint runs multiple extractors — allow up to 3 minutes
+    const response = await axiosInstance.get('/authors/unified-profile', {
+      params,
+      timeout: 180_000,
+    });
+    return response.data;
+  },
+
+  /**
+   * List canonical publications with filters (server-side pagination)
+   */
+  async getPublications(params?: {
+    search?: string;
+    year_from?: number;
+    year_to?: number;
+    publication_type?: string;
+    source?: string;
+    is_open_access?: boolean;
+    institutional_only?: boolean;
+    page?: number;
+    page_size?: number;
+  }) {
+    const response = await axiosInstance.get('/publications', { params });
+    return response.data;
+  },
+
+  /**
+   * Get all possible publication estados from catalog
+   */
+  async getPublicationEstados() {
+    const response = await axiosInstance.get('/publications/estados');
+    return response.data;
+  },
+
+  /**
+   * Update the estado of a canonical publication
+   */
+  async updatePublicationEstado(pubId: number, estadoId: number) {
+    const response = await axiosInstance.patch(`/publications/${pubId}/estado`, { estado_id: estadoId });
     return response.data;
   },
 

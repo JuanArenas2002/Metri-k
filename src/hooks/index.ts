@@ -9,3 +9,5 @@ export { useDashboardData, default } from './useDashboardData';
 export { useAuthorChartsAnalysis } from './useAuthorChartsAnalysis';
 export { useAuthorInventory } from './useAuthorInventory';
 export { useAuthorMetrics } from './useAuthorMetrics';
+export { useUnifiedSync } from './useUnifiedSync';
+export { usePublications } from './usePublications';

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ICONS } from '../../constants';
 
 interface HeaderProps {
@@ -10,6 +10,24 @@ interface HeaderProps {
 
 const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvatar }) => {
   const [searchQuery, setSearchQuery] = React.useState('');
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Publish the real header height as a CSS variable so Drawer can consume it
+  useEffect(() => {
+    const publish = () => {
+      const h = headerRef.current;
+      if (h) {
+        document.documentElement.style.setProperty(
+          '--header-height',
+          `${Math.ceil(h.getBoundingClientRect().height)}px`,
+        );
+      }
+    };
+    publish();
+    const ro = new ResizeObserver(publish);
+    if (headerRef.current) ro.observe(headerRef.current);
+    return () => ro.disconnect();
+  }, []);
 
   const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const query = e.target.value;
@@ -18,7 +36,7 @@ const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvata
   };
 
   return (
-    <header className="sticky top-0 z-[60] bg-white/90 backdrop-blur-md shadow-[0_4px_24px_-4px_rgba(0,36,66,0.08)] px-4 sm:px-6 lg:px-8 py-3 w-full">
+    <header ref={headerRef} className="sticky top-0 z-[60] bg-white/90 backdrop-blur-md shadow-[0_4px_24px_-4px_rgba(0,36,66,0.08)] px-4 sm:px-6 lg:px-8 py-3 w-full">
       <div className="flex items-center gap-3">
 
         {/* Hamburger — mobile only */}
