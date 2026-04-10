@@ -4,6 +4,8 @@ import GroupsDashboard from './pages/GroupsDashboard'
 import ResearcherProfile from './pages/ResearcherProfile'
 import ResearchersList from './pages/ResearchersList'
 import ProductsList from './pages/ProductsList'
+import PublicationDetail from './pages/PublicationDetail'
+import PublicationDuplicates from './pages/PublicationDuplicates'
 import JournalsList from './pages/JournalsList'
 import FormatsList from './pages/FormatsList'
 import SearchPage from './pages/SearchPage'
@@ -35,6 +37,14 @@ export const router = createBrowserRouter([
       {
         path: 'productos',
         element: <ProductsList />
+      },
+      {
+        path: 'productos/duplicados',
+        element: <PublicationDuplicates />
+      },
+      {
+        path: 'productos/:id',
+        element: <PublicationDetail />
       },
       {
         path: 'revistas',

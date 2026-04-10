@@ -11,3 +11,4 @@ export { useAuthorInventory } from './useAuthorInventory';
 export { useAuthorMetrics } from './useAuthorMetrics';
 export { useUnifiedSync } from './useUnifiedSync';
 export { usePublications } from './usePublications';
+export { useAuthorIdsCoverage, type CoverageStats, type CoverageMetric } from './useAuthorIdsCoverage';

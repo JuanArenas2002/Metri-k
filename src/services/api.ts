@@ -232,10 +232,20 @@ export const api = {
     source?: string;
     is_open_access?: boolean;
     institutional_only?: boolean;
+    needs_review?: boolean;
     page?: number;
     page_size?: number;
   }) {
     const response = await axiosInstance.get('/publications', { params });
+    return response.data;
+  },
+
+  /**
+   * Get distinct publication types that exist in the DB
+   * Returns: string[]
+   */
+  async getPublicationTypes(): Promise<string[]> {
+    const response = await axiosInstance.get('/publications/types');
     return response.data;
   },
 
@@ -252,6 +262,64 @@ export const api = {
    */
   async updatePublicationEstado(pubId: number, estadoId: number) {
     const response = await axiosInstance.patch(`/publications/${pubId}/estado`, { estado_id: estadoId });
+    return response.data;
+  },
+
+  /**
+   * Get full detail of a single canonical publication
+   */
+  async getPublicationById(id: string | number) {
+    const response = await axiosInstance.get(`/publications/${id}`);
+    return response.data;
+  },
+
+  /**
+   * Get publication distribution by year
+   * Returns: [{ year, count }, ...]
+   */
+  async getPublicationsByYear() {
+    const response = await axiosInstance.get('/publications/by-year');
+    return response.data;
+  },
+
+  /**
+   * Get field coverage stats across all canonical publications
+   */
+  async getPublicationsFieldCoverage() {
+    const response = await axiosInstance.get('/publications/field-coverage');
+    return response.data;
+  },
+
+  /**
+   * Detect duplicate canonical publication pairs using fuzzy matching
+   */
+  async getPublicationDuplicates(params?: {
+    min_similarity?: number;
+    year?: number;
+    publication_type?: string;
+    limit?: number;
+  }) {
+    const response = await axiosInstance.get('/publications/duplicates', { params });
+    return response.data;
+  },
+
+  /**
+   * Merge two canonical publications. keep_id absorbs merge_id.
+   */
+  async mergePublications(keepId: number, mergeId: number) {
+    const response = await axiosInstance.post('/publications/merge', {
+      keep_id: keepId,
+      merge_id: mergeId,
+    });
+    return response.data;
+  },
+
+  /**
+   * Get author IDs coverage statistics
+   * Returns counts of authors with each external identifier
+   */
+  async getAuthorIdsCoverage() {
+    const response = await axiosInstance.get('/authors/ids-coverage');
     return response.data;
   },
 

@@ -4,7 +4,9 @@ import useResearchers, { type Author } from '../hooks/useResearchers';
 import { useUnifiedSync } from '../hooks';
 import { platformUrl } from '../config/externalLinks';
 import ModalOverlay from '../components/ui/ModalOverlay';
-import { FiUserPlus, FiCheckCircle, FiAlertCircle, FiExternalLink } from 'react-icons/fi';
+import Drawer from '../components/ui/Drawer';
+import AuthorIdsCoverageWidget from '../components/sections/AuthorIdsCoverageWidget';
+import { FiUserPlus, FiCheckCircle, FiAlertCircle, FiExternalLink, FiBarChart2 } from 'react-icons/fi';
 
 // ── Keyframe styles injected once ─────────────────────────────────────────────
 const ANIM_STYLE = `
@@ -161,6 +163,12 @@ function ResearcherCard({
             OpenAlex
           </a>
         )}
+        {author.google_scholar_id && (
+          <a href={platformUrl.googleScholar(author.google_scholar_id)!} target="_blank" rel="noopener noreferrer"
+            className="text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full hover:bg-blue-100 transition-colors">
+            Scholar
+          </a>
+        )}
       </div>
     </div>
   );
@@ -237,6 +245,10 @@ function ResearcherRow({
             <a href={platformUrl.openalex(author.openalex_id)!} target="_blank" rel="noopener noreferrer"
               className="text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 rounded-full hover:bg-slate-200 transition-colors">OpenAlex</a>
           )}
+          {author.google_scholar_id && (
+            <a href={platformUrl.googleScholar(author.google_scholar_id)!} target="_blank" rel="noopener noreferrer"
+              className="text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 px-2 py-0.5 rounded-full hover:bg-blue-100 transition-colors">Scholar</a>
+          )}
         </div>
       </td>
       <td className="px-6 py-4 text-right">
@@ -278,6 +290,9 @@ export default function ResearchersList() {
   const [orcidInput, setOrcidInput] = useState('');
   const [reconcile, setReconcile]   = useState(true);
   const { status: addStatus, result: addResult, error: addError, syncByOrcid, reset: resetAdd } = useUnifiedSync();
+
+  // ── Coverage drawer ──
+  const [showCoverageDrawer, setShowCoverageDrawer] = useState(false);
 
   const orcidNorm   = normalizeOrcid(orcidInput);
   const orcidValid  = ORCID_RE.test(orcidNorm);
@@ -334,6 +349,17 @@ export default function ResearchersList() {
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
+            {/* Coverage drawer button */}
+            {researchers.length > 0 && (
+              <button
+                onClick={() => setShowCoverageDrawer(true)}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition-colors"
+              >
+                <FiBarChart2 size={15} />
+                Cobertura
+              </button>
+            )}
+
             {/* Add researcher */}
             <button
               onClick={() => setShowAdd(true)}
@@ -673,6 +699,18 @@ export default function ResearchersList() {
           )
         )}
       </ModalOverlay>
+
+      {/* ── Coverage drawer ── */}
+      <Drawer
+        isOpen={showCoverageDrawer}
+        onClose={() => setShowCoverageDrawer(false)}
+        title="Cobertura de Identificadores"
+        subtitle="Distribución de plataformas académicas entre investigadores"
+        icon={<FiBarChart2 size={16} className="text-white" />}
+        width="min(800px, 100vw)"
+      >
+        <AuthorIdsCoverageWidget authors={researchers} loading={isLoading} />
+      </Drawer>
     </>
   );
 }

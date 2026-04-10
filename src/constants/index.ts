@@ -51,14 +51,19 @@ export const ICONS = {
 
 // Navigation Menu Items
 export const SIDEBAR_ITEMS = [
-  { id: 'groups', label: 'Grupos', icon: ICONS.GROUP, href: '/grupos' },
-  { id: 'researchers', label: 'Investigadores', icon: ICONS.PERSON_SEARCH, href: '/investigadores' },
-  { id: 'products', label: 'Productos', icon: ICONS.INVENTORY, href: '/productos' },
-  { id: 'journals', label: 'Revistas', icon: ICONS.MENU_BOOK, href: '/revistas' },
-  { id: 'formats', label: 'Formatos', icon: ICONS.DESCRIPTION, href: '/formatos' },
-  { id: 'search', label: 'Consulta', icon: ICONS.SEARCH, href: '/consulta' },
-  { id: 'stats', label: 'Estadísticas', icon: ICONS.BAR_CHART, href: '/estadisticas' },
-  { id: 'procedures', label: 'Procedimientos', icon: ICONS.SETTINGS, href: '/procedimientos' },
+  { id: 'groups',      label: 'Grupos',          icon: ICONS.GROUP,        href: '/grupos',          children: [] },
+  { id: 'researchers', label: 'Investigadores',   icon: ICONS.PERSON_SEARCH,href: '/investigadores',   children: [] },
+  {
+    id: 'products', label: 'Productos', icon: ICONS.INVENTORY, href: '/productos',
+    children: [
+      { id: 'duplicados', label: 'Duplicados', icon: 'content_copy', href: '/productos/duplicados' },
+    ],
+  },
+  { id: 'journals',    label: 'Revistas',         icon: ICONS.MENU_BOOK,    href: '/revistas',         children: [] },
+  { id: 'formats',     label: 'Formatos',         icon: ICONS.DESCRIPTION,  href: '/formatos',         children: [] },
+  { id: 'search',      label: 'Consulta',         icon: ICONS.SEARCH,       href: '/consulta',         children: [] },
+  { id: 'stats',       label: 'Estadísticas',     icon: ICONS.BAR_CHART,    href: '/estadisticas',     children: [] },
+  { id: 'procedures',  label: 'Procedimientos',   icon: ICONS.SETTINGS,     href: '/procedimientos',   children: [] },
 ] as const;
 
 // ODS Data

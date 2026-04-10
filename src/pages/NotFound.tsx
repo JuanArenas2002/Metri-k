@@ -12,10 +12,10 @@ export default function NotFound() {
           La página que buscas no existe. Parece que te perdiste en el camino.
         </p>
         <button
-          onClick={() => navigate('/grupos')}
+          onClick={() => navigate('/')}
           className="px-8 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition-colors"
         >
-          Volver a Grupos
+          Volver a la Página Principal
         </button>
       </div>
     </div>

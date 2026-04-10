@@ -1,23 +1,18 @@
 import { useState, useCallback } from 'react';
 import { api } from '../services/api';
-import type { PublicationFilters, PublicationRead } from '../types';
-
-export interface PublicationsState {
-  items: PublicationRead[];
-  total: number;
-}
+import type { PublicationFilters, PublicationsPaginatedResponse } from '../types';
 
 export const usePublications = () => {
-  const [data, setData]           = useState<PublicationsState | null>(null);
+  const [data, setData]           = useState<PublicationsPaginatedResponse | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError]         = useState<string | null>(null);
 
-  const fetchPublications = useCallback(async (filters?: Omit<PublicationFilters, 'page' | 'page_size'>) => {
+  const fetchPublications = useCallback(async (filters?: PublicationFilters) => {
     setIsLoading(true);
     setError(null);
     try {
-      const result = await api.getPublications({ ...filters, page: 1, page_size: 500 });
-      setData({ items: result.items, total: result.total });
+      const result = await api.getPublications(filters);
+      setData(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al cargar publicaciones');
       setData(null);

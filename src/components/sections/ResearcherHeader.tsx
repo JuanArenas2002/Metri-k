@@ -50,6 +50,14 @@ function getPlatforms(r: ResearcherProfile) {
       cls: 'bg-violet-50 text-violet-700 border border-violet-200 hover:bg-violet-100',
       dot: '#8b5cf6',
     },
+    {
+      key: 'googleScholar',
+      label: 'Google Scholar',
+      shortId: r.googleScholarId,
+      url: platformUrl.googleScholar(r.googleScholarId),
+      cls: 'bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100',
+      dot: '#4285f4',
+    },
   ].filter((p) => p.shortId && p.url);
 }
 
@@ -248,12 +256,12 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({
           </div>
 
           {/* Platform identifiers */}
-          {platforms.length > 0 && (
+          {(platforms.length > 0 || researcher.cedula) && (
             <div className="flex flex-col gap-3">
               <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                Perfiles academicos
+                Perfiles académicos
               </p>
-              <div className="flex flex-wrap gap-2 mb-3">
+              <div className="flex flex-wrap gap-2 mb-1">
                 {platforms.map((p) => (
                   <a
                     key={p.key}
@@ -274,7 +282,11 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({
                   </a>
                 ))}
               </div>
-
+              {researcher.cedula && (
+                <p className="text-xs text-slate-500">
+                  <span className="font-bold text-slate-600">Cédula:</span> {researcher.cedula}
+                </p>
+              )}
             </div>
           )}
         </div>

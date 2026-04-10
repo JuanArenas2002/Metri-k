@@ -146,6 +146,8 @@ export interface ResearcherProfile {
   scopusId?: string;
   wosId?: string;
   cvlacId?: string;
+  googleScholarId?: string | null;
+  cedula?: string | null;
   isInstitutional: boolean;
   publicationCount: number;
   createdAt: string;
@@ -296,7 +298,6 @@ export interface EstadoCatalog {
 }
 
 export interface PublicationRead {
-  authors: never[];
   id: number;
   title: string;
   doi?: string;
@@ -308,7 +309,6 @@ export interface PublicationRead {
   institutional_authors_count?: number;
   sources_count?: number;
   field_provenance?: Record<string, string>;
-  // campos opcionales legacy (por si el backend los añade después)
   sources?: string[];
   source_links?: Record<string, string>;
   estado?: EstadoPublicacion | null;
@@ -322,6 +322,7 @@ export interface PublicationFilters {
   source?: string;
   is_open_access?: boolean;
   institutional_only?: boolean;
+  needs_review?: boolean;
   page?: number;
   page_size?: number;
 }
@@ -331,7 +332,95 @@ export interface PublicationsPaginatedResponse {
   total: number;
   page: number;
   page_size: number;
-  pages: number;
+  pages?: number;        // legacy
+  total_pages?: number;  // API actual
+}
+
+// ── Publication Detail Types ──────────────────────────────────────────────────
+
+export interface PublicationAuthor {
+  author_id: number;
+  author_name: string;
+  is_institutional: boolean;
+  author_position: number;
+  orcid?: string;
+  scopus_id?: string;
+  openalex_id?: string;
+  profile_links?: Record<string, string>;
+}
+
+export interface ExternalRecord {
+  id: number;
+  source_name: string;
+  source_id: string;
+  doi?: string;
+  status: 'matched' | 'new_canonical' | 'manual_review' | 'pending' | 'rejected';
+  match_score?: number;
+}
+
+export interface PublicationDetailRead extends PublicationRead {
+  abstract?: string;
+  keywords?: string;
+  issn?: string;
+  language?: string;
+  oa_status?: string;
+  first_author?: string;
+  field_conflicts?: Record<string, unknown>;
+  citations_by_source?: Record<string, number>;
+  external_records?: ExternalRecord[];
+  authors?: PublicationAuthor[];
+}
+
+// ── Duplicates Types ──────────────────────────────────────────────────────────
+
+export interface DuplicatePair {
+  canonical_id_1: number;
+  canonical_id_2: number;
+  title_1: string;
+  title_2: string;
+  doi_1?: string | null;
+  doi_2?: string | null;
+  year_1?: number | null;
+  year_2?: number | null;
+  similarity_score: number;
+  same_doi: boolean;
+  same_year: boolean;
+  recommendation: 'merge' | 'review' | 'keep_both';
+  author_similarity: number;
+}
+
+export interface DuplicatesResponse {
+  total_pairs: number;
+  high_confidence: number;
+  medium_confidence: number;
+  low_confidence: number;
+  same_doi_different_id: number;
+  pairs: DuplicatePair[];
+}
+
+export interface DuplicateFilters {
+  min_similarity?: number;
+  year?: number;
+  publication_type?: string;
+  limit?: number;
+}
+
+// ── Statistics Types ──────────────────────────────────────────────────────────
+
+export interface PubByYear {
+  year: number;
+  count: number;
+}
+
+export interface FieldCoverage {
+  total: number;
+  with_doi: number;
+  with_journal: number;
+  with_issn: number;
+  with_year: number;
+  with_type: number;
+  with_language: number;
+  with_oa_info: number;
 }
 
 // ── Scopus Analysis Types ─────────────────────────────────────────────────────
@@ -378,6 +467,20 @@ export interface ScopusStatistics {
   publications_by_year: PublicationByYear[];
   citations_by_year: CitationByYear[];
   publications_detail: PublicationDetail[];
+}
+
+// ── Author IDs Coverage Types ─────────────────────────────────────────────────
+
+export interface AuthorIdsCoverage {
+  total: number;
+  institutional: number;
+  with_orcid: number;
+  with_openalex: number;
+  with_scopus: number;
+  with_wos: number;
+  with_cvlac: number;
+  with_google_scholar: number;
+  with_cedula: number;
 }
 
 export interface ScopusAnalysisResponse {

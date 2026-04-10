@@ -1,30 +1,166 @@
-import React, { useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
 import { SIDEBAR_ITEMS, ICONS } from '../../constants';
 import type { User } from '../../types';
 
 interface SidebarProps {
   user?: User;
-  isOpen?: boolean;     // Mobile: controlled from App
-  onClose?: () => void; // Mobile: close callback
+  isOpen?: boolean;
+  onClose?: () => void;
+  onCollapsedChange?: (collapsed: boolean) => void;
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose }) => {
+type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
+
+// Returns true if any child of this item is currently active
+function hasActiveChild(item: SidebarItem, pathname: string): boolean {
+  return (
+    'children' in item &&
+    Array.isArray(item.children) &&
+    item.children.length > 0 &&
+    item.children.some((c) => pathname.startsWith(c.href))
+  );
+}
+
+// ── Accordion nav item ────────────────────────────────────────────────────────
+
+interface NavItemProps {
+  item: SidebarItem;
+  isCollapsed: boolean;
+}
+
+const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed }) => {
+  const location = useLocation();
+  const children = 'children' in item && Array.isArray(item.children) ? item.children : [];
+  const hasChildren = children.length > 0;
+  const childActive = hasActiveChild(item, location.pathname);
+
+  const [open, setOpen] = useState(false);
+
+  // Auto-expand when navigating to a child route
+  useEffect(() => {
+    if (childActive) setOpen(true);
+  }, [location.pathname, childActive]);
+
+  // Collapse children when sidebar collapses
+  useEffect(() => {
+    if (isCollapsed) setOpen(false);
+  }, [isCollapsed]);
+
+  return (
+    <div>
+      {/* ── Parent row ── */}
+      <div className="flex items-center group/row rounded-lg overflow-hidden">
+        <NavLink
+          to={item.href}
+          end={!hasChildren}
+          title={isCollapsed ? item.label : undefined}
+          className={({ isActive }) =>
+            `flex items-center gap-3 flex-1 min-w-0 px-3 py-2.5 rounded-lg transition-all duration-150
+            ${isCollapsed ? 'justify-center' : ''}
+            ${isActive || childActive
+              ? 'bg-blue-50 text-blue-700'
+              : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              <span
+                className={`material-symbols-outlined text-[20px] flex-shrink-0 transition-colors ${
+                  isActive || childActive ? 'text-blue-600' : 'text-slate-400 group-hover/row:text-slate-600'
+                }`}
+              >
+                {item.icon}
+              </span>
+              {!isCollapsed && (
+                <span
+                  className={`text-sm truncate flex-1 transition-colors ${
+                    isActive || childActive ? 'font-semibold text-blue-700' : 'font-medium text-slate-600'
+                  }`}
+                >
+                  {item.label}
+                </span>
+              )}
+            </>
+          )}
+        </NavLink>
+
+        {/* Chevron toggle — only when sidebar is expanded and has children */}
+        {!isCollapsed && hasChildren && (
+          <button
+            onClick={() => setOpen((v) => !v)}
+            className={`flex-shrink-0 w-7 h-7 mr-1 flex items-center justify-center rounded-md transition-all duration-200
+              ${open ? 'text-blue-500' : 'text-slate-300 hover:text-slate-500'}`}
+            title={open ? 'Colapsar' : 'Expandir'}
+          >
+            <svg
+              width="12"
+              height="12"
+              viewBox="0 0 12 12"
+              fill="none"
+              className={`transition-transform duration-200 ${open ? 'rotate-180' : 'rotate-0'}`}
+            >
+              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </button>
+        )}
+      </div>
+
+      {/* ── Children (accordion) ── */}
+      {!isCollapsed && hasChildren && (
+        <div
+          className={`overflow-hidden transition-all duration-200 ease-in-out ${
+            open ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'
+          }`}
+        >
+          <div className="mt-1 ml-4 pl-3 border-l-2 border-slate-100 space-y-0.5 pb-1">
+            {children.map((child) => (
+              <NavLink
+                key={child.id}
+                to={child.href}
+                end
+                className={({ isActive }) =>
+                  `flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all duration-150 text-[13px]
+                  ${isActive
+                    ? 'bg-blue-50 text-blue-700 font-semibold'
+                    : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600 font-medium'}`
+                }
+              >
+                {({ isActive }) => (
+                  <>
+                    <span
+                      className={`material-symbols-outlined text-[15px] flex-shrink-0 ${
+                        isActive ? 'text-blue-500' : 'text-slate-300'
+                      }`}
+                    >
+                      {child.icon}
+                    </span>
+                    <span className="truncate">{child.label}</span>
+                  </>
+                )}
+              </NavLink>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+// ── Sidebar ───────────────────────────────────────────────────────────────────
+
+const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onCollapsedChange }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const toggleCollapse = () => {
     const next = !isCollapsed;
     setIsCollapsed(next);
-    if (next) {
-      document.body.classList.add('sidebar-collapsed');
-    } else {
-      document.body.classList.remove('sidebar-collapsed');
-    }
+    onCollapsedChange?.(next);
   };
 
   return (
     <>
-      {/* Mobile backdrop — dims content, click to close */}
+      {/* Mobile backdrop */}
       <div
         className={`fixed inset-0 z-[49] bg-black/40 lg:hidden transition-opacity duration-300 ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
@@ -35,7 +171,7 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose }) => {
       <aside
         className={`
           fixed left-0 top-0 h-full bg-white border-r border-slate-200
-          flex flex-col z-[60] overflow-y-auto
+          flex flex-col z-[60] overflow-y-auto overflow-x-hidden
           transition-all duration-300 ease-in-out
           ${isCollapsed ? 'w-[72px]' : 'w-64'}
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
@@ -80,32 +216,18 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose }) => {
         {/* Navigation */}
         <nav className="flex-1 px-2 py-3 space-y-0.5">
           {SIDEBAR_ITEMS.map((item) => (
-            <NavLink
-              key={item.id}
-              to={item.href}
-              title={isCollapsed ? item.label : undefined}
-              className={({ isActive }) =>
-                `flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-150 text-slate-500
-                ${isCollapsed ? 'justify-center' : ''}
-                ${isActive
-                  ? 'bg-blue-50 text-blue-700 font-semibold'
-                  : 'hover:bg-slate-50 hover:text-slate-700'}`
-              }
-            >
-              <span className="material-symbols-outlined text-[21px] flex-shrink-0">{item.icon}</span>
-              {!isCollapsed && (
-                <span className="text-sm font-medium truncate">{item.label}</span>
-              )}
-            </NavLink>
+            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} />
           ))}
         </nav>
 
         {/* User profile */}
         {user && (
           <div className="p-3 border-t border-slate-100 flex-shrink-0">
-            <div className={`flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors ${
-              isCollapsed ? 'justify-center' : ''
-            }`}>
+            <div
+              className={`flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors ${
+                isCollapsed ? 'justify-center' : ''
+              }`}
+            >
               {user.avatar ? (
                 <img
                   src={user.avatar}

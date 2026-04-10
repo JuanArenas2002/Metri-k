@@ -13,6 +13,8 @@ export interface Author {
   scopus_id?: string;
   wos_id?: string;
   cvlac_id?: string;
+  google_scholar_id?: string | null;
+  cedula?: string | null;
   is_institutional: boolean;
   pub_count: number;
   created_at: string;
@@ -35,12 +37,14 @@ function normalizeAuthor(raw: any): Author {
     id:              raw.id,
     name:            raw.name ?? raw.full_name ?? '',
     normalized_name: raw.normalized_name ?? raw.normalizedName ?? raw.name ?? '',
-    orcid:           raw.orcid ?? undefined,
-    openalex_id:     raw.openalex_id ?? raw.openalexId ?? raw.openalex ?? undefined,
-    scopus_id:       raw.scopus_id ?? raw.scopusId ?? raw.scopus ?? undefined,
-    wos_id:          raw.wos_id ?? raw.wosId ?? raw.wos ?? undefined,
-    cvlac_id:        raw.cvlac_id ?? raw.cvlacId ?? raw.cvlac ?? undefined,
-    is_institutional: raw.is_institutional ?? raw.isInstitutional ?? raw.institutional ?? false,
+    orcid:             raw.orcid ?? undefined,
+    openalex_id:       raw.openalex_id ?? raw.openalexId ?? raw.openalex ?? undefined,
+    scopus_id:         raw.scopus_id ?? raw.scopusId ?? raw.scopus ?? undefined,
+    wos_id:            raw.wos_id ?? raw.wosId ?? raw.wos ?? undefined,
+    cvlac_id:          raw.cvlac_id ?? raw.cvlacId ?? raw.cvlac ?? undefined,
+    google_scholar_id: raw.google_scholar_id ?? raw.googleScholarId ?? null,
+    cedula:            raw.cedula ?? null,
+    is_institutional:  raw.is_institutional ?? raw.isInstitutional ?? raw.institutional ?? false,
     // pub_count might come under several names depending on the endpoint
     pub_count: raw.pub_count
       ?? raw.publication_count

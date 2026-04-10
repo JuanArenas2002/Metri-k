@@ -11,6 +11,7 @@ function App() {
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
 
   // Close sidebar on route change (mobile navigation)
   useEffect(() => {
@@ -62,14 +63,19 @@ function App() {
         user={currentUser || undefined}
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
+        onCollapsedChange={setSidebarCollapsed}
       />
-      <main className="lg:ml-64 min-h-screen transition-all duration-300">
+      <main
+        className={`min-h-screen transition-all duration-300 ${
+          sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-64'
+        }`}
+      >
         <Header
           title={getTitleFromPath(location.pathname)}
           userAvatar={currentUser?.avatar}
           onMenuClick={() => setSidebarOpen(true)}
         />
-        <div className="p-4 sm:p-6 lg:p-8 space-y-5 lg:space-y-8 w-full max-w-[1920px] mx-auto">
+        <div className="p-4 sm:p-6 lg:p-8 space-y-5 w-full">
           <Outlet />
         </div>
       </main>

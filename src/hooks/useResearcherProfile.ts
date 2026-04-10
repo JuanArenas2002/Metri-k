@@ -45,6 +45,8 @@ export const useResearcherProfile = (researcherId?: string) => {
         scopusId: data.scopus_id,
         wosId: data.wos_id,
         cvlacId: data.cvlac_id,
+        googleScholarId: data.google_scholar_id ?? null,
+        cedula: data.cedula ?? null,
         isInstitutional: data.is_institutional,
         publicationCount: data.pub_count,
         createdAt: data.created_at,
