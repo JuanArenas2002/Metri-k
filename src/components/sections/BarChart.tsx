@@ -11,11 +11,6 @@ interface BarChartProps {
   isLoading?: boolean;
 }
 
-/**
- * BarChart Component
- * Displays a bar chart with gradient fills
- * Responsive and interactive with hover effects
- */
 const BarChart: React.FC<BarChartProps> = ({
   title,
   subtitle,
@@ -24,101 +19,141 @@ const BarChart: React.FC<BarChartProps> = ({
   onDateRangeChange,
   isLoading = false,
 }) => {
-  // Calculate max value for scaling
   const maxValue = Math.max(...data.map((d) => d.value), 200);
   const scale = 100 / maxValue;
 
   if (isLoading) {
     return (
-      <div className="bg-surface-container-lowest p-4 lg:p-8 rounded-xl ghost-shadow animate-pulse">
-        <div className="h-10 bg-slate-200 rounded mb-8" />
-        <div className="h-64 lg:h-80 bg-slate-200 rounded" />
+      <div
+        className="rounded-2xl p-5 lg:p-7 animate-pulse"
+        style={{
+          background: 'rgba(255,255,255,0.9)',
+          border: '1px solid rgba(203,213,225,0.6)',
+          boxShadow: '0 2px 12px rgba(15,23,42,0.05)',
+        }}
+      >
+        <div className="h-8 bg-slate-200 rounded-lg w-1/2 mb-2" />
+        <div className="h-4 bg-slate-100 rounded w-1/3 mb-7" />
+        <div className="h-56 bg-slate-100 rounded-xl" />
       </div>
     );
   }
 
   return (
-    <div className="bg-surface-container-lowest p-4 lg:p-8 rounded-xl ghost-shadow">
+    <div
+      className="rounded-2xl p-5 lg:p-7 overflow-hidden"
+      style={{
+        background: 'rgba(255,255,255,0.9)',
+        border: '1px solid rgba(203,213,225,0.6)',
+        boxShadow: '0 2px 12px rgba(15,23,42,0.05)',
+      }}
+    >
+      {/* Top accent */}
+      <div className="h-[2px] -mx-5 lg:-mx-7 -mt-5 lg:-mt-7 mb-5 lg:mb-7"
+        style={{ background: 'linear-gradient(90deg, #3B82F6 0%, transparent 70%)' }} />
+
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 lg:mb-8">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
         <div>
-          <h4 className="font-headline font-bold text-lg text-primary">{title}</h4>
-          {subtitle && <p className="text-xs text-on-surface-variant">{subtitle}</p>}
+          <h4
+            className="font-semibold text-base"
+            style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}
+          >
+            {title}
+          </h4>
+          {subtitle && (
+            <p className="text-[12px] mt-0.5" style={{ color: '#94A3B8' }}>{subtitle}</p>
+          )}
         </div>
         <button
           onClick={() => onDateRangeChange?.(dateRange)}
-          className="flex items-center gap-2 px-3 py-1.5 bg-surface-container-low border border-outline-variant/30 rounded-lg hover:bg-surface-container transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg cursor-pointer transition-all duration-150 hover:opacity-80 flex-shrink-0"
+          style={{
+            background: 'rgba(30,64,175,0.07)',
+            border: '1px solid rgba(30,64,175,0.12)',
+            color: '#1E40AF',
+          }}
         >
-          <span className="material-symbols-outlined text-sm text-primary/60">{ICONS.CALENDAR}</span>
-          <span className="text-xs font-bold text-primary">{dateRange}</span>
-          <span className="material-symbols-outlined text-sm text-primary/60">{ICONS.EXPAND_MORE}</span>
+          <span className="material-symbols-outlined text-[15px]">{ICONS.CALENDAR}</span>
+          <span className="text-[11px] font-bold">{dateRange}</span>
+          <span className="material-symbols-outlined text-[15px]">{ICONS.EXPAND_MORE}</span>
         </button>
       </div>
 
-      {/* Chart Container */}
-      <div className="space-y-6 overflow-x-auto">
-        {/* Y-Axis Grid and Labels */}
-        <div className="relative h-60 sm:h-72 flex items-end gap-4 sm:gap-6 px-6 sm:px-12 mb-8 pt-10">
-          <div className="absolute left-0 top-0 h-full w-full flex flex-col justify-between pointer-events-none pb-8">
-            {[200, 150, 100, 50, 0].map((value) => (
-              <div key={value} className="border-b border-slate-100 w-full h-0 flex items-center">
-                <span className="text-[10px] font-bold text-slate-400 -ml-10 w-8 text-right">
-                  {value}
-                </span>
-              </div>
-            ))}
-          </div>
-
-          {/* Bars Container */}
-          <div className="flex-1 flex items-end justify-between relative z-10 h-full pb-8">
-            {data.map((item, index) => {
-              const height = item.value * scale;
-              const gradient = item.gradient || { from: '#8E2DE2', to: '#4A00E0' };
-
-              return (
-                <div
-                  key={`${item.label}-${index}`}
-                  className="flex flex-col items-center gap-2 w-full group cursor-pointer h-full justify-end"
-                >
-                  <div
-                    className="w-14 rounded-t-lg shadow-md transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lg relative"
-                    style={{
-                      height: `${height}%`,
-                      background: `linear-gradient(180deg, ${gradient.from} 0%, ${gradient.to} 100%)`,
-                    }}
-                  >
-                    <div className="absolute -top-7 left-1/2 -translate-x-1/2 text-xs font-bold text-primary whitespace-nowrap">
-                      {item.value}
-                    </div>
-                  </div>
-                  <span className="absolute -bottom-6 text-[10px] font-bold text-on-surface-variant text-center leading-none">
-                    {item.label}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+      {/* Chart */}
+      <div className="relative h-56 sm:h-64 flex items-end gap-3 sm:gap-4 px-8 pt-8 pb-6">
+        {/* Grid lines */}
+        <div className="absolute inset-0 flex flex-col justify-between pointer-events-none px-8 pt-8 pb-6">
+          {[maxValue, Math.round(maxValue * 0.75), Math.round(maxValue * 0.5), Math.round(maxValue * 0.25), 0].map((v) => (
+            <div key={v} className="flex items-center gap-2 w-full">
+              <span className="text-[9px] font-bold w-7 text-right flex-shrink-0" style={{ color: '#CBD5E1' }}>
+                {v}
+              </span>
+              <div className="flex-1 border-t" style={{ borderColor: 'rgba(203,213,225,0.4)', borderStyle: 'dashed' }} />
+            </div>
+          ))}
         </div>
 
-        {/* Legend */}
-        {data.some((d) => d.gradient) && (
-          <div className="flex justify-center items-center gap-6 mt-10 border-t border-slate-100 pt-4 flex-wrap">
-            {data.map((item, index) => (
-              <div key={index} className="flex items-center gap-2">
+        {/* Bars */}
+        <div className="flex-1 flex items-end justify-around relative z-10 h-full pb-1">
+          {data.map((item, index) => {
+            const height = Math.max(item.value * scale, 2);
+            const gradient = item.gradient || { from: '#3B82F6', to: '#1E40AF' };
+
+            return (
+              <div
+                key={`${item.label}-${index}`}
+                className="flex flex-col items-center gap-1.5 w-full group/bar cursor-pointer h-full justify-end"
+              >
+                {/* Value label */}
+                <span
+                  className="text-[10px] font-bold opacity-0 group-hover/bar:opacity-100 transition-opacity duration-150"
+                  style={{ color: '#1E40AF', fontFamily: "'Fira Code', monospace" }}
+                >
+                  {item.value}
+                </span>
+                {/* Bar */}
                 <div
-                  className="w-3 h-3 rounded-sm"
+                  className="w-9 sm:w-11 rounded-t-lg transition-all duration-300 group-hover/bar:-translate-y-1 relative overflow-hidden"
                   style={{
-                    background: `linear-gradient(180deg, ${item.gradient?.from || '#8E2DE2'} 0%, ${
-                      item.gradient?.to || '#4A00E0'
-                    } 100%)`,
+                    height: `${height}%`,
+                    background: `linear-gradient(180deg, ${gradient.from} 0%, ${gradient.to} 100%)`,
+                    boxShadow: `0 4px 12px ${gradient.to}40`,
                   }}
-                />
-                <span className="text-[10px] font-bold text-primary">{item.label}</span>
+                >
+                  {/* Shine */}
+                  <div
+                    className="absolute inset-0 opacity-20"
+                    style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%)' }}
+                  />
+                </div>
+                {/* X label */}
+                <span className="text-[9px] font-semibold text-center leading-tight" style={{ color: '#94A3B8' }}>
+                  {item.label}
+                </span>
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
+
+      {/* Legend */}
+      {data.some((d) => d.gradient) && (
+        <div
+          className="flex flex-wrap justify-center gap-4 mt-4 pt-4"
+          style={{ borderTop: '1px solid rgba(203,213,225,0.4)' }}
+        >
+          {data.map((item, i) => (
+            <div key={i} className="flex items-center gap-1.5">
+              <div
+                className="w-2.5 h-2.5 rounded-sm"
+                style={{ background: `linear-gradient(135deg, ${item.gradient?.from || '#3B82F6'} 0%, ${item.gradient?.to || '#1E40AF'} 100%)` }}
+              />
+              <span className="text-[10px] font-semibold" style={{ color: '#475569' }}>{item.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

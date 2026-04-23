@@ -6,6 +6,7 @@ export { default as MainLayout } from './layout/MainLayout';
 // Common Components
 export { default as MetricCard } from './common/MetricCard';
 export { default as Badge } from './common/Badge';
+export { default as CitationsBadge } from './common/CitationsBadge';
 
 // Section Components
 export { default as GroupHeaderSection } from './sections/GroupHeaderSection';

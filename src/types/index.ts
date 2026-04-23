@@ -305,6 +305,7 @@ export interface PublicationRead {
   publication_type?: string;
   source_journal?: string;
   citation_count: number;
+  citations_by_source?: Record<string, number> | null;
   is_open_access?: boolean;
   institutional_authors_count?: number;
   sources_count?: number;
@@ -312,6 +313,30 @@ export interface PublicationRead {
   sources?: string[];
   source_links?: Record<string, string>;
   estado?: EstadoPublicacion | null;
+  categoria_minciencias?: CategoriaMinciencias | null;
+}
+
+export interface CategoriaMinciencias {
+  nme_clase_pd: string;
+  nme_tipo_medicion_pd: string;
+  nme_tipologia_pd: string;
+  cod_grupo_gr: string;
+  nme_grupo_gr: string;
+  nme_convocatoria: string;
+}
+
+export interface DatosAbiertos {
+  open_data_record_id: number;
+  id_producto_pd: string;
+  nme_clase_pd: string;
+  nme_tipo_medicion_pd: string;
+  nme_tipologia_pd: string;
+  cod_grupo_gr: string;
+  nme_grupo_gr: string;
+  nme_convocatoria: string;
+  ano_convo?: string;
+  match_score: number;
+  match_method: string;
 }
 
 export interface PublicationFilters {
@@ -323,6 +348,7 @@ export interface PublicationFilters {
   is_open_access?: boolean;
   institutional_only?: boolean;
   needs_review?: boolean;
+  con_datos_abiertos?: boolean;
   page?: number;
   page_size?: number;
 }
@@ -365,10 +391,38 @@ export interface PublicationDetailRead extends PublicationRead {
   language?: string;
   oa_status?: string;
   first_author?: string;
+  page_range?: string;
+  publisher?: string;
   field_conflicts?: Record<string, unknown>;
-  citations_by_source?: Record<string, number>;
   external_records?: ExternalRecord[];
   authors?: PublicationAuthor[];
+  datos_abiertos?: DatosAbiertos[];
+}
+
+// ── Enrich by DOI Types ───────────────────────────────────────────────────────
+
+export interface EnrichPlatformResult {
+  found: boolean;
+  source_id?: string;
+  citations?: number;
+  error?: string;
+}
+
+export interface EnrichByDoiResponse {
+  doi: string;
+  canonical_id: number | null;
+  platforms: Record<string, EnrichPlatformResult>;
+  records_ingested: number;
+  reconciliation: Record<string, number> | null;
+  enrichment: {
+    sources_used: string[];
+    fields_filled: string[];
+    fields_updated: string[];
+    total_changes: number;
+    citation_count: number;
+    citations_by_source: Record<string, number>;
+  } | null;
+  publication: Record<string, unknown> | null;
 }
 
 // ── Duplicates Types ──────────────────────────────────────────────────────────

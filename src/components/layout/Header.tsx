@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ICONS } from '../../constants';
 
 interface HeaderProps {
@@ -9,10 +9,12 @@ interface HeaderProps {
 }
 
 const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvatar }) => {
-  const [searchQuery, setSearchQuery] = React.useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [hasNotification] = useState(true);
   const headerRef = useRef<HTMLElement>(null);
 
-  // Publish the real header height as a CSS variable so Drawer can consume it
+  // Publish real header height as CSS variable for Drawer
   useEffect(() => {
     const publish = () => {
       const h = headerRef.current;
@@ -36,56 +38,136 @@ const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvata
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-[60] bg-white/90 backdrop-blur-md shadow-[0_4px_24px_-4px_rgba(0,36,66,0.08)] px-4 sm:px-6 lg:px-8 py-3 w-full">
-      <div className="flex items-center gap-3">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-[50] w-full"
+      style={{
+        background: 'rgba(240, 245, 255, 0.85)',
+        backdropFilter: 'blur(20px) saturate(180%)',
+        WebkitBackdropFilter: 'blur(20px) saturate(180%)',
+        borderBottom: '1px solid rgba(203, 213, 225, 0.6)',
+        boxShadow: '0 2px 20px -4px rgba(15, 23, 42, 0.06), 0 1px 0 rgba(255,255,255,0.8) inset',
+      }}
+    >
+      <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 py-3">
 
         {/* Hamburger — mobile only */}
         <button
           onClick={onMenuClick}
-          className="lg:hidden flex items-center justify-center w-9 h-9 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors flex-shrink-0"
+          className="lg:hidden flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-200 cursor-pointer flex-shrink-0 text-slate-500 hover:text-slate-800 hover:bg-white/80"
           aria-label="Abrir menú"
+          style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.08)' }}
         >
-          <span className="material-symbols-outlined text-[22px]">{ICONS.MENU}</span>
+          <span className="material-symbols-outlined text-[20px]">{ICONS.MENU}</span>
         </button>
 
-        {/* Title */}
-        <h2 className="text-[#002442] font-headline font-bold text-base sm:text-lg truncate flex-1 min-w-0">
-          {title}
-        </h2>
+        {/* Page Title */}
+        <div className="flex-1 min-w-0 flex items-center gap-2.5">
+          {/* Accent bar */}
+          <span
+            className="hidden sm:block w-1 h-5 rounded-full flex-shrink-0"
+            style={{ background: 'linear-gradient(180deg, #3B82F6 0%, #1E40AF 100%)' }}
+          />
+          <h2
+            className="text-[15px] sm:text-[16px] font-semibold truncate"
+            style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A', letterSpacing: '-0.01em' }}
+          >
+            {title}
+          </h2>
+        </div>
 
         {/* Right actions */}
-        <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
-          {/* Search — hidden on smallest screens */}
-          <div className="relative hidden md:block">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
+
+          {/* Search bar */}
+          <div
+            className={`relative hidden md:flex items-center transition-all duration-300 ${
+              searchFocused ? 'w-64 lg:w-80' : 'w-44 lg:w-56'
+            }`}
+          >
+            <span
+              className={`material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] pointer-events-none transition-colors duration-200 ${
+                searchFocused ? 'text-blue-500' : 'text-slate-400'
+              }`}
+            >
               {ICONS.SEARCH}
             </span>
             <input
               type="text"
-              placeholder="Buscar"
+              placeholder="Buscar..."
               value={searchQuery}
               onChange={handleSearchChange}
-              className="bg-slate-100 border-none rounded-full px-4 py-1.5 text-sm w-48 lg:w-64 focus:ring-2 focus:ring-blue-400 pl-9 outline-none transition-all"
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
+              className="w-full pl-9 pr-4 py-2 text-[13px] rounded-xl outline-none transition-all duration-200"
+              style={{
+                background: searchFocused ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.65)',
+                border: searchFocused
+                  ? '1.5px solid rgba(59,130,246,0.5)'
+                  : '1.5px solid rgba(203,213,225,0.7)',
+                boxShadow: searchFocused
+                  ? '0 0 0 3px rgba(59,130,246,0.1), 0 2px 8px rgba(15,23,42,0.06)'
+                  : '0 1px 4px rgba(15,23,42,0.04)',
+                color: '#0F172A',
+              }}
             />
           </div>
 
-          <button className="text-slate-500 hover:text-blue-600 transition-colors">
-            <span className="material-symbols-outlined text-[22px]">{ICONS.NOTIFICATIONS}</span>
-          </button>
-
-          <button className="text-slate-500 hover:text-blue-600 transition-colors hidden sm:block">
-            <span className="material-symbols-outlined text-[22px]">{ICONS.HELP}</span>
-          </button>
-
-          <div className="h-8 w-8 rounded-full bg-blue-600 overflow-hidden flex-shrink-0">
-            {userAvatar ? (
-              <img src={userAvatar} alt="User profile" className="w-full h-full object-cover" />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center text-white text-xs font-bold">
-                U
-              </div>
+          {/* Notifications */}
+          <button
+            className="relative flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-200 cursor-pointer text-slate-500 hover:text-blue-600 hover:bg-white/80"
+            aria-label="Notificaciones"
+            style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.06)' }}
+          >
+            <span className="material-symbols-outlined text-[20px]">{ICONS.NOTIFICATIONS}</span>
+            {hasNotification && (
+              <span
+                className="absolute top-2 right-2 w-2 h-2 rounded-full pulse-dot"
+                style={{ background: '#F59E0B', boxShadow: '0 0 6px rgba(245,158,11,0.6)' }}
+              />
             )}
-          </div>
+          </button>
+
+          {/* Help */}
+          <button
+            className="hidden sm:flex items-center justify-center w-9 h-9 rounded-xl transition-all duration-200 cursor-pointer text-slate-500 hover:text-blue-600 hover:bg-white/80"
+            aria-label="Ayuda"
+            style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.06)' }}
+          >
+            <span className="material-symbols-outlined text-[20px]">{ICONS.HELP}</span>
+          </button>
+
+          {/* Divider */}
+          <div className="hidden sm:block w-px h-6 bg-slate-200 mx-1" />
+
+          {/* Avatar */}
+          <button
+            className="flex items-center gap-2 rounded-xl px-1.5 py-1 transition-all duration-200 cursor-pointer hover:bg-white/80 group"
+            style={{ boxShadow: '0 1px 4px rgba(15,23,42,0.06)' }}
+          >
+            <div
+              className="w-7 h-7 rounded-lg overflow-hidden flex-shrink-0"
+              style={{ boxShadow: '0 0 0 2px rgba(59,130,246,0.25)' }}
+            >
+              {userAvatar ? (
+                <img src={userAvatar} alt="Perfil" className="w-full h-full object-cover" />
+              ) : (
+                <div
+                  className="w-full h-full flex items-center justify-center text-white text-[11px] font-bold"
+                  style={{ background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)' }}
+                >
+                  U
+                </div>
+              )}
+            </div>
+            {/* Optional: show username on larger screens */}
+            <span className="hidden lg:block text-[12px] font-medium text-slate-600 group-hover:text-slate-900 transition-colors">
+              Mi cuenta
+            </span>
+            <span className="hidden lg:block material-symbols-outlined text-[14px] text-slate-400 group-hover:text-slate-600 transition-colors">
+              keyboard_arrow_down
+            </span>
+          </button>
         </div>
       </div>
     </header>

@@ -233,6 +233,7 @@ export const api = {
     is_open_access?: boolean;
     institutional_only?: boolean;
     needs_review?: boolean;
+    con_datos_abiertos?: boolean;
     page?: number;
     page_size?: number;
   }) {
@@ -328,6 +329,28 @@ export const api = {
    */
   async getCurrentUser() {
     const response = await axiosInstance.get('/auth/me');
+    return response.data;
+  },
+
+  /**
+   * Enrich a publication by DOI — fetches live data from OpenAlex, Scopus, WoS.
+   * This is a slow call (5–15s); only invoke on explicit user action.
+   */
+  async getPublicationGrupos(id: string | number) {
+    const response = await axiosInstance.get(`/publications/${id}/grupos`);
+    return response.data;
+  },
+
+  async getPublicationsByGrupo(
+    cod_grupo_gr: string,
+    params?: { page?: number; page_size?: number }
+  ) {
+    const response = await axiosInstance.get(`/publications/by-grupo/${cod_grupo_gr}`, { params });
+    return response.data;
+  },
+
+  async enrichByDoi(doi: string) {
+    const response = await axiosInstance.post('/publications/enrich-by-doi', { doi }, { timeout: 30000 });
     return response.data;
   },
 };

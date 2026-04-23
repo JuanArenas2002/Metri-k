@@ -18,13 +18,20 @@ import {
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const SOURCE_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  openalex:       { label: 'OpenAlex',      color: 'text-blue-700',   bg: 'bg-blue-50',   border: 'border-blue-200' },
-  scopus:         { label: 'Scopus',        color: 'text-orange-700', bg: 'bg-orange-50', border: 'border-orange-200' },
-  wos:            { label: 'WoS',           color: 'text-sky-700',    bg: 'bg-sky-50',    border: 'border-sky-200' },
-  cvlac:          { label: 'CvLAC',         color: 'text-red-700',    bg: 'bg-red-50',    border: 'border-red-200' },
-  datos_abiertos: { label: 'Datos Ab.',     color: 'text-emerald-700',bg: 'bg-emerald-50',border: 'border-emerald-200' },
+const SOURCE_CONFIG: Record<string, { label: string; textColor: string; bgColor: string; borderColor: string }> = {
+  openalex:       { label: 'OpenAlex',  textColor: '#1D4ED8', bgColor: 'rgba(59,130,246,0.08)',  borderColor: 'rgba(59,130,246,0.25)' },
+  scopus:         { label: 'Scopus',    textColor: '#C2410C', bgColor: 'rgba(249,115,22,0.08)',  borderColor: 'rgba(249,115,22,0.25)' },
+  wos:            { label: 'WoS',       textColor: '#0369A1', bgColor: 'rgba(14,165,233,0.08)',  borderColor: 'rgba(14,165,233,0.25)' },
+  cvlac:          { label: 'CvLAC',     textColor: '#B91C1C', bgColor: 'rgba(239,68,68,0.08)',   borderColor: 'rgba(239,68,68,0.25)' },
+  datos_abiertos: { label: 'Datos Ab.', textColor: '#065F46', bgColor: 'rgba(16,185,129,0.08)',  borderColor: 'rgba(16,185,129,0.25)' },
 };
+
+// Validate that source URL is truly external; fall back to DOI
+function getExternalSourceUrl(rawUrl?: string, doi?: string): string | undefined {
+  if (rawUrl && /^https?:\/\//i.test(rawUrl)) return rawUrl;
+  if (doi) return `https://doi.org/${doi}`;
+  return undefined;
+}
 
 const PAGE_SIZE = 15;
 
@@ -33,21 +40,22 @@ const PAGE_SIZE = 15;
 const SourceBadge: React.FC<{ source: string; url?: string }> = ({ source, url }) => {
   const cfg = SOURCE_CONFIG[source] ?? {
     label: source,
-    color: 'text-slate-600',
-    bg: 'bg-slate-100',
-    border: 'border-slate-200',
+    textColor: '#475569',
+    bgColor: 'rgba(203,213,225,0.3)',
+    borderColor: 'rgba(203,213,225,0.5)',
   };
-  const cls = `inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${cfg.bg} ${cfg.color} ${cfg.border} transition-all`;
+  const style = { color: cfg.textColor, background: cfg.bgColor, border: `1px solid ${cfg.borderColor}` };
+  const baseClass = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold transition-all';
 
   if (url) {
     return (
-      <a href={url} target="_blank" rel="noopener noreferrer" className={`${cls} hover:shadow-sm`} title={`Ver en ${cfg.label}`}>
+      <a href={url} target="_blank" rel="noopener noreferrer" className={`${baseClass} hover:shadow-sm`} style={style} title={`Ver en ${cfg.label}`}>
         {cfg.label}
         <FiExternalLink size={9} />
       </a>
     );
   }
-  return <span className={cls}>{cfg.label}</span>;
+  return <span className={baseClass} style={style}>{cfg.label}</span>;
 };
 
 const StatCard: React.FC<{
@@ -256,7 +264,15 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
                   {summary.by_source.map((s) => {
                     const cfg = SOURCE_CONFIG[s.source];
                     return (
-                      <span key={s.source} className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold border ${cfg?.bg ?? 'bg-white'} ${cfg?.color ?? 'text-slate-600'} ${cfg?.border ?? 'border-slate-200'}`}>
+                      <span
+                        key={s.source}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
+                        style={{
+                          color: cfg?.textColor ?? '#475569',
+                          background: cfg?.bgColor ?? 'rgba(203,213,225,0.25)',
+                          border: `1px solid ${cfg?.borderColor ?? 'rgba(203,213,225,0.4)'}`,
+                        }}
+                      >
                         {cfg?.label ?? s.source}
                         <span className="opacity-60 font-normal">({s.count})</span>
                       </span>
@@ -469,7 +485,10 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
 // ── Product Row ────────────────────────────────────────────────────────────────
 
 const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
-  const firstLink = Object.values(product.source_links)[0];
+  // Use only validated external links; fall back to DOI
+  const firstExternalLink = Object.values(product.source_links)
+    .find(url => /^https?:\/\//i.test(url))
+    ?? (product.doi ? `https://doi.org/${product.doi}` : undefined);
 
   return (
     <tr className="hover:bg-slate-50/70 transition-colors group">
@@ -497,9 +516,9 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
               </a>
             )}
           </div>
-          {firstLink && (
+          {firstExternalLink && (
             <a
-              href={firstLink}
+              href={firstExternalLink}
               target="_blank"
               rel="noopener noreferrer"
               className="flex-shrink-0 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-blue-600"
@@ -554,7 +573,7 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
             <SourceBadge
               key={src}
               source={src}
-              url={product.source_links[src]}
+              url={getExternalSourceUrl(product.source_links[src], product.doi)}
             />
           ))}
         </div>

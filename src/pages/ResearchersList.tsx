@@ -35,13 +35,14 @@ function getGradient(id: number) {
 // ── Skeleton card ─────────────────────────────────────────────────────────────
 function SkeletonCard() {
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex flex-col items-center animate-pulse">
+    <div className="rounded-2xl p-6 flex flex-col items-center animate-pulse"
+      style={{ background: 'rgba(255,255,255,0.85)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }}>
       <div className="w-20 h-20 rounded-full bg-slate-200 mb-4" />
-      <div className="h-4 bg-slate-200 rounded w-3/4 mb-2" />
-      <div className="h-3 bg-slate-100 rounded w-1/2 mb-4" />
+      <div className="h-4 bg-slate-200 rounded-lg w-3/4 mb-2" />
+      <div className="h-3 bg-slate-100 rounded-lg w-1/2 mb-4" />
       <div className="w-full border-t border-slate-100 pt-3 grid grid-cols-2 gap-2">
-        <div className="h-8 bg-slate-100 rounded" />
-        <div className="h-8 bg-slate-100 rounded" />
+        <div className="h-8 bg-slate-100 rounded-xl" />
+        <div className="h-8 bg-slate-100 rounded-xl" />
       </div>
       <div className="w-full mt-3 flex gap-1.5 justify-center">
         <div className="h-5 w-12 bg-slate-100 rounded-full" />
@@ -54,18 +55,18 @@ function SkeletonCard() {
 // ── Skeleton row ──────────────────────────────────────────────────────────────
 function SkeletonRow() {
   return (
-    <tr className="border-b border-slate-100 animate-pulse">
+    <tr className="animate-pulse" style={{ borderBottom: '1px solid rgba(203,213,225,0.35)' }}>
       <td className="px-6 py-4">
         <div className="flex items-center gap-4">
           <div className="w-10 h-10 rounded-full bg-slate-200 flex-shrink-0" />
           <div className="space-y-2">
-            <div className="h-4 bg-slate-200 rounded w-44" />
-            <div className="h-3 bg-slate-100 rounded w-20" />
+            <div className="h-4 bg-slate-200 rounded-lg w-44" />
+            <div className="h-3 bg-slate-100 rounded-lg w-20" />
           </div>
         </div>
       </td>
-      <td className="px-6 py-4"><div className="h-4 bg-slate-200 rounded w-10" /></td>
-      <td className="px-6 py-4"><div className="h-4 bg-slate-100 rounded w-32" /></td>
+      <td className="px-6 py-4"><div className="h-4 bg-slate-200 rounded-lg w-10" /></td>
+      <td className="px-6 py-4"><div className="h-4 bg-slate-100 rounded-lg w-32" /></td>
       <td className="px-6 py-4">
         <div className="flex gap-1.5">
           <div className="h-5 w-12 bg-slate-100 rounded-full" />
@@ -98,35 +99,47 @@ function ResearcherCard({
   return (
     <div
       onClick={onClick}
-      className="card-in bg-white rounded-xl border border-slate-200 shadow-sm p-6 flex flex-col items-center text-center cursor-pointer hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 group"
-      style={{ animationDelay: `${Math.min(index * 35, 280)}ms` }}
+      className="card-in flex flex-col items-center text-center cursor-pointer transition-all duration-200 group rounded-2xl p-6 hover:-translate-y-1"
+      style={{
+        animationDelay: `${Math.min(index * 35, 280)}ms`,
+        background: 'rgba(255,255,255,0.88)',
+        border: '1px solid rgba(203,213,225,0.6)',
+        boxShadow: '0 2px 8px rgba(15,23,42,0.05)',
+      }}
+      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 8px 24px rgba(30,64,175,0.12)'; }}
+      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 2px 8px rgba(15,23,42,0.05)'; }}
     >
       <div
-        className="w-20 h-20 rounded-full flex items-center justify-center text-white font-extrabold text-2xl mb-4 flex-shrink-0 shadow-sm"
-        style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
+        className="w-20 h-20 rounded-2xl flex items-center justify-center text-white font-extrabold text-2xl mb-4 flex-shrink-0"
+        style={{ background: `linear-gradient(135deg, ${from}, ${to})`, boxShadow: `0 4px 14px ${from}60` }}
       >
         {initials}
       </div>
 
-      <h3 className="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition-colors leading-snug mb-1 line-clamp-2">
+      <h3 className="text-sm font-bold leading-snug mb-1 line-clamp-2 transition-colors"
+        style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}
+        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#3B82F6'; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#1E3A8A'; }}
+      >
         {author.name}
       </h3>
 
       {author.is_institutional && (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-wider mb-3">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider mb-3"
+          style={{ background: 'rgba(30,64,175,0.08)', color: '#1E40AF', border: '1px solid rgba(30,64,175,0.12)' }}>
+          <span className="w-1.5 h-1.5 rounded-full pulse-dot" style={{ background: '#3B82F6' }} />
           Institucional
         </span>
       )}
 
-      <div className="w-full border-t border-slate-100 mt-3 pt-3 grid grid-cols-2 gap-2">
-        <div>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Productos</p>
-          <p className="text-base font-extrabold text-slate-800">{author.pub_count}</p>
+      <div className="w-full mt-3 pt-3 grid grid-cols-2 gap-2" style={{ borderTop: '1px solid rgba(203,213,225,0.4)' }}>
+        <div className="rounded-xl p-2.5 text-center" style={{ background: 'rgba(30,64,175,0.05)' }}>
+          <p className="text-[9px] font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8' }}>Productos</p>
+          <p className="text-base font-extrabold" style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}>{author.pub_count}</p>
         </div>
-        <div>
-          <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">ORCID</p>
-          <p className="text-xs font-semibold text-slate-600 truncate">
+        <div className="rounded-xl p-2.5 text-center" style={{ background: 'rgba(240,245,255,0.8)' }}>
+          <p className="text-[9px] font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8' }}>ORCID</p>
+          <p className="text-xs font-semibold truncate" style={{ fontFamily: "'Fira Code', monospace", color: '#475569' }}>
             {author.orcid ? author.orcid.replace('https://orcid.org/', '') : '—'}
           </p>
         </div>
@@ -195,32 +208,36 @@ function ResearcherRow({
   return (
     <tr
       onClick={onClick}
-      className="card-in hover:bg-slate-50/70 cursor-pointer transition-colors group border-b border-slate-100 last:border-0"
-      style={{ animationDelay: `${Math.min(index * 25, 200)}ms` }}
+      className="card-in cursor-pointer group transition-colors duration-100"
+      style={{ animationDelay: `${Math.min(index * 25, 200)}ms`, borderBottom: '1px solid rgba(203,213,225,0.35)' }}
+      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(240,245,255,0.6)'; }}
+      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
     >
       <td className="px-6 py-4">
         <div className="flex items-center gap-4">
           <div
-            className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
-            style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
+            className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+            style={{ background: `linear-gradient(135deg, ${from}, ${to})`, boxShadow: `0 2px 8px ${from}40` }}
           >
             {initials}
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-800 group-hover:text-blue-600 transition-colors">
+            <p className="text-sm font-semibold transition-colors" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
               {author.name}
             </p>
             {author.is_institutional && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-blue-600 uppercase tracking-wider">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: '#3B82F6' }}>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: '#3B82F6' }} />
                 Institucional
               </span>
             )}
           </div>
         </div>
       </td>
-      <td className="px-6 py-4 text-sm font-semibold text-slate-700">{author.pub_count}</td>
-      <td className="px-6 py-4 text-xs text-slate-500 font-mono">
+      <td className="px-6 py-4">
+        <span className="text-sm font-bold" style={{ fontFamily: "'Fira Code', monospace", color: '#1E40AF' }}>{author.pub_count}</span>
+      </td>
+      <td className="px-6 py-4 text-xs font-mono" style={{ color: '#64748B' }}>
         {author.orcid ? author.orcid.replace('https://orcid.org/', '') : '—'}
       </td>
       <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
@@ -335,25 +352,33 @@ export default function ResearchersList() {
       <div className="space-y-6">
         {/* ── Page header ── */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-              Investigadores
-            </h1>
-            <p className="text-sm text-slate-500 mt-1 transition-all duration-300">
-              {isLoading
-                ? 'Buscando...'
-                : query
-                ? `${researchers.length} resultado${researchers.length !== 1 ? 's' : ''} para "${query}"`
-                : `${researchers.length} investigador${researchers.length !== 1 ? 'es' : ''} disponible${researchers.length !== 1 ? 's' : ''}`}
-            </p>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+              style={{ background: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)', boxShadow: '0 4px 12px rgba(30,64,175,0.3)' }}>
+              <span className="material-symbols-outlined text-white text-[20px]"
+                style={{ fontVariationSettings: "'FILL' 1" }}>person_search</span>
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold tracking-tight" style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}>
+                Investigadores
+              </h1>
+              <p className="text-sm mt-0.5 transition-all duration-300" style={{ color: '#94A3B8' }}>
+                {isLoading
+                  ? 'Buscando...'
+                  : query
+                  ? `${researchers.length} resultado${researchers.length !== 1 ? 's' : ''} para "${query}"`
+                  : `${researchers.length} investigador${researchers.length !== 1 ? 'es' : ''} disponible${researchers.length !== 1 ? 's' : ''}`}
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 self-start sm:self-auto">
+          <div className="flex items-center gap-2 self-start sm:self-auto flex-wrap">
             {/* Coverage drawer button */}
             {researchers.length > 0 && (
               <button
                 onClick={() => setShowCoverageDrawer(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition-colors"
+                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-semibold transition-all duration-150 cursor-pointer hover:opacity-80"
+                style={{ background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.7)', color: '#475569', boxShadow: '0 1px 4px rgba(15,23,42,0.06)' }}
               >
                 <FiBarChart2 size={15} />
                 Cobertura
@@ -363,46 +388,52 @@ export default function ResearchersList() {
             {/* Add researcher */}
             <button
               onClick={() => setShowAdd(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-semibold shadow transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
+              style={{ background: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)', color: 'white', boxShadow: '0 4px 14px rgba(30,64,175,0.35)', border: 'none' }}
             >
               <FiUserPlus size={15} />
               Agregar investigador
             </button>
 
-          {/* View toggle */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${
-                viewMode === 'grid' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">grid_view</span>
-              Tarjetas
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-semibold transition-all ${
-                viewMode === 'list' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <span className="material-symbols-outlined text-[18px]">view_list</span>
-              Lista
-            </button>
-          </div>
+            {/* View toggle */}
+            <div className="flex items-center gap-0.5 p-1 rounded-xl" style={{ background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.7)' }}>
+              <button
+                onClick={() => setViewMode('grid')}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-semibold transition-all duration-150 cursor-pointer"
+                style={{
+                  background: viewMode === 'grid' ? 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)' : 'transparent',
+                  color: viewMode === 'grid' ? 'white' : '#94A3B8',
+                  boxShadow: viewMode === 'grid' ? '0 2px 6px rgba(30,64,175,0.3)' : 'none',
+                }}
+              >
+                <span className="material-symbols-outlined text-[16px]">grid_view</span>
+                Tarjetas
+              </button>
+              <button
+                onClick={() => setViewMode('list')}
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-semibold transition-all duration-150 cursor-pointer"
+                style={{
+                  background: viewMode === 'list' ? 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)' : 'transparent',
+                  color: viewMode === 'list' ? 'white' : '#94A3B8',
+                  boxShadow: viewMode === 'list' ? '0 2px 6px rgba(30,64,175,0.3)' : 'none',
+                }}
+              >
+                <span className="material-symbols-outlined text-[16px]">view_list</span>
+                Lista
+              </button>
+            </div>
           </div>
         </div>
 
         {/* ── Search bar ── */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
+        <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }}>
           <div className="relative max-w-lg">
-            {/* Spinner or search icon */}
             {isLoading ? (
               <span className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5">
-                <span className="block w-5 h-5 rounded-full border-2 border-blue-200 border-t-blue-600 animate-spin" />
+                <span className="block w-5 h-5 rounded-full border-2 animate-spin" style={{ borderColor: 'rgba(59,130,246,0.3)', borderTopColor: '#3B82F6' }} />
               </span>
             ) : (
-              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-slate-400">
+              <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[20px]" style={{ color: '#CBD5E1' }}>
                 search
               </span>
             )}
@@ -411,29 +442,36 @@ export default function ResearchersList() {
               value={query}
               onChange={(e) => search(e.target.value)}
               placeholder="Buscar por nombre u ORCID exacto..."
-              className="w-full bg-slate-50 border border-slate-200 rounded-lg pl-10 pr-4 py-2.5 text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all"
+              className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl outline-none transition-all duration-200"
+              style={{ background: 'rgba(240,245,255,0.7)', border: '1.5px solid rgba(203,213,225,0.6)', color: '#0F172A' }}
+              onFocus={e => { e.currentTarget.style.border = '1.5px solid rgba(59,130,246,0.5)'; e.currentTarget.style.background = 'white'; }}
+              onBlur={e => { e.currentTarget.style.border = '1.5px solid rgba(203,213,225,0.6)'; e.currentTarget.style.background = 'rgba(240,245,255,0.7)'; }}
             />
             {query && !isLoading && (
               <button
                 onClick={() => search('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer transition-colors"
+                style={{ color: '#CBD5E1' }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#64748B'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#CBD5E1'; }}
               >
                 <span className="material-symbols-outlined text-[18px]">close</span>
               </button>
             )}
           </div>
-          <p className="text-[11px] text-slate-400 mt-2 ml-1">
+          <p className="text-[11px] mt-2 ml-1" style={{ color: '#CBD5E1' }}>
             Búsqueda flexible por nombre · ORCID exacto también funciona
           </p>
         </div>
 
         {/* ── Error ── */}
         {error && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-center gap-3">
-            <span className="material-symbols-outlined text-red-500">error</span>
+          <div className="rounded-xl p-4 flex items-center gap-3"
+            style={{ background: 'rgba(220,38,38,0.06)', border: '1px solid rgba(220,38,38,0.2)' }}>
+            <span className="material-symbols-outlined" style={{ color: '#DC2626' }}>error</span>
             <div>
-              <p className="text-sm font-semibold text-red-700">Error al cargar investigadores</p>
-              <p className="text-xs text-red-500 mt-0.5">{error}</p>
+              <p className="text-sm font-semibold" style={{ color: '#B91C1C' }}>Error al cargar investigadores</p>
+              <p className="text-xs mt-0.5" style={{ color: '#DC2626' }}>{error}</p>
             </div>
           </div>
         )}
@@ -462,18 +500,19 @@ export default function ResearchersList() {
         {/* ── List view ── */}
         {viewMode === 'list' && !error && (
           <div
-            className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden transition-opacity duration-200 ${
+            className={`rounded-2xl overflow-hidden transition-opacity duration-200 ${
               isRefreshing ? 'opacity-40 pointer-events-none select-none' : 'opacity-100'
             }`}
+            style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 12px rgba(15,23,42,0.06)' }}
           >
             <div className="overflow-x-auto">
           <table className="w-full border-collapse min-w-[560px]">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-100">
-                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Investigador</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Productos</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">ORCID</th>
-                  <th className="text-left px-6 py-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider">Identificadores</th>
+                <tr style={{ background: 'rgba(240,245,255,0.8)', borderBottom: '1px solid rgba(203,213,225,0.5)' }}>
+                  <th className="text-left px-6 py-3.5 text-[9px] font-bold uppercase tracking-widest" style={{ color: '#94A3B8' }}>Investigador</th>
+                  <th className="text-left px-6 py-3.5 text-[9px] font-bold uppercase tracking-widest" style={{ color: '#94A3B8' }}>Productos</th>
+                  <th className="text-left px-6 py-3.5 text-[9px] font-bold uppercase tracking-widest" style={{ color: '#94A3B8' }}>ORCID</th>
+                  <th className="text-left px-6 py-3.5 text-[9px] font-bold uppercase tracking-widest" style={{ color: '#94A3B8' }}>Identificadores</th>
                   <th />
                 </tr>
               </thead>
@@ -496,12 +535,16 @@ export default function ResearchersList() {
 
         {/* ── Empty state ── */}
         {!isLoading && !error && researchers.length === 0 && (
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm py-20 flex flex-col items-center text-center card-in">
-            <span className="material-symbols-outlined text-6xl text-slate-200 mb-4">person_search</span>
-            <h2 className="text-lg font-bold text-slate-700 mb-1">
+          <div className="rounded-2xl py-20 flex flex-col items-center text-center card-in"
+            style={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 12px rgba(15,23,42,0.06)' }}>
+            <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
+              style={{ background: 'rgba(30,64,175,0.06)', border: '1px solid rgba(30,64,175,0.10)' }}>
+              <span className="material-symbols-outlined text-[32px]" style={{ color: '#CBD5E1' }}>person_search</span>
+            </div>
+            <h2 className="text-lg font-bold mb-1" style={{ color: '#1E3A8A', fontFamily: "'Fira Code', monospace" }}>
               {query ? 'Sin resultados' : 'No hay investigadores'}
             </h2>
-            <p className="text-sm text-slate-400 max-w-xs">
+            <p className="text-sm max-w-xs" style={{ color: '#94A3B8' }}>
               {query
                 ? `No se encontraron investigadores con "${query}". Intenta con otro término.`
                 : 'No hay investigadores disponibles en este momento.'}
@@ -509,7 +552,8 @@ export default function ResearchersList() {
             {query && (
               <button
                 onClick={() => search('')}
-                className="mt-4 px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 transition-colors"
+                className="mt-5 px-5 py-2 rounded-xl text-sm font-semibold cursor-pointer transition-all duration-150 hover:-translate-y-0.5"
+                style={{ background: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)', color: 'white', border: 'none', boxShadow: '0 4px 12px rgba(30,64,175,0.3)' }}
               >
                 Limpiar búsqueda
               </button>

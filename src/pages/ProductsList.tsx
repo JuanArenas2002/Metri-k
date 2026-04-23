@@ -29,33 +29,43 @@ import {
 } from 'react-icons/fi';
 
 import AuthorsDrawer, { Author } from '../components/sections/AuthorsDrawer';
+import CitationsBadge from '../components/common/CitationsBadge';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const SOURCE_CONFIG: Record<string, { label: string; color: string; bg: string; border: string }> = {
-  openalex:       { label: 'OpenAlex',  color: 'text-blue-700',    bg: 'bg-blue-50',    border: 'border-blue-200' },
-  scopus:         { label: 'Scopus',    color: 'text-orange-700',  bg: 'bg-orange-50',  border: 'border-orange-200' },
-  wos:            { label: 'WoS',       color: 'text-sky-700',     bg: 'bg-sky-50',     border: 'border-sky-200' },
-  cvlac:          { label: 'CvLAC',     color: 'text-red-700',     bg: 'bg-red-50',     border: 'border-red-200' },
-  datos_abiertos: { label: 'Datos Ab.', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+const SOURCE_CONFIG: Record<string, { label: string; textColor: string; bgColor: string; borderColor: string }> = {
+  openalex:       { label: 'OpenAlex',  textColor: '#1D4ED8', bgColor: 'rgba(59,130,246,0.08)',  borderColor: 'rgba(59,130,246,0.25)' },
+  scopus:         { label: 'Scopus',    textColor: '#C2410C', bgColor: 'rgba(249,115,22,0.08)',  borderColor: 'rgba(249,115,22,0.25)' },
+  wos:            { label: 'WoS',       textColor: '#0369A1', bgColor: 'rgba(14,165,233,0.08)',  borderColor: 'rgba(14,165,233,0.25)' },
+  cvlac:          { label: 'CvLAC',     textColor: '#B91C1C', bgColor: 'rgba(239,68,68,0.08)',   borderColor: 'rgba(239,68,68,0.25)' },
+  datos_abiertos: { label: 'Datos Ab.', textColor: '#065F46', bgColor: 'rgba(16,185,129,0.08)',  borderColor: 'rgba(16,185,129,0.25)' },
 };
 
+// Build external URL for a source name + raw URL from API
+function getExternalSourceUrl(src: string, rawUrl?: string, doi?: string): string | undefined {
+  // If the API returned a valid external URL, use it
+  if (rawUrl && /^https?:\/\//i.test(rawUrl)) return rawUrl;
+  // Otherwise construct from DOI as universal fallback
+  if (doi) return `https://doi.org/${doi}`;
+  return undefined;
+}
+
 interface EstadoMeta {
-  bg: string; text: string; border: string; dot: string;
+  bgColor: string; textColor: string; borderColor: string; dotColor: string;
   icon: React.ReactNode; iconSm: React.ReactNode;
 }
 
 const ESTADO_CONFIG: Record<string, EstadoMeta> = {
   avalado:   {
-    bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200', dot: 'bg-emerald-500',
+    bgColor: 'rgba(22,163,74,0.08)',  textColor: '#15803D', borderColor: 'rgba(22,163,74,0.25)',  dotColor: '#16A34A',
     icon: <FiCheckCircle size={14} />, iconSm: <FiCheckCircle size={12} />,
   },
   revision:  {
-    bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200',   dot: 'bg-amber-400',
+    bgColor: 'rgba(245,158,11,0.08)', textColor: '#B45309', borderColor: 'rgba(245,158,11,0.25)', dotColor: '#F59E0B',
     icon: <FiEye size={14} />,        iconSm: <FiEye size={12} />,
   },
   rechazado: {
-    bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200',     dot: 'bg-red-500',
+    bgColor: 'rgba(220,38,38,0.08)',  textColor: '#B91C1C', borderColor: 'rgba(220,38,38,0.25)',  dotColor: '#DC2626',
     icon: <FiXCircle size={14} />,    iconSm: <FiXCircle size={12} />,
   },
 };
@@ -85,14 +95,15 @@ interface Toast { id: number; type: 'success' | 'error'; msg: string }
 // ── Source badge ───────────────────────────────────────────────────────────────
 
 const SourceBadge: React.FC<{ source: string; url?: string }> = ({ source, url }) => {
-  const cfg = SOURCE_CONFIG[source] ?? { label: source, color: 'text-slate-600', bg: 'bg-slate-100', border: 'border-slate-200' };
-  const cls = `inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${cfg.bg} ${cfg.color} ${cfg.border}`;
+  const cfg = SOURCE_CONFIG[source] ?? { label: source, textColor: '#475569', bgColor: 'rgba(203,213,225,0.3)', borderColor: 'rgba(203,213,225,0.5)' };
+  const style = { color: cfg.textColor, background: cfg.bgColor, border: `1px solid ${cfg.borderColor}` };
+  const baseClass = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold';
   if (url) return (
-    <a href={url} target="_blank" rel="noopener noreferrer" className={`${cls} hover:shadow-sm transition-shadow`} title={`Ver en ${cfg.label}`}>
+    <a href={url} target="_blank" rel="noopener noreferrer" className={`${baseClass} transition-shadow hover:shadow-sm`} style={style} title={`Ver en ${cfg.label}`}>
       {cfg.label} <FiExternalLink size={9} />
     </a>
   );
-  return <span className={cls}>{cfg.label}</span>;
+  return <span className={baseClass} style={style}>{cfg.label}</span>;
 };
 
 // ── Estado selector ────────────────────────────────────────────────────────────
@@ -142,18 +153,21 @@ const EstadoSelector: React.FC<{
   };
 
   const triggerContent = busy ? (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-slate-100 text-slate-500 border-slate-200">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold"
+      style={{ background: 'rgba(203,213,225,0.3)', color: '#94A3B8', border: '1px solid rgba(203,213,225,0.5)' }}>
       <FiLoader size={11} className="animate-spin" />
       <span>Guardando</span>
     </span>
   ) : !currentNombre || !meta ? (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border bg-slate-100 text-slate-400 border-slate-200 hover:bg-slate-200 transition-colors">
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors"
+      style={{ background: 'rgba(203,213,225,0.2)', color: '#94A3B8', border: '1px solid rgba(203,213,225,0.4)' }}>
       <FiCircle size={11} />
       <span>Sin estado</span>
       <FiChevronDown size={10} className="opacity-50" />
     </span>
   ) : (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-colors hover:opacity-80 ${meta.bg} ${meta.text} ${meta.border}`}>
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors hover:opacity-80"
+      style={{ background: meta.bgColor, color: meta.textColor, border: `1px solid ${meta.borderColor}` }}>
       {meta.iconSm}
       <span>{currentNombre}</span>
       <FiChevronDown size={10} className="opacity-50" />
@@ -168,10 +182,19 @@ const EstadoSelector: React.FC<{
       {open && (
         <div
           onMouseDown={(e) => e.stopPropagation()}
-          style={{ position: 'fixed', top: pos.top, left: pos.left, zIndex: 9999 }}
-          className="w-44 bg-white border border-slate-200 rounded-xl shadow-xl overflow-hidden"
+          style={{
+            position: 'fixed', top: pos.top, left: pos.left, zIndex: 9999,
+            background: 'rgba(255,255,255,0.96)',
+            border: '1px solid rgba(203,213,225,0.6)',
+            borderRadius: '0.75rem',
+            boxShadow: '0 8px 32px rgba(15,23,42,0.16)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)',
+            width: '11rem',
+            overflow: 'hidden',
+          }}
         >
-          <p className="px-3 pt-2.5 pb-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+          <p className="px-3 pt-2.5 pb-1 text-[10px] font-bold uppercase tracking-wider" style={{ color: '#94A3B8' }}>
             Cambiar estado
           </p>
           {estados.map((e) => {
@@ -181,13 +204,16 @@ const EstadoSelector: React.FC<{
               <button
                 key={e.id}
                 onClick={() => handleSelect(e)}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors text-left ${isActive ? 'bg-slate-50' : 'hover:bg-slate-50'}`}
+                className="w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors text-left cursor-pointer"
+                style={{ background: isActive ? 'rgba(240,245,255,0.8)' : 'transparent' }}
+                onMouseEnter={e2 => { if (!isActive) (e2.currentTarget as HTMLElement).style.background = 'rgba(240,245,255,0.6)'; }}
+                onMouseLeave={e2 => { if (!isActive) (e2.currentTarget as HTMLElement).style.background = 'transparent'; }}
               >
-                <span className={`flex-shrink-0 ${m?.text ?? 'text-slate-400'}`}>
+                <span className="flex-shrink-0" style={{ color: m?.textColor ?? '#94A3B8' }}>
                   {m?.icon ?? <FiCircle size={14} />}
                 </span>
-                <span className="font-semibold text-slate-700 flex-1">{e.nombre}</span>
-                {isActive && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />}
+                <span className="font-semibold flex-1" style={{ color: '#1E3A8A' }}>{e.nombre}</span>
+                {isActive && <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: '#3B82F6' }} />}
               </button>
             );
           })}
@@ -307,9 +333,10 @@ const PublicationRow: React.FC<{
 
       {/* Citations */}
       <td className="px-4 py-3 text-center">
-        <span className={`text-sm font-bold ${pub.citation_count > 0 ? 'text-red-500' : 'text-slate-300'}`}>
-          {pub.citation_count > 0 ? pub.citation_count.toLocaleString() : '—'}
-        </span>
+        <CitationsBadge
+          citation_count={pub.citation_count}
+          citations_by_source={pub.citations_by_source}
+        />
       </td>
 
       {/* Open Access */}
@@ -338,9 +365,13 @@ const PublicationRow: React.FC<{
         <div className="flex flex-wrap gap-1">
           {derivedSources.length > 0
             ? derivedSources.map((src) => (
-                <SourceBadge key={src} source={src} url={pub.source_links?.[src]} />
+                <SourceBadge
+                  key={src}
+                  source={src}
+                  url={getExternalSourceUrl(src, pub.source_links?.[src], pub.doi)}
+                />
               ))
-            : <span className="text-slate-300 text-xs">—</span>
+            : <span className="text-xs" style={{ color: '#CBD5E1' }}>—</span>
           }
         </div>
       </td>
@@ -436,7 +467,8 @@ export default function ProductsList() {
       needs_review:       needsReview || undefined,
       page,
       page_size: pageSize,
-    });
+      include_estado:     true,  // ask backend to include estado in list response
+    } as any);
   }, [fetchPublications, searchParams]); // searchParams como dep: se re-fetcha solo cuando cambia la URL
 
   // ── Catálogos (una sola vez) ──────────────────────────────────────────────
@@ -507,15 +539,18 @@ export default function ProductsList() {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-sm font-semibold pointer-events-auto transition-all ${
-              t.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-red-50 border-red-200 text-red-800'
-            }`}
+            className="flex items-center gap-2.5 px-4 py-3 rounded-xl text-sm font-semibold pointer-events-auto animate-fade-up"
+            style={{
+              background: t.type === 'success' ? 'rgba(22,163,74,0.08)' : 'rgba(220,38,38,0.08)',
+              border: `1px solid ${t.type === 'success' ? 'rgba(22,163,74,0.25)' : 'rgba(220,38,38,0.25)'}`,
+              color: t.type === 'success' ? '#15803D' : '#B91C1C',
+              boxShadow: '0 8px 24px rgba(15,23,42,0.12)',
+              backdropFilter: 'blur(12px)',
+            }}
           >
             {t.type === 'success'
-              ? <FiCheckCircle size={15} className="text-emerald-500 flex-shrink-0" />
-              : <FiAlertCircle size={15} className="text-red-500 flex-shrink-0" />}
+              ? <FiCheckCircle size={15} style={{ color: '#16A34A', flexShrink: 0 }} />
+              : <FiAlertCircle size={15} style={{ color: '#DC2626', flexShrink: 0 }} />}
             {t.msg}
           </div>
         ))}
@@ -523,20 +558,27 @@ export default function ProductsList() {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Productos</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {isLoading
-              ? 'Cargando...'
-              : data
-              ? `${totalCount.toLocaleString()} publicaciones · página ${page} de ${totalPages}`
-              : 'Listado de publicaciones canónicas'}
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+            style={{ background: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)', boxShadow: '0 4px 12px rgba(30,64,175,0.3)' }}>
+            <FiBookOpen size={18} style={{ color: 'white' }} />
+          </div>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight" style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}>Productos</h1>
+            <p className="text-sm mt-0.5" style={{ color: '#94A3B8' }}>
+              {isLoading
+                ? 'Cargando...'
+                : data
+                ? `${totalCount.toLocaleString()} publicaciones · página ${page} de ${totalPages}`
+                : 'Listado de publicaciones canónicas'}
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => navigate('/productos/duplicados')}
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl cursor-pointer transition-all duration-150 hover:opacity-80"
+            style={{ background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.7)', color: '#475569', boxShadow: '0 1px 4px rgba(15,23,42,0.06)' }}
           >
             <FiCopy size={13} />
             Duplicados
@@ -544,8 +586,8 @@ export default function ProductsList() {
           <button
             onClick={() => { setEstadoOverrides({}); fetchPublications({ page, page_size: pageSize }); }}
             disabled={isLoading}
-
-            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl cursor-pointer transition-all duration-150 hover:opacity-80 disabled:opacity-40"
+            style={{ background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.7)', color: '#475569', boxShadow: '0 1px 4px rgba(15,23,42,0.06)' }}
           >
             <FiRefreshCw size={13} className={isLoading ? 'animate-spin' : ''} />
             Actualizar
@@ -564,13 +606,19 @@ export default function ProductsList() {
               <button
                 key={nombre}
                 onClick={() => setFilterEstado(active ? '' : nombre)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border transition-all ${
-                  m ? `${m.bg} ${m.text} ${m.border}` : 'bg-slate-100 text-slate-500 border-slate-200'
-                } ${active ? 'ring-2 ring-offset-1 ring-current shadow-sm scale-105' : 'hover:opacity-80'}`}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
+                  active ? 'ring-2 ring-offset-1 shadow-sm scale-105' : 'hover:opacity-80'
+                }`}
+                style={{
+                  background: m?.bgColor ?? 'rgba(203,213,225,0.25)',
+                  color: m?.textColor ?? '#64748B',
+                  border: `1px solid ${m?.borderColor ?? 'rgba(203,213,225,0.5)'}`,
+                  ringColor: m?.textColor,
+                }}
               >
                 {m?.iconSm ?? <FiCircle size={11} />}
                 {nombre}
-                <span className={`font-normal ${active ? 'opacity-100' : 'opacity-60'}`}>({count})</span>
+                <span className="font-normal" style={{ opacity: active ? 1 : 0.6 }}>({count})</span>
               </button>
             );
           })}
@@ -584,11 +632,11 @@ export default function ProductsList() {
       )}
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3">
+      <div className="rounded-2xl px-4 py-4" style={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 8px rgba(15,23,42,0.04)' }}>
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3 items-end">
           {/* Search */}
           <div className="col-span-2">
-            <span className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+            <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider mb-1.5" style={{ color: '#94A3B8' }}>
               <FiSearch size={11} /> Buscar
             </span>
             <div className="relative">
@@ -598,7 +646,10 @@ export default function ProductsList() {
                 onChange={(e) => setParam('q', e.target.value || null)}
                 onKeyDown={(e) => e.key === 'Escape' && setParam('q', null)}
                 placeholder="Título, DOI o revista..."
-                className="w-full pl-3 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                className="w-full pl-3 pr-3 py-2 text-sm rounded-xl outline-none transition-all duration-200"
+                style={{ border: '1.5px solid rgba(203,213,225,0.7)', background: 'rgba(240,245,255,0.6)', color: '#0F172A' }}
+                onFocus={e => { e.currentTarget.style.border = '1.5px solid rgba(59,130,246,0.5)'; e.currentTarget.style.background = 'white'; }}
+                onBlur={e => { e.currentTarget.style.border = '1.5px solid rgba(203,213,225,0.7)'; e.currentTarget.style.background = 'rgba(240,245,255,0.6)'; }}
               />
             </div>
           </div>
@@ -713,16 +764,21 @@ export default function ProductsList() {
         </div>
 
         {/* Fila inferior: page_size + limpiar */}
-        <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Por página:</span>
+        <div className="flex items-center justify-between mt-3 pt-3" style={{ borderTop: '1px solid rgba(203,213,225,0.4)' }}>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] font-bold uppercase tracking-wider" style={{ color: '#94A3B8' }}>Por página:</span>
             {PAGE_SIZE_OPTIONS.map((s) => (
               <button
                 key={s}
                 onClick={() => setParam('size', s === 50 ? null : String(s))}
-                className={`w-10 h-7 rounded-lg text-xs font-semibold transition-colors ${
-                  pageSize === s ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                className="w-9 h-7 rounded-lg text-xs font-bold cursor-pointer transition-all duration-150"
+                style={{
+                  background: pageSize === s ? 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)' : 'rgba(240,245,255,0.8)',
+                  color: pageSize === s ? 'white' : '#64748B',
+                  border: 'none',
+                  boxShadow: pageSize === s ? '0 2px 6px rgba(30,64,175,0.3)' : 'none',
+                  fontFamily: "'Fira Code', monospace",
+                }}
               >
                 {s}
               </button>
@@ -730,7 +786,8 @@ export default function ProductsList() {
           </div>
           {hasFilters && (
             <button onClick={handleReset}
-              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-slate-500 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors">
+              className="flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-lg cursor-pointer transition-colors"
+              style={{ background: 'rgba(240,245,255,0.8)', color: '#64748B', border: '1px solid rgba(203,213,225,0.5)' }}>
               <FiX size={12} /> Limpiar filtros
             </button>
           )}
@@ -739,24 +796,28 @@ export default function ProductsList() {
 
       {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
-          <FiAlertCircle className="text-red-500 flex-shrink-0 mt-0.5" size={18} />
+        <div className="rounded-xl p-4 flex items-start gap-3"
+          style={{ background: 'rgba(220,38,38,0.06)', border: '1px solid rgba(220,38,38,0.2)' }}>
+          <FiAlertCircle style={{ color: '#DC2626', flexShrink: 0, marginTop: 2 }} size={18} />
           <div>
-            <p className="text-sm font-semibold text-red-700">Error al cargar publicaciones</p>
-            <p className="text-xs text-red-500 mt-0.5 font-mono">{error}</p>
+            <p className="text-sm font-semibold" style={{ color: '#B91C1C' }}>Error al cargar publicaciones</p>
+            <p className="text-xs mt-0.5 font-mono" style={{ color: '#DC2626' }}>{error}</p>
           </div>
         </div>
       )}
 
       {/* Table */}
       {!error && (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="rounded-2xl overflow-hidden" style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 12px rgba(15,23,42,0.06)' }}>
           {!isLoading && displayedItems.length === 0 ? (
             <div className="py-20 text-center">
-              <FiPackage className="text-slate-300 mx-auto mb-3" size={36} />
-              <p className="font-semibold text-slate-500">Sin publicaciones para los filtros aplicados</p>
+              <div className="w-14 h-14 rounded-2xl flex items-center justify-center mx-auto mb-4"
+                style={{ background: 'rgba(30,64,175,0.06)', border: '1px solid rgba(30,64,175,0.10)' }}>
+                <FiPackage style={{ color: '#CBD5E1' }} size={28} />
+              </div>
+              <p className="font-semibold" style={{ color: '#64748B' }}>Sin publicaciones para los filtros aplicados</p>
               {hasFilters && (
-                <button onClick={handleReset} className="mt-3 text-xs text-blue-600 hover:underline font-semibold">
+                <button onClick={handleReset} className="mt-3 text-xs font-semibold cursor-pointer hover:underline transition-colors" style={{ color: '#3B82F6' }}>
                   Limpiar filtros
                 </button>
               )}
@@ -766,16 +827,16 @@ export default function ProductsList() {
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse min-w-[900px]">
                   <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200">
-                      <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider w-14">Año</th>
-                      <th className="px-2 py-3 text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider w-10">Autores</th>
-                      <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">Título</th>
-                      <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider w-28 hidden md:table-cell">Tipo</th>
-                      <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider w-40 hidden lg:table-cell">Revista</th>
-                      <th className="px-4 py-3 text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider w-14">Citas</th>
-                      <th className="px-4 py-3 text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider w-12 hidden md:table-cell">OA</th>
-                      <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider w-36">Estado</th>
-                      <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">Fuentes</th>
+                    <tr style={{ background: 'rgba(240,245,255,0.8)', borderBottom: '1px solid rgba(203,213,225,0.5)' }}>
+                      <th className="px-4 py-3.5 text-left text-[9px] font-bold uppercase tracking-widest w-14" style={{ color: '#94A3B8' }}>Año</th>
+                      <th className="px-2 py-3.5 text-center text-[9px] font-bold uppercase tracking-widest w-10" style={{ color: '#94A3B8' }}>Autores</th>
+                      <th className="px-4 py-3.5 text-left text-[9px] font-bold uppercase tracking-widest" style={{ color: '#94A3B8' }}>Título</th>
+                      <th className="px-4 py-3.5 text-left text-[9px] font-bold uppercase tracking-widest w-28 hidden md:table-cell" style={{ color: '#94A3B8' }}>Tipo</th>
+                      <th className="px-4 py-3.5 text-left text-[9px] font-bold uppercase tracking-widest w-40 hidden lg:table-cell" style={{ color: '#94A3B8' }}>Revista</th>
+                      <th className="px-4 py-3.5 text-center text-[9px] font-bold uppercase tracking-widest w-14" style={{ color: '#94A3B8' }}>Citas</th>
+                      <th className="px-4 py-3.5 text-center text-[9px] font-bold uppercase tracking-widest w-12 hidden md:table-cell" style={{ color: '#94A3B8' }}>OA</th>
+                      <th className="px-4 py-3.5 text-left text-[9px] font-bold uppercase tracking-widest w-36" style={{ color: '#94A3B8' }}>Estado</th>
+                      <th className="px-4 py-3.5 text-left text-[9px] font-bold uppercase tracking-widest" style={{ color: '#94A3B8' }}>Fuentes</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -799,37 +860,43 @@ export default function ProductsList() {
 
               {/* Pagination */}
               {totalPages > 1 && !isLoading && (
-                <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50/50">
-                  <span className="text-xs text-slate-500">
-                    Página <strong>{page}</strong> de <strong>{totalPages}</strong>
-                    {' · '}<strong>{totalCount.toLocaleString()}</strong> en total
+                <div className="flex items-center justify-between px-4 py-3.5" style={{ background: 'rgba(240,245,255,0.5)', borderTop: '1px solid rgba(203,213,225,0.4)' }}>
+                  <span className="text-[11px] font-medium" style={{ color: '#94A3B8' }}>
+                    Página <strong style={{ color: '#475569' }}>{page}</strong> de <strong style={{ color: '#475569' }}>{totalPages}</strong>
+                    {' · '}<strong style={{ color: '#475569' }}>{totalCount.toLocaleString()}</strong> en total
                   </span>
                   <div className="flex items-center gap-1">
                     <button onClick={() => handlePageChange(1)} disabled={page === 1}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 disabled:opacity-30 transition-colors text-xs font-semibold px-2">
-                      «
-                    </button>
+                      className="px-2 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-30"
+                      style={{ color: '#94A3B8', fontFamily: "'Fira Code', monospace" }}>«</button>
                     <button onClick={() => handlePageChange(Math.max(1, page - 1))} disabled={page === 1}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 disabled:opacity-30 transition-colors">
+                      className="w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors disabled:opacity-30"
+                      style={{ color: '#94A3B8' }}>
                       <FiChevronLeft size={16} />
                     </button>
                     {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
                       const pg = totalPages <= 7 ? i + 1 : page <= 4 ? i + 1 : page >= totalPages - 3 ? totalPages - 6 + i : page - 3 + i;
                       return (
                         <button key={pg} onClick={() => handlePageChange(pg)}
-                          className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${pg === page ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-200'}`}>
+                          className="w-7 h-7 rounded-lg text-xs font-bold cursor-pointer transition-all duration-150"
+                          style={{
+                            background: pg === page ? 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)' : 'transparent',
+                            color: pg === page ? 'white' : '#94A3B8',
+                            boxShadow: pg === page ? '0 2px 6px rgba(30,64,175,0.3)' : 'none',
+                            fontFamily: "'Fira Code', monospace",
+                          }}>
                           {pg}
                         </button>
                       );
                     })}
                     <button onClick={() => handlePageChange(Math.min(totalPages, page + 1))} disabled={page === totalPages}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 disabled:opacity-30 transition-colors">
+                      className="w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors disabled:opacity-30"
+                      style={{ color: '#94A3B8' }}>
                       <FiChevronRight size={16} />
                     </button>
                     <button onClick={() => handlePageChange(totalPages)} disabled={page === totalPages}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 disabled:opacity-30 transition-colors text-xs font-semibold px-2">
-                      »
-                    </button>
+                      className="px-2 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition-colors disabled:opacity-30"
+                      style={{ color: '#94A3B8', fontFamily: "'Fira Code', monospace" }}>»</button>
                   </div>
                 </div>
               )}

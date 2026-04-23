@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { FiUsers } from 'react-icons/fi';
 import Drawer from '../ui/Drawer';
 
@@ -23,6 +24,7 @@ interface AuthorsDrawerProps {
 }
 
 const AuthorsDrawer: React.FC<AuthorsDrawerProps> = ({ isOpen, onClose, authors, loading }) => {
+  const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const filtered = useMemo(() => {
     let arr = authors;
@@ -73,26 +75,67 @@ const AuthorsDrawer: React.FC<AuthorsDrawerProps> = ({ isOpen, onClose, authors,
             {filtered.map((a) => (
               <li
                 key={a.author_id}
-                className="flex items-center gap-3 p-3 rounded-xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition-shadow"
+                className="flex items-center gap-3 p-3 rounded-xl transition-shadow"
+                style={{
+                  background: 'rgba(255,255,255,0.92)',
+                  border: '1px solid rgba(203,213,225,0.5)',
+                  boxShadow: '0 1px 4px rgba(15,23,42,0.05)',
+                }}
+                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 4px 12px rgba(15,23,42,0.1)'; }}
+                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = '0 1px 4px rgba(15,23,42,0.05)'; }}
               >
+                {/* Avatar */}
                 <div
-                  className={`w-11 h-11 rounded-full flex items-center justify-center font-extrabold text-lg shadow ${a.is_institutional ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-500'}`}
+                  className="w-11 h-11 rounded-full flex items-center justify-center font-extrabold text-lg flex-shrink-0"
+                  style={{
+                    background: a.is_institutional
+                      ? 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)'
+                      : 'rgba(203,213,225,0.35)',
+                    color: a.is_institutional ? 'white' : '#64748B',
+                    boxShadow: a.is_institutional ? '0 2px 8px rgba(30,64,175,0.3)' : 'none',
+                    fontFamily: "'Fira Code', monospace",
+                  }}
                   title={a.is_institutional ? 'Autor institucional' : 'Autor externo'}
                 >
                   {a.author_name.slice(0, 2).toUpperCase()}
                 </div>
+
+                {/* Info */}
                 <div className="flex-1 min-w-0">
-                  <div className="font-bold text-slate-800 truncate text-[15px]">{a.author_name}</div>
-                  <div className={`text-xs truncate ${a.is_institutional ? 'text-blue-600' : 'text-slate-400'}`}
-                  >
+                  {/* Name — clickable for institutional */}
+                  {a.is_institutional ? (
+                    <button
+                      onClick={() => { onClose(); navigate(`/investigador/${a.author_id}`); }}
+                      className="font-bold truncate text-[14px] text-left cursor-pointer hover:underline transition-colors block w-full"
+                      style={{ color: '#1E40AF', background: 'none', border: 'none', padding: 0 }}
+                      title={`Ver perfil de ${a.author_name}`}
+                    >
+                      {a.author_name}
+                    </button>
+                  ) : (
+                    <div className="font-bold truncate text-[14px]" style={{ color: '#1E3A8A' }}>{a.author_name}</div>
+                  )}
+
+                  <div className="text-xs truncate mt-0.5" style={{ color: a.is_institutional ? '#3B82F6' : '#94A3B8' }}>
                     {a.is_institutional ? 'Institucional' : 'Externo'} · Posición {a.author_position + 1}
                   </div>
-                  <div className="flex flex-wrap gap-2 mt-1">
-                    {a.orcid && <a href={`https://orcid.org/${a.orcid}`} target="_blank" rel="noopener noreferrer" className="text-xs text-green-700 underline">ORCID</a>}
-                    {a.openalex_id && <a href={`https://openalex.org/${a.openalex_id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-700 underline">OpenAlex</a>}
-                    {a.scopus_id && <a href={`https://www.scopus.com/authid/detail.uri?authorId=${a.scopus_id}`} target="_blank" rel="noopener noreferrer" className="text-xs text-orange-700 underline">Scopus</a>}
-                    {a.wos_id && <span className="text-xs text-sky-700">WoS</span>}
-                    {a.cvlac_id && <span className="text-xs text-red-700">CvLAC</span>}
+
+                  {/* External links */}
+                  <div className="flex flex-wrap gap-2 mt-1.5">
+                    {a.orcid && (
+                      <a href={`https://orcid.org/${a.orcid}`} target="_blank" rel="noopener noreferrer"
+                        className="text-[10px] font-semibold hover:underline" style={{ color: '#16A34A' }}>ORCID</a>
+                    )}
+                    {a.openalex_id && (
+                      <a href={`https://openalex.org/${a.openalex_id}`} target="_blank" rel="noopener noreferrer"
+                        className="text-[10px] font-semibold hover:underline" style={{ color: '#1D4ED8' }}>OpenAlex</a>
+                    )}
+                    {a.scopus_id && (
+                      <a href={`https://www.scopus.com/authid/detail.uri?authorId=${a.scopus_id}`} target="_blank" rel="noopener noreferrer"
+                        className="text-[10px] font-semibold hover:underline" style={{ color: '#C2410C' }}>Scopus</a>
+                    )}
+                    {a.wos_id && <span className="text-[10px] font-semibold" style={{ color: '#0369A1' }}>WoS</span>}
+                    {a.cvlac_id && <span className="text-[10px] font-semibold" style={{ color: '#B91C1C' }}>CvLAC</span>}
                   </div>
                 </div>
               </li>

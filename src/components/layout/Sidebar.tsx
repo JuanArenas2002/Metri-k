@@ -12,7 +12,6 @@ interface SidebarProps {
 
 type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
 
-// Returns true if any child of this item is currently active
 function hasActiveChild(item: SidebarItem, pathname: string): boolean {
   return (
     'children' in item &&
@@ -22,7 +21,7 @@ function hasActiveChild(item: SidebarItem, pathname: string): boolean {
   );
 }
 
-// ── Accordion nav item ────────────────────────────────────────────────────────
+// ── Nav Item ─────────────────────────────────────────────────────────────────
 
 interface NavItemProps {
   item: SidebarItem;
@@ -34,103 +33,110 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed }) => {
   const children = 'children' in item && Array.isArray(item.children) ? item.children : [];
   const hasChildren = children.length > 0;
   const childActive = hasActiveChild(item, location.pathname);
-
   const [open, setOpen] = useState(false);
 
-  // Auto-expand when navigating to a child route
   useEffect(() => {
     if (childActive) setOpen(true);
   }, [location.pathname, childActive]);
 
-  // Collapse children when sidebar collapses
   useEffect(() => {
     if (isCollapsed) setOpen(false);
   }, [isCollapsed]);
 
   return (
     <div>
-      {/* ── Parent row ── */}
-      <div className="flex items-center group/row rounded-lg overflow-hidden">
+      {/* Parent row */}
+      <div className="flex items-center group/row">
         <NavLink
           to={item.href}
           end={!hasChildren}
           title={isCollapsed ? item.label : undefined}
-          className={({ isActive }) =>
-            `flex items-center gap-3 flex-1 min-w-0 px-3 py-2.5 rounded-lg transition-all duration-150
-            ${isCollapsed ? 'justify-center' : ''}
-            ${isActive || childActive
-              ? 'bg-blue-50 text-blue-700'
-              : 'text-slate-500 hover:bg-slate-50 hover:text-slate-700'}`
-          }
+          className={({ isActive }) => {
+            const active = isActive || childActive;
+            return [
+              'flex items-center gap-3 flex-1 min-w-0 px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer',
+              isCollapsed ? 'justify-center' : '',
+              active
+                ? 'nav-active-glow text-white'
+                : 'text-white/50 hover:text-white/85 hover:bg-white/[0.07]',
+            ].join(' ');
+          }}
         >
-          {({ isActive }) => (
-            <>
-              <span
-                className={`material-symbols-outlined text-[20px] flex-shrink-0 transition-colors ${
-                  isActive || childActive ? 'text-blue-600' : 'text-slate-400 group-hover/row:text-slate-600'
-                }`}
-              >
-                {item.icon}
-              </span>
-              {!isCollapsed && (
+          {({ isActive }) => {
+            const active = isActive || childActive;
+            return (
+              <>
                 <span
-                  className={`text-sm truncate flex-1 transition-colors ${
-                    isActive || childActive ? 'font-semibold text-blue-700' : 'font-medium text-slate-600'
+                  className={`material-symbols-outlined text-[20px] flex-shrink-0 transition-all duration-200 ${
+                    active ? 'text-blue-400' : 'text-white/40 group-hover/row:text-white/70'
                   }`}
+                  style={active ? { filter: 'drop-shadow(0 0 6px rgba(96,165,250,0.7))' } : {}}
                 >
-                  {item.label}
+                  {item.icon}
                 </span>
-              )}
-            </>
-          )}
+                {!isCollapsed && (
+                  <span
+                    className={`text-[13px] tracking-wide truncate flex-1 font-medium transition-colors duration-200 ${
+                      active ? 'text-white font-semibold' : 'text-white/55'
+                    }`}
+                  >
+                    {item.label}
+                  </span>
+                )}
+                {/* Active indicator dot */}
+                {active && !isCollapsed && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0 pulse-dot" />
+                )}
+              </>
+            );
+          }}
         </NavLink>
 
-        {/* Chevron toggle — only when sidebar is expanded and has children */}
+        {/* Chevron toggle */}
         {!isCollapsed && hasChildren && (
           <button
             onClick={() => setOpen((v) => !v)}
-            className={`flex-shrink-0 w-7 h-7 mr-1 flex items-center justify-center rounded-md transition-all duration-200
-              ${open ? 'text-blue-500' : 'text-slate-300 hover:text-slate-500'}`}
+            className={`flex-shrink-0 w-7 h-7 mr-1 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer ${
+              open ? 'text-blue-400 bg-white/10' : 'text-white/25 hover:text-white/60 hover:bg-white/[0.06]'
+            }`}
             title={open ? 'Colapsar' : 'Expandir'}
           >
             <svg
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              fill="none"
+              width="11" height="11" viewBox="0 0 12 12" fill="none"
               className={`transition-transform duration-200 ${open ? 'rotate-180' : 'rotate-0'}`}
             >
-              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </button>
         )}
       </div>
 
-      {/* ── Children (accordion) ── */}
+      {/* Children accordion */}
       {!isCollapsed && hasChildren && (
         <div
-          className={`overflow-hidden transition-all duration-200 ease-in-out ${
+          className={`overflow-hidden transition-all duration-250 ease-in-out ${
             open ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'
           }`}
         >
-          <div className="mt-1 ml-4 pl-3 border-l-2 border-slate-100 space-y-0.5 pb-1">
+          <div className="mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5 pb-1">
             {children.map((child) => (
               <NavLink
                 key={child.id}
                 to={child.href}
                 end
                 className={({ isActive }) =>
-                  `flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all duration-150 text-[13px]
-                  ${isActive
-                    ? 'bg-blue-50 text-blue-700 font-semibold'
-                    : 'text-slate-400 hover:bg-slate-50 hover:text-slate-600 font-medium'}`
+                  `flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all duration-150 text-[12px] cursor-pointer ${
+                    isActive
+                      ? 'bg-blue-500/20 text-blue-300 font-semibold'
+                      : 'text-white/35 hover:bg-white/[0.06] hover:text-white/70 font-medium'
+                  }`
                 }
               >
                 {({ isActive }) => (
                   <>
                     <span
-                      className={`material-symbols-outlined text-[15px] flex-shrink-0 ${
-                        isActive ? 'text-blue-500' : 'text-slate-300'
+                      className={`material-symbols-outlined text-[14px] flex-shrink-0 ${
+                        isActive ? 'text-blue-400' : 'text-white/25'
                       }`}
                     >
                       {child.icon}
@@ -144,6 +150,17 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed }) => {
         </div>
       )}
     </div>
+  );
+};
+
+// ── Section Label ─────────────────────────────────────────────────────────────
+
+const SectionLabel: React.FC<{ label: string; collapsed: boolean }> = ({ label, collapsed }) => {
+  if (collapsed) return <div className="my-2 border-t border-white/[0.08]" />;
+  return (
+    <p className="px-3 pt-5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/25 select-none">
+      {label}
+    </p>
   );
 };
 
@@ -162,7 +179,7 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onColl
     <>
       {/* Mobile backdrop */}
       <div
-        className={`fixed inset-0 z-[49] bg-black/40 lg:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 z-[49] bg-black/50 backdrop-blur-sm lg:hidden transition-opacity duration-300 ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
@@ -170,31 +187,65 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onColl
 
       <aside
         className={`
-          fixed left-0 top-0 h-full bg-white border-r border-slate-200
-          flex flex-col z-[60] overflow-y-auto overflow-x-hidden
+          fixed left-0 top-0 h-full
+          flex flex-col z-[60]
+          overflow-x-hidden sidebar-scroll
           transition-all duration-300 ease-in-out
           ${isCollapsed ? 'w-[72px]' : 'w-64'}
           ${isOpen ? 'translate-x-0' : '-translate-x-full'}
           lg:translate-x-0
         `}
+        style={{
+          background: 'linear-gradient(165deg, var(--sidebar-bg-from) 0%, var(--sidebar-bg-to) 100%)',
+          borderRight: '1px solid rgba(255,255,255,0.07)',
+        }}
       >
-        {/* Logo + toggles */}
-        <div className="flex items-center gap-2 px-4 py-4 border-b border-slate-100 flex-shrink-0">
-          <img
-            alt="Logo de Metri-k"
-            className="w-8 h-8 object-contain flex-shrink-0"
-            src="https://lh3.googleusercontent.com/aida-public/AB6AXuBlXT4mAa_5uAtGo4nlW2_4XCx688WCbYSv3IGnw4JUo8WvJ1npOv7IhAnEn38RSAIBxUyc2NVTvCq0Rg7K0V5mM0J3lYrO14cUxexgGnSJZMyN6660BIs5OctirllY9fsvNH5GmBiW5H6lECK7iKxYosUY7LdWvJXyPruwLODQJPXNADH6WV_HdPLWldlLy6WsOy3mCfJfAwUhXoOGeMBiV7omRfW1qbYfY_LYr0ilA16UzMxNDgdRrHiYGkNXStgXsyduNeDmzFcI"
-          />
-          {!isCollapsed && (
-            <span className="text-base font-extrabold tracking-tight text-slate-800 truncate flex-1">
-              METRI-K
+        {/* Subtle top glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-0 left-0 right-0 h-32 opacity-40"
+          style={{
+            background: 'radial-gradient(ellipse at 50% -20%, rgba(59,130,246,0.4) 0%, transparent 70%)',
+          }}
+        />
+
+        {/* ── Logo ── */}
+        <div
+          className="relative flex items-center gap-3 px-4 py-[18px] flex-shrink-0"
+          style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+        >
+          {/* Logo mark */}
+          <div
+            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+            style={{
+              background: 'linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%)',
+              boxShadow: '0 0 16px rgba(59,130,246,0.45)',
+            }}
+          >
+            <span className="material-symbols-outlined text-white text-[16px]"
+              style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}>
+              analytics
             </span>
+          </div>
+
+          {!isCollapsed && (
+            <div className="flex-1 min-w-0">
+              <span
+                className="block text-[15px] font-bold tracking-widest text-white truncate"
+                style={{ fontFamily: "'Fira Code', monospace", letterSpacing: '0.18em' }}
+              >
+                METRI-K
+              </span>
+              <span className="block text-[10px] text-white/35 tracking-wider">
+                Research Analytics
+              </span>
+            </div>
           )}
 
           {/* Desktop collapse */}
           <button
             onClick={toggleCollapse}
-            className={`hidden lg:flex items-center justify-center w-7 h-7 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 flex-shrink-0 ${
+            className={`hidden lg:flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-200 cursor-pointer text-white/30 hover:text-white/80 hover:bg-white/10 flex-shrink-0 ${
               isCollapsed ? 'mx-auto' : 'ml-auto'
             }`}
             title={isCollapsed ? 'Expandir' : 'Colapsar'}
@@ -207,24 +258,33 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onColl
           {/* Mobile close */}
           <button
             onClick={onClose}
-            className="lg:hidden flex items-center justify-center w-7 h-7 rounded-lg hover:bg-slate-100 transition-colors text-slate-400 flex-shrink-0 ml-auto"
+            className="lg:hidden flex items-center justify-center w-7 h-7 rounded-lg transition-colors cursor-pointer text-white/30 hover:text-white/80 hover:bg-white/10 flex-shrink-0 ml-auto"
           >
             <span className="material-symbols-outlined text-[18px]">close</span>
           </button>
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 px-2 py-3 space-y-0.5">
-          {SIDEBAR_ITEMS.map((item) => (
+        {/* ── Navigation ── */}
+        <nav className="flex-1 overflow-y-auto sidebar-scroll px-2.5 py-3 space-y-0.5">
+          <SectionLabel label="Menu" collapsed={isCollapsed} />
+          {SIDEBAR_ITEMS.slice(0, 4).map((item) => (
+            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} />
+          ))}
+
+          <SectionLabel label="Herramientas" collapsed={isCollapsed} />
+          {SIDEBAR_ITEMS.slice(4).map((item) => (
             <NavItem key={item.id} item={item} isCollapsed={isCollapsed} />
           ))}
         </nav>
 
-        {/* User profile */}
+        {/* ── User Profile ── */}
         {user && (
-          <div className="p-3 border-t border-slate-100 flex-shrink-0">
+          <div
+            className="p-3 flex-shrink-0"
+            style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}
+          >
             <div
-              className={`flex items-center gap-3 p-2 rounded-lg hover:bg-slate-50 transition-colors ${
+              className={`flex items-center gap-3 p-2.5 rounded-xl transition-all duration-200 cursor-pointer group/user hover:bg-white/[0.07] ${
                 isCollapsed ? 'justify-center' : ''
               }`}
             >
@@ -232,18 +292,32 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onColl
                 <img
                   src={user.avatar}
                   alt={user.username}
-                  className="w-8 h-8 rounded-full border border-slate-200 flex-shrink-0 object-cover"
+                  className="w-8 h-8 rounded-full flex-shrink-0 object-cover"
+                  style={{ boxShadow: '0 0 0 2px rgba(59,130,246,0.5)' }}
                 />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-blue-600 flex-shrink-0 flex items-center justify-center text-white text-sm font-bold">
+                <div
+                  className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-[13px] font-bold"
+                  style={{
+                    background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
+                    boxShadow: '0 0 0 2px rgba(59,130,246,0.35)',
+                  }}
+                >
                   {user.username.charAt(0).toUpperCase()}
                 </div>
               )}
               {!isCollapsed && (
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold truncate text-slate-800">{user.username}</p>
-                  <p className="text-[10px] text-slate-500 truncate">{user.role}</p>
+                  <p className="text-[12px] font-semibold truncate text-white/90 group-hover/user:text-white transition-colors">
+                    {user.username}
+                  </p>
+                  <p className="text-[10px] text-white/35 truncate">{user.role}</p>
                 </div>
+              )}
+              {!isCollapsed && (
+                <span className="material-symbols-outlined text-[16px] text-white/20 group-hover/user:text-white/50 transition-colors flex-shrink-0">
+                  more_vert
+                </span>
               )}
             </div>
           </div>
