@@ -177,6 +177,14 @@ export interface ResearcherProfile {
 
 // ── Author Charts Metrics Types ───────────────────────────────────────────────
 
+export interface PlatformMetrics {
+  platform: string;
+  total_publications: number;
+  total_citations: number;
+  h_index: number;
+  cpp: number;
+}
+
 export interface AuthorGeneralMetrics {
   total_publications: number;
   total_citations: number;
@@ -221,6 +229,7 @@ export interface AuthorChartsMetrics {
   author_id: number;
   author_name: string;
   orcid?: string;
+  platforms?: PlatformMetrics[];
   general_metrics: AuthorGeneralMetrics;
   publications_by_year: AuthorPublicationByYear[];
   publication_types: AuthorPublicationType[];
@@ -554,4 +563,118 @@ export interface ScopusAnalysisResponse {
   findings_negative?: string[];
   findings_notes?: string[];
   generated_at: string;
+}
+
+// ── Manual Review / External Records Types ────────────────────────────────────
+
+export interface ActionItem {
+  id: number;
+  source_name: 'scopus' | 'openalex' | 'wos' | 'cvlac' | 'datos_abiertos' | string;
+  title: string;
+  doi: string | null;
+  publication_year: number | null;
+  match_score: number | null;
+  match_type: string | null;
+  suggested_canonical_id: number | null;
+  suggested_canonical_title: string | null;
+  suggested_canonical_doi: string | null;
+  recommended_action: 'link_suggested' | 'create_new_canonical';
+  resolve_hint: string;
+}
+
+export interface ActionGroup {
+  status: 'manual_review' | 'pending' | 'rejected';
+  count: number;
+  description: string;
+  items: ActionItem[];
+}
+
+export interface ActionQueueResponse {
+  groups: ActionGroup[];
+}
+
+export interface ManualReviewItem {
+  id: number;
+  source_name: string;
+  title: string;
+  doi: string | null;
+  publication_year: number | null;
+  match_score: number | null;
+  candidate_title: string | null;
+  candidate_id: number | null;
+}
+
+export interface BulkResolveRequest {
+  action: 'link_suggested' | 'reject_all' | 'reset_pending';
+  min_score: number;
+  source: string | null;
+  dry_run: boolean;
+}
+
+export interface BulkResolveResult {
+  linked: number;
+  rejected: number;
+  reset: number;
+  skipped: number;
+  dry_run: boolean;
+}
+
+export interface ExternalRecordStatusSummary {
+  manual_review: number;
+  pending: number;
+  rejected: number;
+  matched?: number;
+  [key: string]: number | undefined;
+}
+
+// ── Data Quality Types ────────────────────────────────────────────────────────
+
+export interface FieldConflictsMap {
+  [fieldName: string]: { [source: string]: string };
+}
+
+export interface PublicationWithConflicts extends PublicationRead {
+  field_conflicts?: FieldConflictsMap | null;
+}
+
+export interface DQDuplicatePair {
+  canonical_id_1: number;
+  canonical_id_2: number;
+  doi_1?: string | null;
+  doi_2?: string | null;
+  title_1: string;
+  title_2: string;
+  type_1?: string | null;
+  type_2?: string | null;
+  year_1?: number | null;
+  year_2?: number | null;
+  authors_1?: string[];
+  authors_2?: string[];
+  similarity_score: number;
+  match_method: 'title' | 'doi' | 'translated_title' | string;
+  translated_title_1?: string | null;
+  translated_title_2?: string | null;
+  status?: 'pending' | 'merged' | 'dismissed';
+  same_doi?: boolean;
+  same_year?: boolean;
+  recommendation?: 'merge' | 'review' | 'keep_both';
+  author_similarity?: number;
+}
+
+export interface DQDuplicatesSummary {
+  total_pairs: number;
+  high_confidence: number;
+  medium_confidence: number;
+  low_confidence: number;
+  same_doi_different_id: number;
+  translation_matches?: number;
+  pairs: DQDuplicatePair[];
+}
+
+export interface AutoMergeResult {
+  merged_count?: number;
+  would_merge?: number;
+  dry_run: boolean;
+  pairs?: DQDuplicatePair[];
+  [key: string]: unknown;
 }

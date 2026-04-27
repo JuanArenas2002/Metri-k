@@ -8,6 +8,7 @@ interface SidebarProps {
   isOpen?: boolean;
   onClose?: () => void;
   onCollapsedChange?: (collapsed: boolean) => void;
+  badgeCounts?: Record<string, number>;
 }
 
 type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
@@ -26,9 +27,10 @@ function hasActiveChild(item: SidebarItem, pathname: string): boolean {
 interface NavItemProps {
   item: SidebarItem;
   isCollapsed: boolean;
+  badgeCounts?: Record<string, number>;
 }
 
-const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed }) => {
+const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => {
   const location = useLocation();
   const children = 'children' in item && Array.isArray(item.children) ? item.children : [];
   const hasChildren = children.length > 0;
@@ -119,33 +121,44 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed }) => {
           }`}
         >
           <div className="mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5 pb-1">
-            {children.map((child) => (
-              <NavLink
-                key={child.id}
-                to={child.href}
-                end
-                className={({ isActive }) =>
-                  `flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all duration-150 text-[12px] cursor-pointer ${
-                    isActive
-                      ? 'bg-blue-500/20 text-blue-300 font-semibold'
-                      : 'text-white/35 hover:bg-white/[0.06] hover:text-white/70 font-medium'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <span
-                      className={`material-symbols-outlined text-[14px] flex-shrink-0 ${
-                        isActive ? 'text-blue-400' : 'text-white/25'
-                      }`}
-                    >
-                      {child.icon}
-                    </span>
-                    <span className="truncate">{child.label}</span>
-                  </>
-                )}
-              </NavLink>
-            ))}
+            {children.map((child) => {
+              const badge = badgeCounts?.[child.id] ?? 0;
+              return (
+                <NavLink
+                  key={child.id}
+                  to={child.href}
+                  end
+                  className={({ isActive }) =>
+                    `flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all duration-150 text-[12px] cursor-pointer ${
+                      isActive
+                        ? 'bg-blue-500/20 text-blue-300 font-semibold'
+                        : 'text-white/35 hover:bg-white/[0.06] hover:text-white/70 font-medium'
+                    }`
+                  }
+                >
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={`material-symbols-outlined text-[14px] flex-shrink-0 ${
+                          isActive ? 'text-blue-400' : 'text-white/25'
+                        }`}
+                      >
+                        {child.icon}
+                      </span>
+                      <span className="truncate flex-1">{child.label}</span>
+                      {badge > 0 && (
+                        <span
+                          className="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center"
+                          style={{ background: '#DC2626', color: '#fff' }}
+                        >
+                          {badge > 99 ? '99+' : badge}
+                        </span>
+                      )}
+                    </>
+                  )}
+                </NavLink>
+              );
+            })}
           </div>
         </div>
       )}
@@ -166,7 +179,7 @@ const SectionLabel: React.FC<{ label: string; collapsed: boolean }> = ({ label, 
 
 // ── Sidebar ───────────────────────────────────────────────────────────────────
 
-const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onCollapsedChange }) => {
+const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onCollapsedChange, badgeCounts }) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const toggleCollapse = () => {
@@ -268,12 +281,12 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onColl
         <nav className="flex-1 overflow-y-auto sidebar-scroll px-2.5 py-3 space-y-0.5">
           <SectionLabel label="Menu" collapsed={isCollapsed} />
           {SIDEBAR_ITEMS.slice(0, 4).map((item) => (
-            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} />
+            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} badgeCounts={badgeCounts} />
           ))}
 
           <SectionLabel label="Herramientas" collapsed={isCollapsed} />
           {SIDEBAR_ITEMS.slice(4).map((item) => (
-            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} />
+            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} badgeCounts={badgeCounts} />
           ))}
         </nav>
 

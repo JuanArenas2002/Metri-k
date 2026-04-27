@@ -353,6 +353,93 @@ export const api = {
     const response = await axiosInstance.post('/publications/enrich-by-doi', { doi }, { timeout: 30000 });
     return response.data;
   },
+
+  async getActionQueue(params?: { limit?: number }) {
+    const response = await axiosInstance.get('/external-records/action-queue', { params });
+    return response.data;
+  },
+
+  async getManualReview(params?: { limit?: number }) {
+    const response = await axiosInstance.get('/external-records/manual-review', { params });
+    return response.data;
+  },
+
+  async bulkResolve(body: {
+    action: 'link_suggested' | 'reject_all' | 'reset_pending';
+    min_score: number;
+    source: string | null;
+    dry_run: boolean;
+  }) {
+    const response = await axiosInstance.post('/external-records/bulk-resolve', body);
+    return response.data;
+  },
+
+  async resolveExternalRecord(
+    sourceName: string,
+    recordId: number,
+    body: { action: 'link' | 'reject' | 'reset_pending'; canonical_id?: number }
+  ) {
+    const response = await axiosInstance.patch(`/external-records/${sourceName}/${recordId}/resolve`, body);
+    return response.data;
+  },
+
+  async getExternalRecordStatusSummary() {
+    const response = await axiosInstance.get('/external-records/status-summary');
+    return response.data;
+  },
+
+  // ── Data Quality ────────────────────────────────────────────────────────────
+
+  async updatePublicationEstadoStr(pubId: number, estado: string) {
+    const response = await axiosInstance.patch(`/publications/${pubId}/estado`, { estado });
+    return response.data;
+  },
+
+  async getDQDuplicates(params?: {
+    min_similarity?: number;
+    page?: number;
+    page_size?: number;
+    publication_type?: string;
+    year_from?: number;
+    year_to?: number;
+  }) {
+    const response = await axiosInstance.get('/publications/duplicates', { params });
+    return response.data;
+  },
+
+  async mergePublicationsV2(
+    keepId: number,
+    removeId: number,
+    fieldOverrides?: Record<string, unknown>
+  ) {
+    const response = await axiosInstance.post('/publications/merge', {
+      publication_id_keep: keepId,
+      publication_id_remove: removeId,
+      field_overrides: fieldOverrides ?? {},
+    });
+    return response.data;
+  },
+
+  async autoMergeDuplicates(params: { min_similarity: number; dry_run: boolean }) {
+    const response = await axiosInstance.post('/publications/auto-merge-duplicates', params);
+    return response.data;
+  },
+
+  async getOrphanPublications(params?: { page?: number; page_size?: number }) {
+    const response = await axiosInstance.get('/publications', {
+      params: { needs_review: true, ...params },
+    });
+    return response.data;
+  },
+
+  async enrichPublication(pubId: number) {
+    const response = await axiosInstance.post(
+      `/publications/${pubId}/enrich-all`,
+      {},
+      { timeout: 60_000 }
+    );
+    return response.data;
+  },
 };
 
 export default api;

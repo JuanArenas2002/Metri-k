@@ -12,6 +12,7 @@ function App() {
   const [isLoading, setIsLoading] = useState(true)
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
+  const [manualReviewCount, setManualReviewCount] = useState(0)
 
   // Close sidebar on route change (mobile navigation)
   useEffect(() => {
@@ -46,6 +47,17 @@ function App() {
     fetchCurrentUser()
   }, [])
 
+  useEffect(() => {
+    const fetchReviewCount = () => {
+      api.getExternalRecordStatusSummary()
+        .then((data) => setManualReviewCount(data?.manual_review ?? 0))
+        .catch(() => {})
+    }
+    fetchReviewCount()
+    const interval = setInterval(fetchReviewCount, 60_000)
+    return () => clearInterval(interval)
+  }, [])
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
@@ -64,6 +76,7 @@ function App() {
         isOpen={sidebarOpen}
         onClose={() => setSidebarOpen(false)}
         onCollapsedChange={setSidebarCollapsed}
+        badgeCounts={{ revision: manualReviewCount }}
       />
       <main
         className={`min-h-screen transition-all duration-300 ${

@@ -6,12 +6,17 @@ import ResearchersList from './pages/ResearchersList'
 import ProductsList from './pages/ProductsList'
 import PublicationDetail from './pages/PublicationDetail'
 import PublicationDuplicates from './pages/PublicationDuplicates'
+import ManualReview from './pages/ManualReview'
 import JournalsList from './pages/JournalsList'
 import FormatsList from './pages/FormatsList'
 import SearchPage from './pages/SearchPage'
 import StatisticsPage from './pages/StatisticsPage'
 import ProceduresPage from './pages/ProceduresPage'
 import NotFound from './pages/NotFound'
+import DataQualityDashboard from './pages/DataQualityDashboard'
+import FieldConflictsPage from './pages/FieldConflictsPage'
+import DQDuplicatesPage from './pages/DQDuplicatesPage'
+import OrphanPublicationsPage from './pages/OrphanPublicationsPage'
 
 export const router = createBrowserRouter([
   {
@@ -41,6 +46,26 @@ export const router = createBrowserRouter([
       {
         path: 'productos/duplicados',
         element: <PublicationDuplicates />
+      },
+      {
+        path: 'productos/revision',
+        element: <ManualReview />
+      },
+      {
+        path: 'calidad',
+        element: <DataQualityDashboard />
+      },
+      {
+        path: 'calidad/conflictos',
+        element: <FieldConflictsPage />
+      },
+      {
+        path: 'calidad/duplicados',
+        element: <DQDuplicatesPage />
+      },
+      {
+        path: 'calidad/huerfanos',
+        element: <OrphanPublicationsPage />
       },
       {
         path: 'productos/:id',

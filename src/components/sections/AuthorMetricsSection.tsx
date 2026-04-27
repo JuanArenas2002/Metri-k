@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { useAuthorMetrics } from '../../hooks';
+import type { PlatformMetrics } from '../../types';
 import {
   FiLoader,
   FiAlertCircle,
@@ -15,6 +16,7 @@ import {
   FiUsers,
   FiMaximize2,
   FiArrowLeft,
+  FiLayers,
 } from 'react-icons/fi';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
@@ -35,6 +37,77 @@ const LANG_LABELS: Record<string, string> = {
   fra: 'Francés',
   deu: 'Alemán',
   ita: 'Italiano',
+};
+
+// ── Platform config ────────────────────────────────────────────────────────────
+
+const PLATFORM_META: Record<string, { label: string; color: string }> = {
+  scopus:         { label: 'Scopus',          color: '#3B82F6' },
+  openalex:       { label: 'OpenAlex',        color: '#10B981' },
+  wos:            { label: 'Web of Science',  color: '#F59E0B' },
+  cvlac:          { label: 'CvLAC',           color: '#8B5CF6' },
+  datos_abiertos: { label: 'Datos Abiertos',  color: '#94A3B8' },
+};
+
+function platformLabel(p: string) { return PLATFORM_META[p.toLowerCase()]?.label ?? p.charAt(0).toUpperCase() + p.slice(1); }
+function platformColor(p: string) { return PLATFORM_META[p.toLowerCase()]?.color ?? '#64748B'; }
+
+// ── PlatformSection ────────────────────────────────────────────────────────────
+
+const PlatformSection: React.FC<{ platforms: PlatformMetrics[] }> = ({ platforms }) => {
+  if (!platforms.length) return null;
+  return (
+    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="px-4 py-2.5 border-b border-slate-100 bg-slate-50 flex items-center gap-1.5">
+        <FiLayers size={11} className="text-slate-400" />
+        <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+          Por plataforma de indexación
+        </h4>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[360px]">
+          <thead>
+            <tr className="border-b border-slate-100">
+              <th className="px-4 py-2 text-left   text-[9px] font-bold text-slate-400 uppercase tracking-wider">Plataforma</th>
+              <th className="px-4 py-2 text-center text-[9px] font-bold text-slate-400 uppercase tracking-wider w-20">Pubs</th>
+              <th className="px-4 py-2 text-center text-[9px] font-bold text-slate-400 uppercase tracking-wider w-20">H-Index</th>
+              <th className="px-4 py-2 text-center text-[9px] font-bold text-slate-400 uppercase tracking-wider w-20">Citas</th>
+              <th className="px-4 py-2 text-center text-[9px] font-bold text-slate-400 uppercase tracking-wider w-20">CPP</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-50">
+            {platforms.map((p) => {
+              const color = platformColor(p.platform);
+              return (
+                <tr key={p.platform} className="hover:bg-slate-50 transition-colors">
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: color }} />
+                      <span className="text-[12px] font-semibold text-slate-700">
+                        {platformLabel(p.platform)}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-2.5 text-center">
+                    <span className="text-[12px] font-bold" style={{ color }}>{p.total_publications}</span>
+                  </td>
+                  <td className="px-4 py-2.5 text-center">
+                    <span className="text-[12px] font-bold text-violet-600">{p.h_index}</span>
+                  </td>
+                  <td className="px-4 py-2.5 text-center">
+                    <span className="text-[12px] font-bold text-red-500">{p.total_citations.toLocaleString()}</span>
+                  </td>
+                  <td className="px-4 py-2.5 text-center">
+                    <span className="text-[12px] font-semibold text-amber-600">{p.cpp.toFixed(2)}</span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 };
 
 type ChartKey = 'year' | 'types' | 'oa';
@@ -342,6 +415,7 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
   if (!data) return null;
 
   const {
+    platforms = [],
     general_metrics: gm,
     open_access: oa,
     publication_types,
@@ -409,7 +483,16 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
   return (
     <div className="p-4 sm:p-5 space-y-4">
 
-      {/* KPI Grid */}
+      {/* Platform breakdown — shown only when API returns platforms */}
+      {platforms.length > 0 && <PlatformSection platforms={platforms} />}
+
+      {/* KPI Grid — general / combined metrics */}
+      {platforms.length > 0 && (
+        <div className="flex items-center gap-1.5 pt-1">
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">General combinado</span>
+          <span className="text-[9px] text-slate-300">(máximo entre plataformas)</span>
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         <KpiCard icon={<FiBookOpen size={14} />}   label="Publicaciones"   value={gm.total_publications}                                                    color="#3B82F6" />
         <KpiCard icon={<FiBarChart2 size={14} />}  label="Citaciones"      value={gm.total_citations.toLocaleString()}                                      color="#F87171" />

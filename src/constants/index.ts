@@ -47,6 +47,7 @@ export const ICONS = {
   ATTACH_MONEY: 'attach_money',
   ERROR: 'error',
   LINK: 'link',
+  RATE_REVIEW: 'rate_review',
 } as const;
 
 // Navigation Menu Items
@@ -57,9 +58,18 @@ export const SIDEBAR_ITEMS = [
     id: 'products', label: 'Productos', icon: ICONS.INVENTORY, href: '/productos',
     children: [
       { id: 'duplicados', label: 'Duplicados', icon: 'content_copy', href: '/productos/duplicados' },
+      { id: 'revision', label: 'Revisión Manual', icon: ICONS.RATE_REVIEW, href: '/productos/revision' },
     ],
   },
   { id: 'journals',    label: 'Revistas',         icon: ICONS.MENU_BOOK,    href: '/revistas',         children: [] },
+  {
+    id: 'calidad', label: 'Calidad de Datos', icon: 'health_and_safety', href: '/calidad',
+    children: [
+      { id: 'calidad-conflictos', label: 'Conflictos de campos', icon: 'warning_amber',  href: '/calidad/conflictos' },
+      { id: 'calidad-duplicados', label: 'Duplicados',           icon: 'content_copy',   href: '/calidad/duplicados' },
+      { id: 'calidad-huerfanos',  label: 'Huérfanos',            icon: 'link_off',        href: '/calidad/huerfanos' },
+    ],
+  },
   { id: 'formats',     label: 'Formatos',         icon: ICONS.DESCRIPTION,  href: '/formatos',         children: [] },
   { id: 'search',      label: 'Consulta',         icon: ICONS.SEARCH,       href: '/consulta',         children: [] },
   { id: 'stats',       label: 'Estadísticas',     icon: ICONS.BAR_CHART,    href: '/estadisticas',     children: [] },
