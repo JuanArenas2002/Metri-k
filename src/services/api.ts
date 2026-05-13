@@ -41,6 +41,29 @@ axiosInstance.interceptors.response.use(
 );
 
 /**
+ * Separate axios instance for the revistas service (http://127.0.0.1:8002).
+ * Requests use relative paths (/revistas/...) so Vite dev proxy forwards them to the target — no CORS.
+ */
+const revistaAxiosInstance: AxiosInstance = axios.create({
+  baseURL: '/',
+  timeout: API_TIMEOUT,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+revistaAxiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response) {
+      throw new Error(`API Error: ${error.response.status} ${error.response.statusText || error.message}`);
+    } else if (error.request) {
+      throw new Error('No response from server');
+    } else {
+      throw new Error(error.message || 'Unknown error');
+    }
+  }
+);
+
+/**
  * API Client Methods
  */
 export const api = {
@@ -438,6 +461,20 @@ export const api = {
       {},
       { timeout: 60_000 }
     );
+    return response.data;
+  },
+
+  // ── Revistas ────────────────────────────────────────────────────────────────
+
+  async getRevistaByIssn(issn: string, anio?: number) {
+    const params: Record<string, string | number> = {};
+    if (anio !== undefined) params.anio = anio;
+    const response = await revistaAxiosInstance.get(`/revistas/${encodeURIComponent(issn)}`, { params });
+    return response.data;
+  },
+
+  async searchRevistas(q: string) {
+    const response = await revistaAxiosInstance.get('/revistas', { params: { q } });
     return response.data;
   },
 };

@@ -13,3 +13,5 @@ export { useUnifiedSync } from './useUnifiedSync';
 export { usePublications } from './usePublications';
 export { useAuthorIdsCoverage, type CoverageStats, type CoverageMetric } from './useAuthorIdsCoverage';
 export { useEnrichByDoi } from './useEnrichByDoi';
+export { useRevistaByIssn } from './useRevistaByIssn';
+export { useRevistaSearch } from './useRevistaSearch';
