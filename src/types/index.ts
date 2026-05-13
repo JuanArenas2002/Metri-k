@@ -678,3 +678,75 @@ export interface AutoMergeResult {
   pairs?: DQDuplicatePair[];
   [key: string]: unknown;
 }
+
+// ── Revistas Types ────────────────────────────────────────────────────────────
+
+export interface RevistaCoberturaItem {
+  anio_inicio: number;
+  anio_fin: number;
+}
+
+export interface RevistaFuente {
+  source_id: string;
+  titulo: string;
+  [key: string]: unknown;
+}
+
+export interface RevistaCategoriaMetrica {
+  cuartil: string;
+  categoria: string;
+}
+
+export interface RevistaMetricaAnual {
+  anio: number;
+  cuartil?: string;
+  sjr?: number;
+  h_index?: number;
+  total_docs?: number;
+  total_docs_3years?: number;
+  total_citas_3years?: number;
+  citas_por_doc?: number;
+  categorias?: RevistaCategoriaMetrica[] | string;
+}
+
+export interface RevistaRead {
+  source_id?: string;
+  titulo: string;
+  tipo?: string;
+  issn_print?: string;
+  eissn?: string;
+  editorial?: string;
+  pais?: string;
+  region?: string;
+  open_access?: boolean | string | null;
+  coverage?: string;
+  areas_tematicas?: string[] | string;
+  metricas_anuales?: RevistaMetricaAnual[];
+  organismo_responsable?: string | null;
+  naturaleza_publicacion?: string | null;
+  indizaciones?: string | null;
+  derechos_uso?: string | null;
+  arbitrada?: string | null;
+  notas?: string | null;
+  cobertura?: RevistaCoberturaItem[];
+  apc_usd?: number | null;
+  fuentes?: RevistaFuente;
+  metrica_del_anio?: RevistaMetricaAnual | null;
+  anio_consultado?: number;
+  anio_encontrado?: number;
+}
+
+export interface RevistaSearchItem {
+  source_id: string;
+  titulo: string;
+  issn_print?: string;
+  eissn?: string;
+  editorial?: string;
+  pais?: string;
+  areas_tematicas?: string[] | string;
+}
+
+export interface RevistaSearchResponse {
+  total: number;
+  resultados: RevistaSearchItem[];
+}
