@@ -8,6 +8,9 @@ export default defineConfig({
       '/revistas': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true,
+        bypass(req) {
+          if (req.headers.accept?.includes('text/html')) return '/index.html';
+        },
       },
     },
   },

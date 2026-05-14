@@ -84,6 +84,14 @@ export default function JournalsList() {
                 type="number"
                 value={anioInput}
                 onChange={e => setAnioInput(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter' && issnParam) {
+                    const params: Record<string, string> = { issn: issnParam };
+                    const anioNum = parseInt(anioInput, 10);
+                    if (anioInput && !isNaN(anioNum)) params.anio = String(anioNum);
+                    setSearchParams(params, { replace: true });
+                  }
+                }}
                 placeholder="ej. 2023"
                 min={1900}
                 max={new Date().getFullYear()}
