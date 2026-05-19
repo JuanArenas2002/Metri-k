@@ -401,44 +401,56 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
         {(data.naturaleza_publicacion || data.derechos_uso || data.arbitrada != null || data.organismo_responsable || data.indizaciones || data.notas) && (
           <div className="px-6 py-4 flex flex-col gap-3 text-xs"
             style={{ background: 'rgba(255,255,255,0.95)', borderTop: '1px solid rgba(203,213,225,0.5)' }}>
-            {(data.naturaleza_publicacion || data.derechos_uso || data.arbitrada != null) && (
-              <div className="grid sm:grid-cols-3 gap-3">
+            <div className="flex items-start gap-3">
+              {/* Columna izquierda */}
+              <div className="flex-1 flex flex-col gap-3">
                 {data.naturaleza_publicacion && (
                   <div>
                     <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Naturaleza de la publicación</p>
                     <p style={{ color: '#334155' }}>{data.naturaleza_publicacion}</p>
                   </div>
                 )}
-                {data.derechos_uso && (
-                  <div>
-                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Derechos de uso</p>
-                    <p style={{ color: '#334155' }}>{data.derechos_uso}</p>
-                  </div>
-                )}
-                {data.arbitrada != null && (
-                  <div>
-                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Arbitrada</p>
-                    <p style={{ color: '#334155' }}>
-                      {['sí','si','true'].includes(String(data.arbitrada).toLowerCase()) ? 'Sí' : 'No'}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-            {(data.organismo_responsable || data.indizaciones) && (
-              <div className="grid sm:grid-cols-2 gap-3">
                 {data.organismo_responsable && (
                   <div>
                     <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Organismo responsable</p>
                     <p style={{ color: '#334155' }}>{data.organismo_responsable}</p>
                   </div>
                 )}
-                {data.indizaciones && (
-                  <div>
-                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Indizaciones</p>
-                    <p style={{ color: '#475569' }}>{data.indizaciones}</p>
-                  </div>
-                )}
+              </div>
+              {/* Columna derecha */}
+              {(data.arbitrada != null || data.derechos_uso) && (
+                <div className="flex-1 flex flex-col gap-3">
+                  {data.arbitrada != null && (
+                    <div>
+                      <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Arbitrada</p>
+                      <p style={{ color: '#334155' }}>
+                        {['sí','si','true'].includes(String(data.arbitrada).toLowerCase()) ? 'Sí' : 'No'}
+                      </p>
+                    </div>
+                  )}
+                  {data.derechos_uso && (
+                    <div>
+                      <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Derechos de uso</p>
+                      <p style={{ color: '#334155' }}>{data.derechos_uso}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+            {data.indizaciones && (
+              <div>
+                <p className="font-bold uppercase tracking-wider mb-1" style={{ color: '#94A3B8', fontSize: 9 }}>Indizaciones</p>
+                <ul className="flex flex-col gap-0.5">
+                  {(Array.isArray(data.indizaciones)
+                    ? data.indizaciones
+                    : (data.indizaciones as string).split(/(?<=[a-z\d\)])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/)
+                  ).map((idx, i) => (
+                    <li key={i} className="flex items-start gap-1.5" style={{ color: '#475569' }}>
+                      <span className="mt-1.5 flex-shrink-0 w-1 h-1 rounded-full" style={{ background: '#94A3B8' }} />
+                      {idx.trim()}
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
             {data.notas && (

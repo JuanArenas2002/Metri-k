@@ -39,7 +39,7 @@ const CoverageMetricItem: React.FC<CoverageMetricItemProps> = ({
             />
             {/* Platform name */}
             <span className="text-sm font-semibold transition-colors truncate"
-              style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
+              style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>
               {metric.platform}
             </span>
           </div>
