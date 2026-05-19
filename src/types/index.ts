@@ -727,6 +727,7 @@ export interface RevistaRead {
   indizaciones?: string | null;
   derechos_uso?: string | null;
   arbitrada?: string | null;
+  frecuencia?: string | null;
   notas?: string | null;
   cobertura?: RevistaCoberturaItem[];
   apc_usd?: number | null;
