@@ -9,6 +9,8 @@ import {
   FiList,
   FiBarChart2,
 } from 'react-icons/fi';
+import openAccessLogo from '../../assets/open-access.svg';
+import closedAccessLogo from '../../assets/closed-access.svg';
 import { useState } from 'react';
 import { useRevistaByIssn } from '../../hooks';
 import type { RevistaMetricaAnual, RevistaCategoriaMetrica } from '../../types';
@@ -193,7 +195,7 @@ function MetricRow({ metrica, highlighted }: { metrica: RevistaMetricaAnual; hig
       <td className="px-4 py-3 text-sm font-mono" style={{ color: '#475569' }}>
         {metrica.sjr != null ? metrica.sjr.toFixed(3) : '—'}
       </td>
-      <td className="px-4 py-3 text-sm font-semibold" style={{ color: '#1E3A8A' }}>
+      <td className="px-4 py-3 text-sm font-semibold" style={{ color: '#334155' }}>
         {metrica.h_index ?? '—'}
       </td>
       <td className="px-4 py-3 text-sm" style={{ color: '#475569' }}>{metrica.total_docs ?? '—'}</td>
@@ -273,10 +275,6 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
   const areasDisplay  = formatAreasT(data.areas_tematicas);
   const openAccess    = data.open_access != null;
   const oaPositive    = isOA(data.open_access);
-  const oaLabel       = typeof data.open_access === 'boolean'
-    ? (data.open_access ? 'Open Access' : 'No OA')
-    : `OA: ${data.open_access}`;
-
   return (
     <div className="space-y-5">
 
@@ -295,10 +293,20 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
 
             {/* Title + meta */}
             <div className="flex-1 min-w-0">
-              <h2 className="text-xl font-bold leading-snug"
-                style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}>
-                {data.titulo}
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-bold leading-snug"
+                  style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}>
+                  {data.titulo}
+                </h2>
+                {openAccess && (
+                  <img
+                    src={oaPositive ? openAccessLogo : closedAccessLogo}
+                    alt={oaPositive ? 'Open Access' : 'Closed Access'}
+                    title={oaPositive ? 'Open Access' : 'Closed Access'}
+                    style={{ width: 14, height: 22, flexShrink: 0 }}
+                  />
+                )}
+              </div>
               {data.editorial && (
                 <p className="text-sm mt-0.5" style={{ color: '#64748B' }}>{data.editorial}</p>
               )}
@@ -329,32 +337,10 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
                     {data.tipo}
                   </span>
                 )}
-                {openAccess && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                    oaPositive
-                      ? 'bg-green-50 text-green-700 border-green-100'
-                      : 'bg-slate-100 text-slate-600 border-slate-200'
-                  }`}>
-                    {oaLabel}
-                  </span>
-                )}
-                {data.arbitrada && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                    ['sí','si'].includes(String(data.arbitrada).toLowerCase())
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-100'
-                      : 'bg-slate-100 text-slate-600 border-slate-200'
-                  }`}>
-                    Arbitrada: {data.arbitrada}
-                  </span>
-                )}
-                {data.naturaleza_publicacion && (
-                  <span className="text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-100 px-2 py-0.5 rounded-full">
-                    {data.naturaleza_publicacion}
-                  </span>
-                )}
-                {data.organismo_responsable && (
-                  <span className="text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-100 px-2 py-0.5 rounded-full">
-                    {data.organismo_responsable}
+                {data.frecuencia && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                    style={{ background: 'rgba(139,92,246,0.08)', color: '#7C3AED', border: '1px solid rgba(139,92,246,0.25)' }}>
+                    {data.frecuencia}
                   </span>
                 )}
                 {/* APC badge — green */}
@@ -375,8 +361,8 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
           </div>
         </div>
 
-        {/* Info grid */}
-        {(data.indizaciones || areasDisplay || data.derechos_uso || data.notas || (data.cobertura && data.cobertura.length > 0)) && (
+        {/* Info: áreas + cobertura */}
+        {(areasDisplay || (data.cobertura && data.cobertura.length > 0)) && (
           <div className="px-6 py-4 grid sm:grid-cols-2 gap-3 text-xs"
             style={{ background: 'rgba(240,245,255,0.5)', borderTop: '1px solid rgba(203,213,225,0.5)' }}>
             {data.areas_tematicas && (
@@ -387,31 +373,12 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
                     ? data.areas_tematicas
                     : data.areas_tematicas.split(',').map(a => a.trim())
                   ).map((area, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full"
-                      style={{
-                        background: 'rgba(99,102,241,0.07)',
-                        border: '1px solid rgba(99,102,241,0.18)',
-                        color: '#4338CA',
-                      }}
-                    >
+                    <span key={i} className="inline-flex items-center text-[11px] font-medium px-2 py-0.5 rounded-full"
+                      style={{ background: 'rgba(99,102,241,0.07)', border: '1px solid rgba(99,102,241,0.18)', color: '#4338CA' }}>
                       {area}
                     </span>
                   ))}
                 </div>
-              </div>
-            )}
-            {data.indizaciones && (
-              <div>
-                <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Indizaciones</p>
-                <p style={{ color: '#475569' }}>{data.indizaciones}</p>
-              </div>
-            )}
-            {data.derechos_uso && (
-              <div>
-                <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Derechos de uso</p>
-                <p style={{ color: '#475569' }}>{data.derechos_uso}</p>
               </div>
             )}
             {data.cobertura && data.cobertura.length > 0 && (
@@ -419,25 +386,65 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
                 <p className="font-bold uppercase tracking-wider mb-1.5" style={{ color: '#94A3B8', fontSize: 9 }}>Cobertura</p>
                 <div className="flex flex-wrap gap-1.5">
                   {data.cobertura.map((c, i) => (
-                    <span
-                      key={i}
-                      className="inline-flex items-center text-[11px] font-mono font-medium px-2 py-0.5 rounded-full"
-                      style={{
-                        background: 'rgba(59,130,246,0.07)',
-                        border: '1px solid rgba(59,130,246,0.18)',
-                        color: '#1D4ED8',
-                      }}
-                    >
+                    <span key={i} className="inline-flex items-center text-[11px] font-mono font-medium px-2 py-0.5 rounded-full"
+                      style={{ background: 'rgba(59,130,246,0.07)', border: '1px solid rgba(59,130,246,0.18)', color: '#1D4ED8' }}>
                       {c.anio_inicio === c.anio_fin ? c.anio_inicio : `${c.anio_inicio} – ${c.anio_fin}`}
                     </span>
                   ))}
                 </div>
               </div>
             )}
+          </div>
+        )}
+
+        {/* Datos Latindex */}
+        {(data.naturaleza_publicacion || data.derechos_uso || data.arbitrada != null || data.organismo_responsable || data.indizaciones || data.notas) && (
+          <div className="px-6 py-4 flex flex-col gap-3 text-xs"
+            style={{ background: 'rgba(255,255,255,0.95)', borderTop: '1px solid rgba(203,213,225,0.5)' }}>
+            {(data.naturaleza_publicacion || data.derechos_uso || data.arbitrada != null) && (
+              <div className="grid sm:grid-cols-3 gap-3">
+                {data.naturaleza_publicacion && (
+                  <div>
+                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Naturaleza de la publicación</p>
+                    <p style={{ color: '#334155' }}>{data.naturaleza_publicacion}</p>
+                  </div>
+                )}
+                {data.derechos_uso && (
+                  <div>
+                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Derechos de uso</p>
+                    <p style={{ color: '#334155' }}>{data.derechos_uso}</p>
+                  </div>
+                )}
+                {data.arbitrada != null && (
+                  <div>
+                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Arbitrada</p>
+                    <p style={{ color: '#334155' }}>
+                      {['sí','si','true'].includes(String(data.arbitrada).toLowerCase()) ? 'Sí' : 'No'}
+                    </p>
+                  </div>
+                )}
+              </div>
+            )}
+            {(data.organismo_responsable || data.indizaciones) && (
+              <div className="grid sm:grid-cols-2 gap-3">
+                {data.organismo_responsable && (
+                  <div>
+                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Organismo responsable</p>
+                    <p style={{ color: '#334155' }}>{data.organismo_responsable}</p>
+                  </div>
+                )}
+                {data.indizaciones && (
+                  <div>
+                    <p className="font-bold uppercase tracking-wider mb-0.5" style={{ color: '#94A3B8', fontSize: 9 }}>Indizaciones</p>
+                    <p style={{ color: '#475569' }}>{data.indizaciones}</p>
+                  </div>
+                )}
+              </div>
+            )}
             {data.notas && (
-              <div className="sm:col-span-2 flex items-start gap-1.5">
+              <div className="flex items-start gap-1.5">
                 <FiInfo size={11} className="flex-shrink-0 mt-0.5" style={{ color: '#94A3B8' }} />
-                <p style={{ color: '#64748B' }}>{data.notas}</p>
+                <p style={{ color: '#334155' }}>{data.notas}</p>
               </div>
             )}
           </div>

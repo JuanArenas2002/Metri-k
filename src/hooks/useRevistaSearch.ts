@@ -35,7 +35,14 @@ export const useRevistaSearch = (): UseRevistaSearchResult => {
       setError(null);
       try {
         const data = await api.searchRevistas(q);
-        setResultados(data.resultados ?? []);
+        const validIssn = (v?: string) => {
+          if (!v) return false;
+          const t = v.trim();
+          return t !== '' && t !== '-' && t.toLowerCase() !== 'n/a';
+        };
+        const todos: RevistaSearchItem[] = data.resultados ?? [];
+        const conIssn = todos.filter(r => validIssn(r.issn_print) || validIssn(r.eissn));
+        setResultados(conIssn.length > 0 ? conIssn : todos);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error al buscar');
         setResultados([]);

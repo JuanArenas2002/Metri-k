@@ -20,8 +20,8 @@ export default function JournalsList() {
   const anioParam = searchParams.get('anio');
   const anioValue = anioParam ? parseInt(anioParam, 10) : undefined;
 
-  const [anioInput, setAnioInput]   = useState(anioParam ?? '');
-  const [noIssnWarn, setNoIssnWarn] = useState(false);
+  const [anioInput, setAnioInput]         = useState(anioParam ?? '');
+  const [noIssnItem, setNoIssnItem]       = useState<RevistaSearchItem | null>(null);
 
   useEffect(() => {
     setAnioInput(anioParam ?? '');
@@ -30,10 +30,11 @@ export default function JournalsList() {
   function handleSelect(revista: RevistaSearchItem) {
     const issn = extractIssn(revista);
     if (!issn) {
-      setNoIssnWarn(true);
+      setNoIssnItem(revista);
+      setSearchParams({}, { replace: true });
       return;
     }
-    setNoIssnWarn(false);
+    setNoIssnItem(null);
     const params: Record<string, string> = { issn };
     const anioNum = parseInt(anioInput, 10);
     if (anioInput && !isNaN(anioNum)) params.anio = String(anioNum);
@@ -42,7 +43,7 @@ export default function JournalsList() {
 
   function handleClear() {
     setAnioInput('');
-    setNoIssnWarn(false);
+    setNoIssnItem(null);
     setSearchParams({}, { replace: true });
   }
 
@@ -113,10 +114,10 @@ export default function JournalsList() {
               </button>
             )}
 
-            {noIssnWarn && (
+            {noIssnItem && (
               <p className="text-xs flex items-center gap-1" style={{ color: '#D97706' }}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
-                Esta revista no tiene ISSN registrado
+                Esta publicación no tiene ISSN registrado — no se pueden consultar métricas
               </p>
             )}
           </div>
@@ -126,6 +127,28 @@ export default function JournalsList() {
         {issnParam ? (
           <div className="card-in">
             <RevistaDetail issn={issnParam} anio={anioValue} />
+          </div>
+        ) : noIssnItem ? (
+          <div
+            className="rounded-2xl p-6 card-in"
+            style={{ background: 'rgba(255,255,255,0.9)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 12px rgba(15,23,42,0.06)' }}
+          >
+            <h2 className="text-lg font-bold mb-3" style={{ color: '#1E3A8A' }}>{noIssnItem.titulo}</h2>
+            <div className="flex flex-col gap-1.5 text-sm" style={{ color: '#475569' }}>
+              {noIssnItem.editorial && <span><strong>Editorial:</strong> {noIssnItem.editorial}</span>}
+              {noIssnItem.pais && <span><strong>País:</strong> {noIssnItem.pais}</span>}
+              {noIssnItem.areas_tematicas && (
+                <span>
+                  <strong>Áreas temáticas:</strong>{' '}
+                  {Array.isArray(noIssnItem.areas_tematicas)
+                    ? noIssnItem.areas_tematicas.join(', ')
+                    : noIssnItem.areas_tematicas}
+                </span>
+              )}
+            </div>
+            <p className="mt-4 text-xs" style={{ color: '#D97706' }}>
+              Sin ISSN registrado — no hay métricas disponibles para esta publicación.
+            </p>
           </div>
         ) : (
           <div
