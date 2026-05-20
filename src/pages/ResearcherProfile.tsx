@@ -94,7 +94,7 @@ const ResearcherProfile: React.FC = () => {
           Investigadores
         </button>
         <span style={{ color: '#CBD5E1' }}>›</span>
-        <span className="text-xs font-bold" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
+        <span className="text-xs font-bold" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>
           {profile?.name || 'Cargando...'}
         </span>
       </nav>
@@ -196,7 +196,7 @@ const ResearcherProfile: React.FC = () => {
                   >
                     <span className="material-symbols-outlined text-[16px]" style={{ color: '#3B82F6' }}>groups</span>
                   </div>
-                  <h2 className="text-xl font-bold tracking-tight" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
+                  <h2 className="text-xl font-bold tracking-tight" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>
                     {profile!.groupName}
                     {profile!.groupId && (
                       <span className="text-sm font-medium ml-2" style={{ color: '#94A3B8', fontFamily: "'Fira Code', monospace" }}>
@@ -259,7 +259,7 @@ const ResearcherProfile: React.FC = () => {
           <div className="p-6">
             <div className="flex justify-between items-start mb-6">
               <div>
-                <h3 className="font-bold text-lg" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>Producción por Tipología</h3>
+                <h3 className="font-bold text-lg" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>Producción por Tipología</h3>
                 <p className="text-xs font-medium" style={{ color: '#94A3B8' }}>Producción científica</p>
               </div>
               <span
@@ -325,7 +325,7 @@ const ResearcherProfile: React.FC = () => {
 
       {/* ── Production KPIs ── */}
       <section className="mb-8">
-        <h3 className="text-xl font-bold mb-6 tracking-tight" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
+        <h3 className="text-xl font-bold mb-6 tracking-tight" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>
           Producción Investigativa
         </h3>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-5">

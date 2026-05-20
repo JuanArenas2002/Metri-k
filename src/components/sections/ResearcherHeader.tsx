@@ -233,7 +233,7 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
           {/* Name + affiliation */}
           <div className="flex-1 pb-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-0.5">
-              <h1 className="text-2xl font-extrabold tracking-tight leading-tight" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
+              <h1 className="text-2xl font-extrabold tracking-tight leading-tight" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>
                 {researcher.name}
               </h1>
               {researcher.isInstitutional && (
@@ -337,7 +337,7 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
         {/* Bio */}
         {researcher.bio && (
           <div className="mt-6 pt-5" style={{ borderTop: '1px solid rgba(203,213,225,0.4)' }}>
-            <p className="text-sm leading-relaxed max-w-3xl" style={{ color: '#475569', fontFamily: "'Fira Sans', sans-serif" }}>
+            <p className="text-sm leading-relaxed max-w-3xl" style={{ color: '#475569', fontFamily: "'Inter', sans-serif" }}>
               {researcher.bio}
             </p>
           </div>

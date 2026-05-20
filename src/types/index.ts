@@ -724,7 +724,7 @@ export interface RevistaRead {
   metricas_anuales?: RevistaMetricaAnual[];
   organismo_responsable?: string | null;
   naturaleza_publicacion?: string | null;
-  indizaciones?: string | null;
+  indizaciones?: string | string[] | null;
   derechos_uso?: string | null;
   arbitrada?: string | null;
   frecuencia?: string | null;

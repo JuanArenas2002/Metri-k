@@ -108,7 +108,7 @@ export const RevistaSearchInput = ({ onSelect }: RevistaSearchInputProps) => {
             background: 'transparent',
             fontSize: '0.9375rem',
             color: '#0F172A',
-            fontFamily: "'Fira Sans', sans-serif",
+            fontFamily: "'Inter', sans-serif",
           }}
         />
 
@@ -207,7 +207,7 @@ export const RevistaSearchInput = ({ onSelect }: RevistaSearchInputProps) => {
                   padding: '0.625rem 1.25rem',
                   cursor: hasIssn ? 'pointer' : 'default',
                   transition: 'background 0.1s',
-                  fontFamily: "'Fira Sans', sans-serif",
+                  fontFamily: "'Inter', sans-serif",
                   opacity: hasIssn ? 1 : 0.5,
                 }}
                 onMouseEnter={e => { if (hasIssn) (e.currentTarget as HTMLButtonElement).style.background = '#F8FAFC'; }}

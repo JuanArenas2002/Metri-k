@@ -702,7 +702,7 @@ export default function PublicationDetail() {
                   </span>
                 )}
               </div>
-              <h1 className="text-xl font-bold leading-snug" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
+              <h1 className="text-xl font-bold leading-snug" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>
                 {pub.title}
               </h1>
             </div>
@@ -746,7 +746,7 @@ export default function PublicationDetail() {
           {pub.keywords && (
             <div className="mt-4 pt-4" style={{ borderTop: '1px solid rgba(203,213,225,0.4)' }}>
               <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: '#94A3B8' }}>Palabras clave</p>
-              <p className="text-sm" style={{ color: '#475569', fontFamily: "'Fira Sans', sans-serif" }}>{pub.keywords}</p>
+              <p className="text-sm" style={{ color: '#475569', fontFamily: "'Inter', sans-serif" }}>{pub.keywords}</p>
             </div>
           )}
 
@@ -754,7 +754,7 @@ export default function PublicationDetail() {
           {pub.abstract && (
             <div className="mt-4 pt-4" style={{ borderTop: '1px solid rgba(203,213,225,0.4)' }}>
               <p className="text-[10px] font-bold uppercase tracking-wider mb-2" style={{ color: '#94A3B8' }}>Resumen</p>
-              <p className="text-sm leading-relaxed" style={{ color: '#475569', fontFamily: "'Fira Sans', sans-serif" }}>{pub.abstract}</p>
+              <p className="text-sm leading-relaxed" style={{ color: '#475569', fontFamily: "'Inter', sans-serif" }}>{pub.abstract}</p>
             </div>
           )}
 
@@ -866,7 +866,7 @@ export default function PublicationDetail() {
           style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 12px rgba(15,23,42,0.06)' }}
         >
           <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(203,213,225,0.4)' }}>
-            <h2 className="font-bold" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>Fuentes vinculadas</h2>
+            <h2 className="font-bold" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>Fuentes vinculadas</h2>
             <span
               className="text-xs px-2 py-0.5 rounded-full font-semibold"
               style={{ color: '#94A3B8', background: 'rgba(203,213,225,0.3)', border: '1px solid rgba(203,213,225,0.5)' }}
@@ -949,7 +949,7 @@ export default function PublicationDetail() {
           style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 12px rgba(15,23,42,0.06)' }}
         >
           <div className="px-5 py-4 flex items-center justify-between" style={{ borderBottom: '1px solid rgba(203,213,225,0.4)' }}>
-            <h2 className="font-bold" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>Autores</h2>
+            <h2 className="font-bold" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>Autores</h2>
             <span
               className="text-xs px-2 py-0.5 rounded-full font-semibold"
               style={{ color: '#94A3B8', background: 'rgba(203,213,225,0.3)', border: '1px solid rgba(203,213,225,0.5)' }}
@@ -988,7 +988,7 @@ export default function PublicationDetail() {
           style={{ background: 'rgba(255,255,255,0.92)', border: '1px solid rgba(203,213,225,0.6)', boxShadow: '0 2px 12px rgba(15,23,42,0.06)' }}
         >
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>Procedencia de campos</h2>
+            <h2 className="font-bold" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>Procedencia de campos</h2>
             {conflictCount > 0 && (
               <span
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold"

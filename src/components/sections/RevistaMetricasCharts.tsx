@@ -46,8 +46,8 @@ export const SJRChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }) =>
     },
     grid: { top: 20, left: 50, right: 30, bottom: 40, containLabel: true },
     xAxis: { type: 'category', data: sorted.map(d => d.anio), axisLabel: { color: '#6b7280', fontSize: 11 }, axisLine: { lineStyle: { color: '#d1d5db' } } },
-    yAxis: { type: 'value', name: 'SJR', axisLabel: { color: '#3B82F6', fontSize: 11, formatter: (v: number) => v.toFixed(2) }, axisLine: { lineStyle: { color: '#3B82F6' } }, splitLine: { lineStyle: { color: '#e5e7eb', type: 'dashed' } } },
-    series: [{ type: 'line', data: sorted.map(d => d.sjr!), smooth: true, symbol: 'circle', symbolSize: 7, itemStyle: { color: '#3B82F6', borderColor: '#fff', borderWidth: 2 }, lineStyle: { color: '#3B82F6', width: 2.5 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(59,130,246,0.25)' }, { offset: 1, color: 'rgba(59,130,246,0.02)' }]) } }],
+    yAxis: { type: 'value', axisLabel: { color: '#3B82F6', fontSize: 11, formatter: (v: number) => v.toFixed(2) }, axisLine: { lineStyle: { color: '#3B82F6' } }, splitLine: { lineStyle: { color: '#e5e7eb', type: 'dashed' } } },
+    series: [{ type: 'line', data: sorted.map(d => d.sjr!), smooth: true, symbol: 'circle', symbolSize: 7, itemStyle: { color: '#3B82F6', borderColor: '#fff', borderWidth: 2 }, lineStyle: { color: '#3B82F6', width: 2.5 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(59,130,246,0.25)' }, { offset: 1, color: 'rgba(59,130,246,0.02)' }]) }, label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold' as const, color: '#1E40AF', formatter: (p: any) => Number(p.value).toFixed(3) } }],
     toolbox: { show: true, right: 10, top: 5, feature: { saveAsImage: { title: 'Guardar', pixelRatio: 2 } } },
   };
 
@@ -110,6 +110,7 @@ export const DocsChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }) =
   const ref = useRef<HTMLDivElement>(null);
   const sorted = [...data].sort((a, b) => a.anio - b.anio).filter(d => d.total_docs != null);
 
+
   const option: echarts.EChartsOption | null = sorted.length === 0 ? null : {
     tooltip: {
       trigger: 'axis',
@@ -124,14 +125,14 @@ export const DocsChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }) =
       },
     },
     legend: { data: ['Documentos', 'Citas (3a)'], top: 5, textStyle: { color: '#6b7280', fontSize: 11 } },
-    grid: { top: 45, left: 50, right: 60, bottom: 40, containLabel: true },
+    grid: { top: 55, left: 50, right: 60, bottom: 40, containLabel: true },
     xAxis: { type: 'category', data: sorted.map(d => d.anio), axisLabel: { color: '#6b7280', fontSize: 11 }, axisLine: { lineStyle: { color: '#d1d5db' } } },
     yAxis: [
       { type: 'value', name: 'Docs', axisLabel: { color: '#1E40AF', fontSize: 11 }, axisLine: { lineStyle: { color: '#1E40AF' } }, splitLine: { lineStyle: { color: '#e5e7eb', type: 'dashed' } } },
       { type: 'value', name: 'Citas', position: 'right', axisLabel: { color: '#EF4444', fontSize: 11 }, axisLine: { lineStyle: { color: '#EF4444' } }, splitLine: { show: false } },
     ],
     series: [
-      { name: 'Documentos', type: 'bar', yAxisIndex: 0, data: sorted.map(d => d.total_docs!), barMaxWidth: 40, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#3B82F6' }, { offset: 1, color: '#1E40AF' }]), borderRadius: [4, 4, 0, 0] } },
+      { name: 'Documentos', type: 'bar', yAxisIndex: 0, data: sorted.map(d => d.total_docs!), barMaxWidth: 40, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#3B82F6' }, { offset: 1, color: '#1E40AF' }]), borderRadius: [4, 4, 0, 0] }, label: { show: true, position: 'top', fontSize: 11, fontWeight: 'bold', color: '#1E40AF' } },
       { name: 'Citas (3a)', type: 'line', yAxisIndex: 1, data: sorted.map(d => d.total_citas_3years ?? 0), smooth: true, symbol: 'circle', symbolSize: 6, itemStyle: { color: '#EF4444', borderColor: '#fff', borderWidth: 2 }, lineStyle: { color: '#EF4444', width: 2 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(239,68,68,0.15)' }, { offset: 1, color: 'rgba(239,68,68,0.01)' }]) } },
     ],
     toolbox: { show: true, right: 10, top: 5, feature: { saveAsImage: { title: 'Guardar', pixelRatio: 2 } } },

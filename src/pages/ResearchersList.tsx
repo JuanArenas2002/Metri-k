@@ -117,7 +117,7 @@ function ResearcherCard({
       </div>
 
       <h3 className="text-sm font-bold leading-snug mb-1 line-clamp-2 transition-colors"
-        style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}
+        style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}
         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#3B82F6'; }}
         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#1E3A8A'; }}
       >
@@ -222,7 +222,7 @@ function ResearcherRow({
             {initials}
           </div>
           <div>
-            <p className="text-sm font-semibold transition-colors" style={{ color: '#1E3A8A', fontFamily: "'Fira Sans', sans-serif" }}>
+            <p className="text-sm font-semibold transition-colors" style={{ color: '#1E3A8A', fontFamily: "'Inter', sans-serif" }}>
               {author.name}
             </p>
             {author.is_institutional && (
