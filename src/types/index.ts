@@ -751,3 +751,29 @@ export interface RevistaSearchResponse {
   total: number;
   resultados: RevistaSearchItem[];
 }
+
+// ── Revista Filtro Avanzado Types ─────────────────────────────────────────────
+
+export interface AreaTematica {
+  id: string;
+  nombre: string;
+}
+
+export interface RevistaFiltroItem {
+  titulo: string;
+  issn_print?: string;
+  eissn?: string;
+  tipo?: string;
+  areas_tematicas?: string[];
+  open_access?: boolean;
+  pais?: string;
+  editorial?: string;
+  match_count?: number;
+}
+
+export interface RevistaFiltroResponse {
+  total: number;
+  resultados: RevistaFiltroItem[];
+  offset?: number;
+  limit?: number;
+}

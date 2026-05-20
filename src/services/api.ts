@@ -477,6 +477,21 @@ export const api = {
     const response = await revistaAxiosInstance.get('/revistas', { params: { q } });
     return response.data;
   },
+
+  async getAreas() {
+    const response = await revistaAxiosInstance.get('/areas');
+    return response.data;
+  },
+
+  async getTipos() {
+    const response = await revistaAxiosInstance.get('/tipos');
+    return response.data;
+  },
+
+  async filtrarRevistas(params: Record<string, string | number | boolean>) {
+    const response = await revistaAxiosInstance.get('/revistas/filtrar', { params });
+    return response.data;
+  },
 };
 
 export default api;
