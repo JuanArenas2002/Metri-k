@@ -15,6 +15,7 @@ export interface FiltroState {
   cobertura_hasta: number;
   apc_min: number;
   apc_max: number;
+  pais: string;
 }
 
 export const FILTRO_INICIAL: FiltroState = {
@@ -26,6 +27,7 @@ export const FILTRO_INICIAL: FiltroState = {
   cobertura_hasta: COBERTURA_MAX,
   apc_min: 0,
   apc_max: APC_MAX_LIMIT,
+  pais: '',
 };
 
 export const LIMIT = 50;
@@ -34,7 +36,9 @@ export function useRevistaFiltro() {
   const [areasDisponibles, setAreasDisponibles] = useState<AreaTematica[]>([]);
   const [loadingAreas, setLoadingAreas]         = useState(true);
   const [errorAreas, setErrorAreas]             = useState<string | null>(null);
-  const [tiposDisponibles, setTiposDisponibles] = useState<string[]>([]);
+  const [tiposDisponibles, setTiposDisponibles]             = useState<string[]>([]);
+  const [frecuenciasDisponibles, setFrecuenciasDisponibles] = useState<string[]>([]);
+  const [paisesDisponibles, setPaisesDisponibles]           = useState<string[]>([]);
   const [filtro, setFiltro]                     = useState<FiltroState>(FILTRO_INICIAL);
   const [filtroAplicado, setFiltroAplicado]     = useState<FiltroState>(FILTRO_INICIAL);
   const [resultados, setResultados]             = useState<RevistaFiltroItem[]>([]);
@@ -71,7 +75,27 @@ export function useRevistaFiltro() {
     api.getTipos()
       .then((data: unknown) => {
         const list = (data as Record<string, unknown>)?.tipos;
-        if (Array.isArray(list)) setTiposDisponibles(list as string[]);
+        if (Array.isArray(list)) {
+          const tipos = list as string[];
+          tipos.sort((a, b) => {
+            if (a.toLowerCase() === 'journal') return -1;
+            if (b.toLowerCase() === 'journal') return 1;
+            return a.localeCompare(b);
+          });
+          setTiposDisponibles(tipos);
+        }
+      })
+      .catch(() => {});
+    api.getFrecuencias()
+      .then((data: unknown) => {
+        const list = (data as Record<string, unknown>)?.frecuencias;
+        if (Array.isArray(list)) setFrecuenciasDisponibles(list as string[]);
+      })
+      .catch(() => {});
+    api.getPaises()
+      .then((data: unknown) => {
+        const list = (data as Record<string, unknown>)?.paises;
+        if (Array.isArray(list)) setPaisesDisponibles(list as string[]);
       })
       .catch(() => {});
   }, []);
@@ -88,14 +112,13 @@ export function useRevistaFiltro() {
       if (f.tipo)                       params.tipo            = f.tipo;
       if (f.open_access !== null)       params.open_access     = f.open_access;
       if (f.frecuencia)                 params.frecuencia      = f.frecuencia;
+      if (f.pais)                       params.pais            = f.pais;
       if (f.cobertura_desde > COBERTURA_MIN)  params.cobertura_desde = f.cobertura_desde;
       if (f.cobertura_hasta < COBERTURA_MAX)  params.cobertura_hasta = f.cobertura_hasta;
       if (f.apc_min > 0)                params.apc_min         = f.apc_min;
       if (f.apc_max < APC_MAX_LIMIT)    params.apc_max         = f.apc_max;
 
-      console.log('[filtrar] params →', JSON.stringify(params));
       const data = await api.filtrarRevistas(params);
-      console.log('[filtrar] primer tipo:', (data?.revistas ?? data?.resultados)?.[0]?.tipo);
       const lista = data.resultados ?? data.revistas ?? data.items ?? data.results ?? data.data ?? [];
       const resultsList: RevistaFiltroItem[] = Array.isArray(lista) ? lista : [];
       setResultados(resultsList);
@@ -140,8 +163,11 @@ export function useRevistaFiltro() {
     errorAreas,
     cargarAreas,
     tiposDisponibles,
+    frecuenciasDisponibles,
+    paisesDisponibles,
     filtro,
     setFiltro,
+    filtroAplicado,
     resultados,
     total,
     offset,

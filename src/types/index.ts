@@ -767,8 +767,12 @@ export interface RevistaFiltroItem {
   areas_tematicas?: string[];
   open_access?: boolean;
   pais?: string;
+  pais_iso2?: string;
   editorial?: string;
   match_count?: number;
+  apc_usd?: number;
+  cobertura_periodos?: { inicio: number; fin: number | null }[];
+  ultima_metrica?: { cuartil: string | null; sjr: number | null; anio: number | null };
 }
 
 export interface RevistaFiltroResponse {

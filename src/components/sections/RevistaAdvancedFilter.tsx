@@ -3,16 +3,111 @@ import {
   FiSearch, FiArrowLeft, FiChevronLeft, FiChevronRight,
   FiFilter, FiRefreshCw,
 } from 'react-icons/fi';
+import ReactCountryFlag from 'react-country-flag';
+import openAccessLogo  from '../../assets/open-access.svg';
+import closedAccessLogo from '../../assets/closed-access.svg';
 import RevistaDetail from './RevistaDetail';
 import {
   useRevistaFiltro,
   COBERTURA_MIN, COBERTURA_MAX, APC_MAX_LIMIT,
 } from '../../hooks/useRevistaFiltro';
+import type { FiltroState } from '../../hooks/useRevistaFiltro';
+import type { RevistaFiltroItem } from '../../types';
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
-import type { RevistaFiltroItem } from '../../types';
+
+const PAIS_ISO2: Record<string, string> = {
+  // A
+  'Afghanistan':'AF','Albania':'AL','Algeria':'DZ','Andorra':'AD','Angola':'AO',
+  'Antigua and Barbuda':'AG','Argentina':'AR','Armenia':'AM','Australia':'AU',
+  'Austria':'AT','Azerbaijan':'AZ',
+  // B
+  'Bahamas':'BS','Bahrain':'BH','Bangladesh':'BD','Barbados':'BB','Belarus':'BY',
+  'Belgium':'BE','Belize':'BZ','Benin':'BJ','Bhutan':'BT','Bolivia':'BO',
+  'Bosnia and Herzegovina':'BA','Bosnia Herzegovina':'BA','Botswana':'BW',
+  'Brazil':'BR','Brunei':'BN','Brunei Darussalam':'BN','Bulgaria':'BG',
+  'Burkina Faso':'BF','Burundi':'BI',
+  // C
+  'Cabo Verde':'CV','Cambodia':'KH','Cameroon':'CM','Canada':'CA',
+  'Cape Verde':'CV','Central African Republic':'CF','Chad':'TD','Chile':'CL',
+  'China':'CN','Colombia':'CO','Comoros':'KM','Congo':'CG',
+  'Democratic Republic of the Congo':'CD','Costa Rica':'CR','Croatia':'HR',
+  'Cuba':'CU','Cyprus':'CY','Czech Republic':'CZ','Czechia':'CZ',
+  // D
+  'Denmark':'DK','Djibouti':'DJ','Dominican Republic':'DO',
+  // E
+  'Ecuador':'EC','Egypt':'EG','El Salvador':'SV','Equatorial Guinea':'GQ',
+  'Eritrea':'ER','Estonia':'EE','Eswatini':'SZ','Ethiopia':'ET',
+  // F
+  'Fiji':'FJ','Finland':'FI','France':'FR','French Guiana':'GF',
+  // G
+  'Gabon':'GA','Gambia':'GM','Georgia':'GE','Germany':'DE','Ghana':'GH',
+  'Greece':'GR','Guatemala':'GT','Guinea':'GN','Guinea-Bissau':'GW',
+  'Guyana':'GY',
+  // H
+  'Haiti':'HT','Honduras':'HN','Hong Kong':'HK','Hungary':'HU',
+  // I
+  'Iceland':'IS','India':'IN','Indonesia':'ID','Iran':'IR','Iraq':'IQ',
+  'Ireland':'IE','Israel':'IL','Italy':'IT','Ivory Coast':'CI',
+  "Côte d'Ivoire":'CI',
+  // J
+  'Jamaica':'JM','Japan':'JP','Jordan':'JO',
+  // K
+  'Kazakhstan':'KZ','Kenya':'KE','Kosovo':'XK','Kuwait':'KW','Kyrgyzstan':'KG',
+  // L
+  'Laos':'LA','Latvia':'LV','Lebanon':'LB','Lesotho':'LS','Liberia':'LR',
+  'Libya':'LY','Liechtenstein':'LI','Lithuania':'LT','Luxembourg':'LU',
+  // M
+  'Macau':'MO','Macao':'MO','Madagascar':'MG','Malawi':'MW','Malaysia':'MY',
+  'Maldives':'MV','Mali':'ML','Malta':'MT','Mauritania':'MR','Mauritius':'MU',
+  'Mexico':'MX','Moldova':'MD','Monaco':'MC','Mongolia':'MN','Montenegro':'ME',
+  'Morocco':'MA','Mozambique':'MZ','Myanmar':'MM',
+  // N
+  'Namibia':'NA','Nepal':'NP','Netherlands':'NL','New Caledonia':'NC',
+  'New Zealand':'NZ','Nicaragua':'NI','Niger':'NE','Nigeria':'NG',
+  'North Korea':'KP','North Macedonia':'MK','Macedonia':'MK',
+  'Republic of Macedonia':'MK','Norway':'NO',
+  "Democratic People's Republic of Korea":'KP',
+  // O
+  'Oman':'OM',
+  // P
+  'Pakistan':'PK','Palestine':'PS','Palestinian Territory':'PS',
+  'Panama':'PA','Papua New Guinea':'PG','Paraguay':'PY','Peru':'PE',
+  'Philippines':'PH','Poland':'PL','Portugal':'PT','Puerto Rico':'PR',
+  // Q
+  'Qatar':'QA',
+  // R
+  'Romania':'RO','Russia':'RU','Rwanda':'RW',
+  // S
+  'Saudi Arabia':'SA','Senegal':'SN','Serbia':'RS','Sierra Leone':'SL',
+  'Singapore':'SG','Slovakia':'SK','Slovenia':'SI','Somalia':'SO',
+  'South Africa':'ZA','South Korea':'KR','South Sudan':'SS','Spain':'ES',
+  'Sri Lanka':'LK','Sudan':'SD','Suriname':'SR','Swaziland':'SZ',
+  'Sweden':'SE','Switzerland':'CH','Syria':'SY',
+  // T
+  'Taiwan':'TW','Tajikistan':'TJ','Tanzania':'TZ','Thailand':'TH',
+  'Timor-Leste':'TL','East Timor':'TL','Togo':'TG','Trinidad and Tobago':'TT',
+  'Tunisia':'TN','Turkey':'TR','Turkmenistan':'TM',
+  // U
+  'Uganda':'UG','Ukraine':'UA','United Arab Emirates':'AE',
+  'United Kingdom':'GB','Scotland':'GB','Wales':'GB','Northern Ireland':'GB',
+  'United States':'US','Uruguay':'UY','Uzbekistan':'UZ',
+  // V
+  'Vatican City State':'VA','Holy See':'VA','Venezuela':'VE',
+  'Viet Nam':'VN','Vietnam':'VN',
+  // Y Z
+  'Yemen':'YE','Zambia':'ZM','Zimbabwe':'ZW',
+};
+
+function getPaisIso2(revista: RevistaFiltroItem): string | null {
+  if (revista.pais) {
+    const code = PAIS_ISO2[revista.pais];
+    if (code) return code;
+  }
+  return revista.pais_iso2 ?? null;
+}
 
 // ── Range slider styles ───────────────────────────────────────────────────────
 const RANGE_STYLES = `
@@ -39,10 +134,6 @@ const RANGE_STYLES = `
   }
 `;
 
-const FRECUENCIAS = [
-  'Mensual', 'Bimestral', 'Trimestral', 'Cuatrimestral',
-  'Semestral', 'Anual', 'Irregular', 'Frecuencia continua',
-];
 
 
 const INPUT_STYLE: React.CSSProperties = {
@@ -136,33 +227,49 @@ function getIssn(r: RevistaFiltroItem): string | null {
   return raw;
 }
 
-function OABadge({ value }: { value?: boolean }) {
-  if (value === undefined || value === null) return null;
+const QUARTIL_COLORS: Record<string, { bg: string; color: string }> = {
+  Q1: { bg: 'rgba(5,150,105,0.12)',  color: '#065F46' },
+  Q2: { bg: 'rgba(59,130,246,0.12)', color: '#1E40AF' },
+  Q3: { bg: 'rgba(245,158,11,0.12)', color: '#92400E' },
+  Q4: { bg: 'rgba(239,68,68,0.10)',  color: '#991B1B' },
+};
+
+function QuartilBadge({ cuartil, anio }: { cuartil: string; anio: number | null }) {
+  const q = cuartil.toUpperCase();
+  const colors = QUARTIL_COLORS[q] ?? { bg: 'rgba(100,116,139,0.1)', color: '#475569' };
   return (
-    <span style={{
-      display: 'inline-flex', alignItems: 'center',
-      padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 600,
-      background: value ? 'rgba(22,163,74,0.1)' : 'rgba(100,116,139,0.1)',
-      color:      value ? '#16A34A'              : '#64748B',
-    }}>
-      {value ? 'Open Access' : 'Cerrado'}
-    </span>
+    <div style={{ textAlign: 'center' }}>
+      <div style={{
+        fontSize: 13, fontWeight: 800, letterSpacing: '-0.01em',
+        background: colors.bg, color: colors.color,
+        borderRadius: 6, padding: '3px 10px', lineHeight: 1.3,
+      }}>
+        {q}
+      </div>
+      {anio && <div style={{ fontSize: 9, color: '#94A3B8', marginTop: 2 }}>{anio}</div>}
+    </div>
   );
 }
 
 // ── Result card ───────────────────────────────────────────────────────────────
-function ResultCard({ revista, onClick }: { revista: RevistaFiltroItem; onClick: () => void }) {
-  const issn  = getIssn(revista);
-  const areas = Array.isArray(revista.areas_tematicas) ? revista.areas_tematicas : [];
+function ResultCard({ revista, onClick, filtroAplicado }: { revista: RevistaFiltroItem; onClick: () => void; filtroAplicado: FiltroState }) {
+  const issn    = getIssn(revista);
+  const areas   = Array.isArray(revista.areas_tematicas) ? revista.areas_tematicas : [];
+  const iso2    = getPaisIso2(revista);
+
+  const filtroTags: { label: string; value: string }[] = [];
+  if (filtroAplicado.frecuencia) filtroTags.push({ label: 'Frecuencia', value: capitalize(filtroAplicado.frecuencia) });
+  if (revista.apc_usd != null)   filtroTags.push({ label: 'APC', value: `$${revista.apc_usd.toLocaleString()}` });
 
   return (
     <div
       onClick={issn ? onClick : undefined}
       style={{
-        background: 'rgba(255,255,255,0.9)',
+        background: issn ? 'rgba(255,255,255,0.9)' : 'rgba(248,250,252,0.8)',
         border: '1.5px solid rgba(203,213,225,0.5)',
         borderRadius: 14, padding: '14px 16px',
         boxShadow: '0 1px 4px rgba(15,23,42,0.04)',
+        opacity: issn ? 1 : 0.75,
         cursor: issn ? 'pointer' : 'default',
         transition: 'border-color 0.15s, box-shadow 0.15s',
       }}
@@ -178,43 +285,94 @@ function ResultCard({ revista, onClick }: { revista: RevistaFiltroItem; onClick:
         el.style.boxShadow   = '0 1px 4px rgba(15,23,42,0.04)';
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, marginBottom: 8 }}>
-        <span style={{ fontWeight: 600, fontSize: 13, color: '#1E3A8A', lineHeight: 1.35 }}>
-          {revista.titulo}
-        </span>
-        {(revista.match_count ?? 0) > 0 && (
-          <span style={{ flexShrink: 0, padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: 'rgba(245,158,11,0.12)', color: '#D97706' }}>
-            {revista.match_count} área{revista.match_count !== 1 ? 's' : ''}
-          </span>
-        )}
-      </div>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: areas.length ? 8 : 0 }}>
-        {issn && <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#64748B' }}>ISSN {issn}</span>}
-        {revista.tipo && (
-          <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, background: 'rgba(30,64,175,0.07)', color: '#1E40AF' }}>
-            {revista.tipo}
-          </span>
-        )}
-        <OABadge value={revista.open_access} />
-        {(revista.pais || revista.editorial) && (
-          <span style={{ fontSize: 11, color: '#64748B' }}>
-            {[revista.editorial, revista.pais].filter(Boolean).join(' · ')}
-          </span>
-        )}
-        {!issn && <span style={{ fontSize: 11, color: '#D97706' }}>Sin ISSN</span>}
-      </div>
-
-      {areas.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-          {areas.slice(0, 5).map(a => (
-            <span key={a} style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, background: 'rgba(59,130,246,0.07)', color: '#1E40AF' }}>
-              {a}
+        {/* ── Left: main content ── */}
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {/* Title */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+            <span style={{ fontWeight: 600, fontSize: 13, color: '#1E3A8A', lineHeight: 1.35 }}>
+              {revista.titulo}
             </span>
-          ))}
-          {areas.length > 5 && <span style={{ fontSize: 11, color: '#94A3B8' }}>+{areas.length - 5}</span>}
+            {revista.open_access === true  && <img src={openAccessLogo}   alt="Open Access" title="Open Access" style={{ width: 16, height: 16, flexShrink: 0, display: 'block' }} />}
+            {revista.open_access === false && <img src={closedAccessLogo} alt="Cerrado"     title="Cerrado"     style={{ width: 16, height: 16, flexShrink: 0, display: 'block' }} />}
+          </div>
+
+          {/* Metadata */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: areas.length || revista.cobertura_periodos?.length ? 8 : 0 }}>
+            {issn && <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#64748B' }}>ISSN {issn}</span>}
+            {revista.tipo && (
+              <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, background: 'rgba(30,64,175,0.07)', color: '#1E40AF' }}>
+                {revista.tipo}
+              </span>
+            )}
+            {filtroTags.map(t => (
+              <span key={t.label} style={{ fontSize: 11, color: '#475569', background: 'rgba(100,116,139,0.08)', borderRadius: 6, padding: '2px 7px' }}>
+                <span style={{ color: '#94A3B8' }}>{t.label}:</span> {t.value}
+              </span>
+            ))}
+            {(revista.match_count ?? 0) > 0 && (
+              <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: 'rgba(245,158,11,0.12)', color: '#D97706' }}>
+                {revista.match_count} área{revista.match_count !== 1 ? 's' : ''}
+              </span>
+            )}
+            {!issn && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#94A3B8', background: 'rgba(148,163,184,0.1)', borderRadius: 6, padding: '2px 8px' }}>
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Sin ISSN · sin métricas disponibles
+              </span>
+            )}
+          </div>
+
+          {revista.cobertura_periodos && revista.cobertura_periodos.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: areas.length ? 4 : 0 }}>
+              <span style={{ fontSize: 11, color: '#94A3B8', alignSelf: 'center' }}>Cobertura:</span>
+              {revista.cobertura_periodos.map((p, i) => (
+                <span key={i} style={{ fontSize: 11, color: '#475569', background: 'rgba(100,116,139,0.08)', borderRadius: 6, padding: '2px 7px' }}>
+                  {p.inicio} – {p.fin ?? 'presente'}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {areas.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+              {areas.slice(0, 5).map(a => (
+                <span key={a} style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, background: 'rgba(59,130,246,0.07)', color: '#1E40AF' }}>
+                  {a}
+                </span>
+              ))}
+              {areas.length > 5 && <span style={{ fontSize: 11, color: '#94A3B8' }}>+{areas.length - 5}</span>}
+            </div>
+          )}
         </div>
-      )}
+
+        {/* ── Right: flag + metrics panel ── */}
+        <div style={{
+          flexShrink: 0, display: 'flex', flexDirection: 'column',
+          alignItems: 'center', justifyContent: 'center',
+          gap: 8, minWidth: 80,
+          margin: '-14px -16px -14px 0',
+          padding: '14px 14px',
+          borderLeft: '1px solid rgba(203,213,225,0.5)',
+          background: 'rgba(248,250,252,0.6)',
+          borderRadius: '0 12px 12px 0',
+        }}>
+          {iso2 && (
+            <ReactCountryFlag countryCode={iso2} svg title={revista.pais} style={{ width: 32, height: 24, borderRadius: 3, display: 'block', boxShadow: '0 0 0 1px rgba(0,0,0,0.12)' }} />
+          )}
+          {revista.ultima_metrica?.cuartil && (
+            <QuartilBadge cuartil={revista.ultima_metrica.cuartil} anio={revista.ultima_metrica.anio} />
+          )}
+          {revista.ultima_metrica?.sjr != null && (
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 9, color: '#94A3B8', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>SJR</div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>{revista.ultima_metrica.sjr.toFixed(3)}</div>
+            </div>
+          )}
+        </div>
+
+      </div>
     </div>
   );
 }
@@ -223,8 +381,8 @@ function ResultCard({ revista, onClick }: { revista: RevistaFiltroItem; onClick:
 export default function RevistaAdvancedFilter() {
   const {
     areasDisponibles, loadingAreas, errorAreas, cargarAreas,
-    tiposDisponibles,
-    filtro, setFiltro,
+    tiposDisponibles, frecuenciasDisponibles, paisesDisponibles,
+    filtro, setFiltro, filtroAplicado,
     resultados, total, offset, limit,
     loading, error, buscado,
     aplicarFiltros, limpiarFiltros, irPagina,
@@ -258,6 +416,7 @@ export default function RevistaAdvancedFilter() {
     !!filtro.tipo,
     filtro.open_access !== null,
     !!filtro.frecuencia,
+    !!filtro.pais,
     coberturaActiva,
     apcActivo,
   ].filter(Boolean).length;
@@ -288,13 +447,15 @@ export default function RevistaAdvancedFilter() {
       <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start' }}>
 
         {/* ── Filter panel ──────────────────────────────────────────────── */}
-        <div style={{ width: panelColapsado ? 40 : 272, flexShrink: 0, transition: 'width 0.2s ease', overflow: 'hidden' }}>
+        <div style={{ width: panelColapsado ? 40 : 272, flexShrink: 0, transition: 'width 0.2s ease', overflow: 'hidden', position: 'sticky', top: 16, alignSelf: 'flex-start' }}>
           <div style={{
             background: 'rgba(255,255,255,0.9)',
             border: '1.5px solid rgba(203,213,225,0.5)',
             borderRadius: 16,
             boxShadow: '0 2px 8px rgba(15,23,42,0.06)',
             padding: panelColapsado ? '12px 8px' : 16,
+            maxHeight: 'calc(100vh - 32px)',
+            overflowY: 'auto',
           }}>
 
             {panelColapsado ? (
@@ -450,7 +611,20 @@ export default function RevistaAdvancedFilter() {
                     style={{ ...INPUT_STYLE, cursor: 'pointer' }}
                   >
                     <option value="">Todas</option>
-                    {FRECUENCIAS.map(f => <option key={f} value={f}>{f}</option>)}
+                    {frecuenciasDisponibles.map((f: string) => <option key={f} value={f}>{f}</option>)}
+                  </select>
+                </div>
+
+                {/* País */}
+                <div style={{ marginBottom: 14 }}>
+                  <span style={SECTION_LABEL}>País</span>
+                  <select
+                    value={filtro.pais}
+                    onChange={e => setFiltro(prev => ({ ...prev, pais: e.target.value }))}
+                    style={{ ...INPUT_STYLE, cursor: 'pointer' }}
+                  >
+                    <option value="">Todos</option>
+                    {paisesDisponibles.map((p: string) => <option key={p} value={p}>{p}</option>)}
                   </select>
                 </div>
 
@@ -568,6 +742,7 @@ export default function RevistaAdvancedFilter() {
                         key={issn ? `issn-${issn}` : `idx-${i}`}
                         revista={r}
                         onClick={() => issn && setSelectedIssn(issn)}
+                        filtroAplicado={filtroAplicado}
                       />
                     );
                   })}
@@ -576,21 +751,23 @@ export default function RevistaAdvancedFilter() {
 
               {(offset > 0 || resultados.length >= limit) && (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 20 }}>
-                  <button
-                    onClick={() => irPagina(Math.max(0, offset - limit))}
-                    disabled={offset === 0}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 14px', borderRadius: 8, fontSize: 13, background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.6)', color: offset === 0 ? '#CBD5E1' : '#1E40AF', cursor: offset === 0 ? 'not-allowed' : 'pointer', opacity: offset === 0 ? 0.5 : 1 }}
-                  >
-                    <FiChevronLeft size={14} /> Anterior
-                  </button>
-                  <span style={{ fontSize: 12, color: '#94A3B8' }}>{pagina} / {totalPaginas}</span>
-                  <button
-                    onClick={() => irPagina(offset + limit)}
-                    disabled={resultados.length < limit}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 14px', borderRadius: 8, fontSize: 13, background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.6)', color: offset + limit >= total ? '#CBD5E1' : '#1E40AF', cursor: offset + limit >= total ? 'not-allowed' : 'pointer', opacity: offset + limit >= total ? 0.5 : 1 }}
-                  >
-                    Siguiente <FiChevronRight size={14} />
-                  </button>
+                  {offset > 0 && (
+                    <button
+                      onClick={() => irPagina(Math.max(0, offset - limit))}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 14px', borderRadius: 8, fontSize: 13, background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.6)', color: '#1E40AF', cursor: 'pointer' }}
+                    >
+                      <FiChevronLeft size={14} /> Anterior
+                    </button>
+                  )}
+                  <span style={{ fontSize: 12, color: '#94A3B8' }}>Página {pagina}</span>
+                  {resultados.length >= limit && (
+                    <button
+                      onClick={() => irPagina(offset + limit)}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 14px', borderRadius: 8, fontSize: 13, background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.6)', color: '#1E40AF', cursor: 'pointer' }}
+                    >
+                      Siguiente <FiChevronRight size={14} />
+                    </button>
+                  )}
                 </div>
               )}
             </>

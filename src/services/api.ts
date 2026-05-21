@@ -488,6 +488,16 @@ export const api = {
     return response.data;
   },
 
+  async getFrecuencias() {
+    const response = await revistaAxiosInstance.get('/frecuencias');
+    return response.data;
+  },
+
+  async getPaises() {
+    const response = await revistaAxiosInstance.get('/paises');
+    return response.data;
+  },
+
   async filtrarRevistas(params: Record<string, string | number | boolean>) {
     const response = await revistaAxiosInstance.get('/revistas/filtrar', { params });
     return response.data;
