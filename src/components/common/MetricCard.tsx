@@ -4,12 +4,23 @@ interface MetricCardProps {
   label: string;
   value: string | number;
   icon: string;
+  /** Optional period label (e.g. "Últimos 30 días"). Renders as a pill. */
   period?: string;
+  /** "large" = hero KPI, "small" = compact grid item. */
   variant?: 'large' | 'small';
+  /** Percentage trend; positive renders success, negative renders danger. */
   trend?: number;
+  /** Optional accent color override (any token name or hex). Defaults to accent. */
+  accent?: string;
   className?: string;
 }
 
+/**
+ * MetricCard — Soft SaaS KPI tile.
+ *
+ * All visual values flow from tokens: a single var(--color-accent) edit
+ * recolours every card in the app. Two density variants (large / small).
+ */
 const MetricCard: React.FC<MetricCardProps> = ({
   label,
   value,
@@ -17,119 +28,142 @@ const MetricCard: React.FC<MetricCardProps> = ({
   period,
   variant = 'large',
   trend,
-  className,
+  accent,
+  className = '',
 }) => {
+  const accentVar = accent ?? 'var(--color-accent)';
+  const isPositive = trend !== undefined && trend > 0;
+  const isNegative = trend !== undefined && trend < 0;
+  const isNeutral = trend !== undefined && trend === 0;
+
   if (variant === 'small') {
     return (
       <div
-        className={`relative overflow-hidden rounded-xl p-3 lg:p-4 flex flex-col gap-2 cursor-default group transition-all duration-200 hover:-translate-y-0.5 ${className}`}
-        style={{
-          background: 'rgba(255,255,255,0.85)',
-          border: '1px solid rgba(203,213,225,0.7)',
-          boxShadow: '0 1px 6px rgba(15,23,42,0.05)',
-        }}
+        className={[
+          'group relative card p-4 flex items-start justify-between gap-3',
+          'transition-transform duration-base ease-out-soft',
+          'hover:-translate-y-px',
+          className,
+        ].join(' ')}
       >
-        {/* Subtle gradient backdrop */}
-        <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none"
-          style={{ background: 'linear-gradient(135deg, rgba(59,130,246,0.04) 0%, transparent 60%)' }}
-        />
-        <div className="relative flex items-center justify-between">
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-            style={{ background: 'rgba(30,64,175,0.08)' }}
-          >
-            <span
-              className="material-symbols-outlined text-[18px]"
-              style={{ color: '#1E40AF' }}
-            >
-              {icon}
-            </span>
-          </div>
-          <span
-            className="text-xl lg:text-2xl font-bold"
-            style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}
+        <div className="min-w-0 flex-1">
+          <p className="text-2xs uppercase tracking-uppercase font-medium text-text-muted leading-tight whitespace-pre-line">
+            {label}
+          </p>
+          <p
+            className="mt-2 text-2xl font-semibold tracking-tight text-text tabular-nums leading-none"
+            style={{ fontFamily: 'var(--font-display)' }}
           >
             {value}
+          </p>
+        </div>
+        <div
+          className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center transition-colors duration-base"
+          style={{
+            background: 'var(--color-accent-soft)',
+            color: accentVar,
+          }}
+        >
+          <span
+            className="material-symbols-outlined text-[18px]"
+            style={{ fontVariationSettings: "'FILL' 0, 'wght' 500" }}
+          >
+            {icon}
           </span>
         </div>
-        <p className="relative text-[9px] lg:text-[10px] font-semibold uppercase tracking-wider leading-tight whitespace-pre-line"
-          style={{ color: '#64748B' }}>
-          {label}
-        </p>
       </div>
     );
   }
 
-  // Large variant
-  const isPositive = trend !== undefined && trend > 0;
-  const isNegative = trend !== undefined && trend < 0;
-
+  // Large variant — hero KPI
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl p-5 lg:p-6 group cursor-default transition-all duration-200 hover:-translate-y-0.5 ${className}`}
-      style={{
-        background: 'rgba(255,255,255,0.9)',
-        border: '1px solid rgba(203,213,225,0.6)',
-        boxShadow: '0 2px 12px rgba(15,23,42,0.06), 0 1px 0 rgba(255,255,255,0.9) inset',
-      }}
+      className={[
+        'group relative card p-5 lg:p-6 overflow-hidden',
+        'transition-transform duration-base ease-out-soft',
+        'hover:-translate-y-px',
+        className,
+      ].join(' ')}
     >
-      {/* Decorative gradient top bar */}
-      <div
-        className="absolute top-0 left-0 right-0 h-[3px]"
-        style={{ background: 'linear-gradient(90deg, #1E40AF 0%, #3B82F6 50%, transparent 100%)' }}
-      />
-
-      {/* Large ghost icon */}
+      {/* Ghost icon — large, behind content. Opacity is theme-aware via token. */}
       <span
-        className="material-symbols-outlined absolute -right-3 -top-3 text-7xl lg:text-8xl pointer-events-none transition-transform duration-300 group-hover:scale-105"
-        style={{ color: 'rgba(30,64,175,0.06)', fontSize: '7rem' }}
+        aria-hidden
+        className="material-symbols-outlined absolute -right-3 -top-3 pointer-events-none transition-transform duration-slow ease-out-soft group-hover:scale-105"
+        style={{
+          color: accentVar,
+          opacity: 'var(--ghost-opacity)',
+          fontSize: '6.5rem',
+          lineHeight: 1,
+        }}
       >
         {icon}
       </span>
 
-      {/* Hover glow */}
-      <div
-        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-2xl"
-        style={{ background: 'linear-gradient(135deg, rgba(59,130,246,0.04) 0%, transparent 60%)' }}
-      />
+      <div className="relative flex flex-col gap-3">
+        {/* Top row: label + icon chip */}
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-2xs uppercase tracking-uppercase font-medium text-text-muted">
+            {label}
+          </p>
+          <div
+            className="flex-shrink-0 w-8 h-8 rounded-lg flex items-center justify-center"
+            style={{
+              background: 'var(--color-accent-soft)',
+              color: accentVar,
+            }}
+          >
+            <span
+              className="material-symbols-outlined text-[16px]"
+              style={{ fontVariationSettings: "'FILL' 0, 'wght' 500" }}
+            >
+              {icon}
+            </span>
+          </div>
+        </div>
 
-      <div className="relative">
-        <p
-          className="text-[0.6rem] lg:text-[0.65rem] uppercase tracking-[0.12em] font-bold mb-2"
-          style={{ color: '#64748B' }}
-        >
-          {label}
-        </p>
+        {/* Value */}
         <h3
-          className="text-3xl lg:text-5xl font-extrabold leading-none mb-3"
-          style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}
+          className="text-3xl lg:text-4xl font-semibold tracking-tight text-text tabular-nums leading-none"
+          style={{ fontFamily: 'var(--font-display)' }}
         >
           {value}
         </h3>
 
-        <div className="flex items-center gap-2 flex-wrap">
-          {period && (
-            <span
-              className="text-[11px] font-semibold px-2.5 py-1 rounded-full"
-              style={{ background: 'rgba(30,64,175,0.08)', color: '#1E40AF' }}
-            >
-              {period}
-            </span>
-          )}
-          {trend !== undefined && (
-            <span
-              className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full"
-              style={{
-                background: isPositive ? 'rgba(22,163,74,0.1)' : isNegative ? 'rgba(220,38,38,0.1)' : 'rgba(100,116,139,0.1)',
-                color: isPositive ? '#16A34A' : isNegative ? '#DC2626' : '#64748B',
-              }}
-            >
-              <span>{isPositive ? '↑' : isNegative ? '↓' : '–'}</span>
-              {Math.abs(trend)}%
-            </span>
-          )}
-        </div>
+        {/* Bottom row: period + trend */}
+        {(period || trend !== undefined) && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {period && (
+              <span className="pill">
+                <span className="material-symbols-outlined text-[12px] text-text-faint">
+                  schedule
+                </span>
+                {period}
+              </span>
+            )}
+            {trend !== undefined && (
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-2xs font-semibold tabular-nums"
+                style={{
+                  background: isPositive
+                    ? 'var(--color-success-soft)'
+                    : isNegative
+                    ? 'var(--color-danger-soft)'
+                    : 'var(--color-bg-soft)',
+                  color: isPositive
+                    ? 'var(--color-success-fg)'
+                    : isNegative
+                    ? 'var(--color-danger-fg)'
+                    : 'var(--color-text-muted)',
+                }}
+              >
+                <span aria-hidden>
+                  {isPositive ? '↑' : isNegative ? '↓' : isNeutral ? '–' : '•'}
+                </span>
+                {Math.abs(trend)}%
+              </span>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

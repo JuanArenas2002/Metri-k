@@ -1,29 +1,33 @@
 /**
- * Drawer — animated right-side panel
+ * Drawer — animated right-side panel.
  *
- * Rendered via ReactDOM.createPortal directly into document.body so it is
- * NEVER trapped inside an ancestor's stacking context.
+ * Rendered via createPortal into document.body so it is never trapped inside
+ * an ancestor's stacking context. Backdrop sits below the sticky header (so
+ * the header remains usable), panel sits above everything else.
  *
- * z-index hierarchy (all in root stacking context via portal):
- *   Backdrop  z-55  → below header (z-60) & sidebar (z-60) → they stay visible
- *   Panel     z-65  → above header & sidebar, always fully visible
- *
- * Panel top = CSS var(--header-height) published by Header.tsx via ResizeObserver.
+ * All visuals consume design tokens — theme-aware automatically.
  */
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FiX } from 'react-icons/fi';
 
 interface DrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  /** Title — string (preferred) or any ReactNode (legacy). */
+  title: React.ReactNode;
   subtitle?: string;
-  icon?: React.ReactNode;
-  /** Panel width (CSS value). Default: min(700px, 100vw) */
+  /** Material Symbols icon name (preferred), or any ReactNode (legacy). */
+  icon?: React.ReactNode | string;
+  /** Panel width (CSS value). Default min(440px, 100vw) */
   width?: string;
-  /** z-index base for the backdrop. Panel always uses zBase+10. Default: 55 */
-  zBase?: number;
+  /** Optional sticky footer slot */
+  footer?: React.ReactNode;
+  /**
+   * Whether the body wrapper applies overflow-y-auto. Default true.
+   * Set to false when the child needs to manage its own scroll regions
+   * (e.g. sticky toolbar + scrollable list).
+   */
+  bodyScroll?: boolean;
   children: React.ReactNode;
 }
 
@@ -33,15 +37,16 @@ const Drawer: React.FC<DrawerProps> = ({
   title,
   subtitle,
   icon,
-  width = 'min(700px, 100vw)',
-  zBase = 55,
+  width = 'min(440px, 100vw)',
+  footer,
+  bodyScroll = true,
   children,
 }) => {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
-  const panelRef               = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  // ── Mount → animate in; close → animate out → unmount ───────────────────────
+  // Mount → animate-in. Close → animate-out → unmount.
   useEffect(() => {
     let timeout: ReturnType<typeof setTimeout>;
     if (isOpen) {
@@ -52,103 +57,140 @@ const Drawer: React.FC<DrawerProps> = ({
       timeout = setTimeout(() => setMounted(false), 320);
     }
     return () => clearTimeout(timeout);
-  }, [isOpen]); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen]);
 
-  // ── Escape key ───────────────────────────────────────────────────────────────
+  // Esc to close
   useEffect(() => {
     if (!isOpen) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
   }, [isOpen, onClose]);
 
-  // ── Body scroll lock ─────────────────────────────────────────────────────────
+  // Lock body scroll while drawer is open
   useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
+    if (!isOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
   }, [isOpen]);
+
+  // Focus management — focus first focusable on open
+  useEffect(() => {
+    if (!visible || !panelRef.current) return;
+    const focusable = panelRef.current.querySelector<HTMLElement>(
+      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+    );
+    focusable?.focus({ preventScroll: true });
+  }, [visible]);
 
   if (!mounted) return null;
 
   return createPortal(
     <>
-      {/* Backdrop — starts at --header-height; header & sidebar (z-60) sit above it */}
+      {/* Backdrop — starts below the sticky header so the header stays usable */}
       <div
-        className={
-          `fixed left-0 right-0 bottom-0 transition-opacity duration-400 ${visible ? 'backdrop-blur-[2px] opacity-100' : 'opacity-0'}`
-        }
+        className="fixed left-0 right-0 bottom-0 transition-opacity duration-base ease-out-soft"
         style={{
-          top: 'var(--header-height, 56px)',
-          zIndex: zBase,
-          backgroundColor: 'rgba(15,23,42,0.35)',
+          top: 'var(--header-height, var(--layout-header-h))',
+          zIndex: 'var(--z-drawer)',
+          background: 'rgba(0, 0, 0, 0.40)',
+          backdropFilter: visible ? 'blur(4px)' : 'blur(0px)',
+          WebkitBackdropFilter: visible ? 'blur(4px)' : 'blur(0px)',
+          opacity: visible ? 1 : 0,
         }}
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Panel — z-65 keeps it above header (z-60) and sidebar (z-60) */}
-      <div
+      {/* Panel */}
+      <aside
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`fixed right-0 bottom-0 flex flex-col bg-white shadow-2xl transition-transform duration-500 ${visible ? 'animate-drawer-in' : 'animate-drawer-out'}`}
+        className="fixed right-0 bottom-0 flex flex-col bg-surface border-l border-border shadow-xl transition-transform duration-slow ease-out-soft"
         style={{
-          top: 'var(--header-height, 56px)',
+          top: 'var(--header-height, var(--layout-header-h))',
           width,
-          zIndex: zBase + 10,
+          zIndex: 'calc(var(--z-drawer) + 10)',
           transform: visible ? 'translateX(0)' : 'translateX(100%)',
         }}
       >
-        {/* Drawer header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3 border-b border-slate-200 bg-white flex-shrink-0">
+        {/* Header */}
+        <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            {icon && (
-              <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center flex-shrink-0">
-                {icon}
-              </div>
-            )}
+            {icon &&
+              (typeof icon === 'string' ? (
+                <div
+                  className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0"
+                  style={{
+                    background: 'var(--color-accent-soft)',
+                    color: 'var(--color-accent)',
+                  }}
+                >
+                  <span
+                    className="material-symbols-outlined text-[17px]"
+                    style={{ fontVariationSettings: "'FILL' 0, 'wght' 500" }}
+                  >
+                    {icon}
+                  </span>
+                </div>
+              ) : (
+                <div
+                  className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 text-accent-fg"
+                  style={{ background: 'var(--color-accent)' }}
+                >
+                  {icon}
+                </div>
+              ))}
             <div className="min-w-0">
-              <h2 className="text-sm font-bold text-slate-800 leading-tight truncate">{title}</h2>
+              {typeof title === 'string' ? (
+                <h2
+                  className="text-sm font-semibold leading-tight truncate text-text tracking-tight"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
+                  {title}
+                </h2>
+              ) : (
+                <div className="text-sm leading-tight truncate text-text">{title}</div>
+              )}
               {subtitle && (
-                <p className="text-[10px] text-slate-400 leading-tight truncate">{subtitle}</p>
+                <p className="text-xs leading-tight truncate text-text-muted mt-0.5">
+                  {subtitle}
+                </p>
               )}
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors flex-shrink-0 ml-2"
+            className="btn btn-ghost btn-icon flex-shrink-0"
             aria-label="Cerrar"
           >
-            <FiX size={18} />
+            <span className="material-symbols-outlined text-[18px]">close</span>
           </button>
-        </div>
+        </header>
 
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto bg-slate-50">
+        {/* Body — scroll managed here or by the child */}
+        <div className={`flex-1 min-h-0 bg-bg ${bodyScroll ? 'overflow-y-auto' : 'overflow-hidden'}`}>
           {children}
         </div>
-      </div>
+
+        {/* Optional sticky footer */}
+        {footer && (
+          <footer className="flex-shrink-0 px-4 py-3 border-t border-border bg-surface">
+            {footer}
+          </footer>
+        )}
+      </aside>
     </>,
     document.body,
   );
 };
-
-// Animaciones personalizadas para el Drawer
-// Agrega esto a tu CSS global si usas Tailwind, o aquí si usas CSS-in-JS
-//
-// @layer utilities {
-//   @keyframes drawer-in {
-//     0% { transform: translateX(100%) scale(0.98); opacity: 0.7; }
-//     80% { transform: translateX(-8px) scale(1.01); opacity: 1; }
-//     100% { transform: translateX(0) scale(1); opacity: 1; }
-//   }
-//   @keyframes drawer-out {
-//     0% { transform: translateX(0) scale(1); opacity: 1; }
-//     100% { transform: translateX(100%) scale(0.98); opacity: 0.7; }
-//   }
-//   .animate-drawer-in { animation: drawer-in 0.45s cubic-bezier(0.4,0,0.2,1); }
-//   .animate-drawer-out { animation: drawer-out 0.32s cubic-bezier(0.4,0,0.2,1); }
-// }
 
 export default Drawer;

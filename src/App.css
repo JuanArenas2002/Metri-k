@@ -1,78 +1,10 @@
-/* ── Animations ─────────────────────────────────────────────────────────────── */
-@keyframes shimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* ── Color Palette ─────────────────────────────────────────────────────────── */
-:root {
-  --color-primary: #0056b3;
-  --color-primary-light: #1e5aa0;
-  --color-primary-lighter: #e2efff;
-  --color-secondary: #496177;
-  --color-error: #ba1a1a;
-  --color-surface: #f8f9fa;
-  --color-background: #F0F7FF;
-  --color-on-surface: #1e293b;
-  --color-border: #e2e8f0;
-  --sidebar-width: 256px;
-  --sidebar-collapsed-width: 72px;
-}
-
-/* ── Reset ─────────────────────────────────────────────────────────────────── */
-*, *::before, *::after { box-sizing: border-box; }
-
-html {
-  font-size: 16px;
-  scroll-behavior: smooth;
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  font-family: 'Inter', sans-serif;
-  color: var(--color-on-surface);
-  background-color: var(--color-background);
-  line-height: 1.6;
-  overflow-x: hidden;
-}
-
-h1, h2, h3, h4, h5, h6 {
-  font-family: 'Fira Code', monospace;
-  font-weight: 700;
-}
-
-.headline { font-family: 'Fira Code', monospace; }
-
-.material-symbols-outlined {
-  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
-  user-select: none;
-}
-
-/* ── Sidebar ────────────────────────────────────────────────────────────────── */
-main {
-  transition: margin-left 300ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Desktop collapsed state — controlled by body class set in Sidebar.tsx */
-.sidebar-collapsed main {
-  margin-left: var(--sidebar-collapsed-width);
-}
-
-/* ── Metric Card ────────────────────────────────────────────────────────────── */
-.metric-card-hover {
-  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1),
-              box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.metric-card-hover:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 32px -6px rgba(0, 36, 66, 0.12);
-}
-
-/* ── Glass / shadow helpers ─────────────────────────────────────────────────── */
-.glass-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-}
-.ghost-shadow {
-  box-shadow: 0 12px 32px -4px rgba(0, 36, 66, 0.06);
-}
+/* ──────────────────────────────────────────────────────────────────────────────
+ * App.css — intentionally empty.
+ *
+ * All global styles now live in:
+ *   · src/styles/tokens.css   (design tokens · single source of truth)
+ *   · src/styles/base.css     (base styles + editorial utilities)
+ *
+ * Tailwind utilities are mapped to tokens via tailwind.config.ts.
+ * Do not add hardcoded values here — extend the token system instead.
+ * ──────────────────────────────────────────────────────────────────────────── */

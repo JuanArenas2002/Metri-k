@@ -1,0 +1,267 @@
+/* ============================================================================
+ * METRI-K · DESIGN TOKENS
+ * ----------------------------------------------------------------------------
+ * Soft SaaS direction (Linear / Vercel) · single source of truth.
+ * Light + Dark themes via [data-theme] attribute on <html>.
+ *
+ * Edit a value here and it propagates everywhere: CSS, Tailwind utilities,
+ * and ECharts/Recharts (via getComputedStyle reading var(--token)).
+ * ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  /* ── BACKGROUNDS ──────────────────────────────────────────────────── */
+  --color-bg:                  #fafaf9;     /* canvas — warm off-white   */
+  --color-bg-soft:             #f4f4f5;     /* sunken sections           */
+  --color-surface:             #ffffff;     /* cards · raised            */
+  --color-surface-soft:        #fafaf9;     /* nested surfaces           */
+  --color-surface-overlay:     rgba(255, 255, 255, 0.85);
+
+  /* ── TEXT ─────────────────────────────────────────────────────────── */
+  --color-text:                #0a0a0a;
+  --color-text-soft:           #404040;
+  --color-text-muted:          #71717a;
+  --color-text-faint:          #a1a1aa;
+  --color-text-on-accent:      #ffffff;
+
+  /* ── BORDERS · DIVIDERS ───────────────────────────────────────────── */
+  --color-border:              #e7e5e4;
+  --color-border-strong:       #d6d3d1;
+  --color-border-subtle:       #f1f1ef;
+
+  /* ── ACCENT · Electric Indigo ─────────────────────────────────────── */
+  --color-accent:              #4f46e5;
+  --color-accent-hover:        #4338ca;
+  --color-accent-active:       #3730a3;
+  --color-accent-soft:         #eef2ff;
+  --color-accent-soft-hover:   #e0e7ff;
+  --color-accent-fg:           #ffffff;
+
+  /* ── SEMANTIC ─────────────────────────────────────────────────────── */
+  --color-success:             #10b981;
+  --color-success-soft:        #d1fae5;
+  --color-success-fg:          #065f46;
+
+  --color-warning:             #f59e0b;
+  --color-warning-soft:        #fef3c7;
+  --color-warning-fg:          #78350f;
+
+  --color-danger:              #ef4444;
+  --color-danger-soft:         #fee2e2;
+  --color-danger-fg:           #991b1b;
+
+  --color-info:                #0ea5e9;
+  --color-info-soft:           #e0f2fe;
+  --color-info-fg:             #075985;
+
+  /* ── INTERACTIVE STATES ───────────────────────────────────────────── */
+  --color-hover:               rgba(0, 0, 0, 0.04);
+  --color-active:              rgba(0, 0, 0, 0.06);
+  --color-focus-ring:          rgba(79, 70, 229, 0.35);
+
+  /* Opacity for decorative ghosts (large background icons, watermarks).
+     Higher in dark mode because low alpha on dark bg disappears.        */
+  --ghost-opacity:             0.07;
+
+  /* ── CHART PALETTE ────────────────────────────────────────────────── */
+  --chart-1:          #6366f1;   /* indigo  */
+  --chart-2:          #10b981;   /* emerald */
+  --chart-3:          #f59e0b;   /* amber   */
+  --chart-4:          #f43f5e;   /* rose    */
+  --chart-5:          #0ea5e9;   /* sky     */
+  --chart-6:          #8b5cf6;   /* violet  */
+  --chart-7:          #14b8a6;   /* teal    */
+  --chart-8:          #71717a;   /* zinc    */
+  --chart-grid:       #e7e5e4;
+  --chart-axis:       #71717a;
+  --chart-tooltip-bg: #0a0a0a;
+  --chart-tooltip-fg: #fafafa;
+
+  color-scheme: light;
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+ * DARK THEME
+ * ──────────────────────────────────────────────────────────────────── */
+[data-theme="dark"] {
+  /* Surface hierarchy (low → high elevation):
+   *   bg          canvas (deepest)
+   *   surface     elevated cards (one step up)
+   *   surface-soft   subtle nested cards
+   *   bg-soft     hover / active state (clearly lighter than surface)
+   */
+  --color-bg:                  #0a0a0a;
+  --color-surface:             #161618;
+  --color-surface-soft:        #1c1c1f;
+  --color-bg-soft:             #232326;
+  --color-surface-overlay:     rgba(22, 22, 24, 0.85);
+
+  --color-text:                #fafafa;
+  --color-text-soft:           #d4d4d8;
+  --color-text-muted:          #a1a1aa;
+  --color-text-faint:          #71717a;
+  --color-text-on-accent:      #ffffff;
+
+  --color-border:              #2a2a2d;
+  --color-border-strong:       #404044;
+  --color-border-subtle:       #1c1c1f;
+
+  --color-accent:              #818cf8;
+  --color-accent-hover:        #6366f1;
+  --color-accent-active:       #4f46e5;
+  --color-accent-soft:         #1e1b4b;
+  --color-accent-soft-hover:   #312e81;
+  --color-accent-fg:           #ffffff;
+
+  --color-success:             #34d399;
+  --color-success-soft:        #064e3b;
+  --color-success-fg:          #6ee7b7;
+
+  --color-warning:             #fbbf24;
+  --color-warning-soft:        #78350f;
+  --color-warning-fg:          #fcd34d;
+
+  --color-danger:              #f87171;
+  --color-danger-soft:         #7f1d1d;
+  --color-danger-fg:           #fca5a5;
+
+  --color-info:                #38bdf8;
+  --color-info-soft:           #0c4a6e;
+  --color-info-fg:             #7dd3fc;
+
+  --color-hover:               rgba(255, 255, 255, 0.06);
+  --color-active:              rgba(255, 255, 255, 0.09);
+  --color-focus-ring:          rgba(129, 140, 248, 0.45);
+
+  /* Dark mode needs more alpha for ghosts to remain visible on near-black bg */
+  --ghost-opacity:             0.14;
+
+  --chart-1:          #818cf8;
+  --chart-2:          #34d399;
+  --chart-3:          #fbbf24;
+  --chart-4:          #fb7185;
+  --chart-5:          #38bdf8;
+  --chart-6:          #a78bfa;
+  --chart-7:          #2dd4bf;
+  --chart-8:          #a1a1aa;
+  --chart-grid:       #262626;
+  --chart-axis:       #71717a;
+  --chart-tooltip-bg: #fafafa;
+  --chart-tooltip-fg: #0a0a0a;
+
+  color-scheme: dark;
+}
+
+/* ────────────────────────────────────────────────────────────────────────
+ * STATIC TOKENS (theme-independent)
+ * ──────────────────────────────────────────────────────────────────── */
+:root {
+  /* ── TYPOGRAPHY · Geist family ───────────────────────────────────── */
+  --font-display: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-body:    'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono:    'Geist Mono', 'JetBrains Mono', 'Menlo', 'Consolas', monospace;
+  --font-icon:    'Material Symbols Outlined';
+
+  /* Type scale · refined modern (1.200 minor third) */
+  --text-2xs:     0.6875rem;   /* 11px */
+  --text-xs:      0.75rem;     /* 12px */
+  --text-sm:      0.8125rem;   /* 13px */
+  --text-base:    0.875rem;    /* 14px · body default modern apps */
+  --text-md:      0.9375rem;   /* 15px */
+  --text-lg:      1.0625rem;   /* 17px */
+  --text-xl:      1.25rem;     /* 20px */
+  --text-2xl:     1.5rem;      /* 24px */
+  --text-3xl:     1.875rem;    /* 30px */
+  --text-4xl:     2.25rem;     /* 36px */
+  --text-5xl:     3rem;        /* 48px */
+
+  /* Weights */
+  --weight-light:    300;
+  --weight-regular:  400;
+  --weight-medium:   500;
+  --weight-semi:     600;
+  --weight-bold:     700;
+
+  /* Line heights */
+  --leading-tight:   1.2;
+  --leading-snug:    1.35;
+  --leading-normal:  1.5;
+  --leading-relaxed: 1.65;
+
+  /* Tracking */
+  --tracking-tight:    -0.02em;
+  --tracking-snug:     -0.01em;
+  --tracking-normal:   0;
+  --tracking-wide:     0.025em;
+  --tracking-uppercase: 0.08em;
+
+  /* ── SPACING · 4px base ──────────────────────────────────────────── */
+  --space-0:    0;
+  --space-px:   1px;
+  --space-0_5:  0.125rem;
+  --space-1:    0.25rem;
+  --space-1_5:  0.375rem;
+  --space-2:    0.5rem;
+  --space-2_5:  0.625rem;
+  --space-3:    0.75rem;
+  --space-4:    1rem;
+  --space-5:    1.25rem;
+  --space-6:    1.5rem;
+  --space-7:    1.75rem;
+  --space-8:    2rem;
+  --space-10:   2.5rem;
+  --space-12:   3rem;
+  --space-16:   4rem;
+  --space-20:   5rem;
+
+  /* ── RADIUS · modern restraint ───────────────────────────────────── */
+  --radius-none: 0;
+  --radius-xs:   4px;
+  --radius-sm:   6px;
+  --radius-md:   8px;
+  --radius-lg:   10px;
+  --radius-xl:   12px;
+  --radius-2xl:  16px;
+  --radius-full: 9999px;
+
+  /* ── BORDER WIDTH ────────────────────────────────────────────────── */
+  --border-thin:  1px;
+  --border-thick: 1.5px;
+
+  /* ── SHADOW · barely-there, with subtle ring ─────────────────────── */
+  --shadow-xs:    0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  --shadow-sm:    0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  --shadow-md:    0 4px 12px -3px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+  --shadow-lg:    0 12px 28px -6px rgba(0, 0, 0, 0.12), 0 4px 10px -3px rgba(0, 0, 0, 0.05);
+  --shadow-xl:    0 24px 56px -12px rgba(0, 0, 0, 0.18);
+  --shadow-ring:  inset 0 0 0 1px var(--color-border);
+  --shadow-focus: 0 0 0 3px var(--color-focus-ring);
+
+  /* ── LAYOUT ──────────────────────────────────────────────────────── */
+  --layout-sidebar-w:           240px;
+  --layout-sidebar-w-collapsed: 64px;
+  --layout-content-max:         1440px;
+  --layout-content-pad:         clamp(1rem, 2vw + 0.5rem, 2rem);
+  --layout-header-h:            56px;
+
+  /* ── MOTION ──────────────────────────────────────────────────────── */
+  --ease-out:        cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in-out:     cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring:     cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  --duration-fast:   120ms;
+  --duration-base:   180ms;
+  --duration-slow:   280ms;
+  --duration-slower: 480ms;
+
+  /* ── Z-INDEX ─────────────────────────────────────────────────────── */
+  --z-base:     0;
+  --z-raised:   10;
+  --z-sticky:   20;
+  --z-overlay:  30;
+  --z-drawer:   40;
+  --z-header:   50;
+  --z-sidebar:  60;
+  --z-modal:    70;
+  --z-toast:    80;
+}

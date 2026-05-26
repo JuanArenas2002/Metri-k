@@ -22,7 +22,39 @@ function hasActiveChild(item: SidebarItem, pathname: string): boolean {
   );
 }
 
-// ── Nav Item ─────────────────────────────────────────────────────────────────
+/* ── Brand mark ─────────────────────────────────────────────────────── */
+
+const BrandMark: React.FC<{ collapsed: boolean }> = ({ collapsed }) => (
+  <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : ''}`}>
+    <div
+      className="relative flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center"
+      style={{
+        background:
+          'linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%)',
+      }}
+    >
+      <span
+        className="text-white font-semibold tracking-tight"
+        style={{ fontSize: '13px', lineHeight: 1 }}
+      >
+        Mk
+      </span>
+      <div
+        aria-hidden
+        className="absolute inset-0 rounded-md pointer-events-none"
+        style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.18)' }}
+      />
+    </div>
+    {!collapsed && (
+      <div className="flex flex-col leading-tight min-w-0">
+        <span className="text-sm font-semibold tracking-tight text-text truncate">Metri-K</span>
+        <span className="text-2xs text-text-faint truncate">Research Analytics</span>
+      </div>
+    )}
+  </div>
+);
+
+/* ── NavItem ────────────────────────────────────────────────────────── */
 
 interface NavItemProps {
   item: SidebarItem;
@@ -45,10 +77,14 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
     if (isCollapsed) setOpen(false);
   }, [isCollapsed]);
 
+  // Sum of children badges as the parent badge (when collapsed)
+  const parentBadge = hasChildren
+    ? children.reduce((sum, c) => sum + (badgeCounts?.[c.id] ?? 0), 0)
+    : 0;
+
   return (
     <div>
-      {/* Parent row */}
-      <div className="flex items-center group/row">
+      <div className="flex items-center gap-0.5 group/row">
         <NavLink
           to={item.href}
           end={!hasChildren}
@@ -56,11 +92,13 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
           className={({ isActive }) => {
             const active = isActive || childActive;
             return [
-              'flex items-center gap-3 flex-1 min-w-0 px-3 py-2.5 rounded-xl transition-all duration-200 cursor-pointer',
-              isCollapsed ? 'justify-center' : '',
+              'relative flex items-center gap-2.5 flex-1 min-w-0',
+              'px-2.5 py-1.5 rounded-md',
+              'transition-colors duration-fast ease-out-soft cursor-pointer',
+              isCollapsed ? 'justify-center px-0' : '',
               active
-                ? 'nav-active-glow text-white'
-                : 'text-white/50 hover:text-white/85 hover:bg-white/[0.07]',
+                ? 'bg-bg-soft text-text font-medium'
+                : 'text-text-muted hover:text-text hover:bg-[var(--color-hover)]',
             ].join(' ');
           }}
         >
@@ -69,58 +107,77 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
             return (
               <>
                 <span
-                  className={`material-symbols-outlined text-[20px] flex-shrink-0 transition-all duration-200 ${
-                    active ? 'text-blue-400' : 'text-white/40 group-hover/row:text-white/70'
-                  }`}
-                  style={active ? { filter: 'drop-shadow(0 0 6px rgba(96,165,250,0.7))' } : {}}
+                  className={[
+                    'material-symbols-outlined text-[18px] flex-shrink-0',
+                    'transition-colors duration-fast',
+                    active ? 'text-accent' : 'text-text-faint group-hover/row:text-text-soft',
+                  ].join(' ')}
+                  style={{
+                    fontVariationSettings: active
+                      ? "'FILL' 1, 'wght' 500"
+                      : "'FILL' 0, 'wght' 400",
+                  }}
                 >
                   {item.icon}
                 </span>
+
                 {!isCollapsed && (
-                  <span
-                    className={`text-[13px] tracking-wide truncate flex-1 font-medium transition-colors duration-200 ${
-                      active ? 'text-white font-semibold' : 'text-white/55'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
+                  <span className="text-sm flex-1 truncate">{item.label}</span>
                 )}
-                {/* Active indicator dot */}
-                {active && !isCollapsed && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0 pulse-dot" />
+
+                {/* Badge for parent (sum of children) when collapsed */}
+                {isCollapsed && parentBadge > 0 && (
+                  <span
+                    className="absolute top-1 right-1 min-w-[6px] h-[6px] rounded-full"
+                    style={{ background: 'var(--color-accent)' }}
+                    aria-label={`${parentBadge} elementos`}
+                  />
                 )}
               </>
             );
           }}
         </NavLink>
 
-        {/* Chevron toggle */}
         {!isCollapsed && hasChildren && (
           <button
             onClick={() => setOpen((v) => !v)}
-            className={`flex-shrink-0 w-7 h-7 mr-1 flex items-center justify-center rounded-lg transition-all duration-200 cursor-pointer ${
-              open ? 'text-blue-400 bg-white/10' : 'text-white/25 hover:text-white/60 hover:bg-white/[0.06]'
-            }`}
+            className={[
+              'flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-sm',
+              'transition-colors duration-fast cursor-pointer',
+              'text-text-faint hover:text-text hover:bg-[var(--color-hover)]',
+            ].join(' ')}
             title={open ? 'Colapsar' : 'Expandir'}
+            aria-expanded={open}
           >
             <svg
-              width="11" height="11" viewBox="0 0 12 12" fill="none"
-              className={`transition-transform duration-200 ${open ? 'rotate-180' : 'rotate-0'}`}
+              width="10"
+              height="10"
+              viewBox="0 0 12 12"
+              fill="none"
+              className={`transition-transform duration-base ease-out-soft ${
+                open ? 'rotate-90' : 'rotate-0'
+              }`}
             >
-              <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              <path
+                d="M4 2l4 4-4 4"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </button>
         )}
       </div>
 
-      {/* Children accordion */}
+      {/* Children */}
       {!isCollapsed && hasChildren && (
         <div
-          className={`overflow-hidden transition-all duration-250 ease-in-out ${
-            open ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'
+          className={`overflow-hidden transition-[max-height,opacity] duration-base ease-out-soft ${
+            open ? 'max-h-64 opacity-100' : 'max-h-0 opacity-0'
           }`}
         >
-          <div className="mt-1 ml-4 pl-3 border-l border-white/10 space-y-0.5 pb-1">
+          <div className="mt-0.5 ml-3.5 pl-3 py-0.5 space-y-px border-l border-border">
             {children.map((child) => {
               const badge = badgeCounts?.[child.id] ?? 0;
               return (
@@ -129,27 +186,43 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
                   to={child.href}
                   end
                   className={({ isActive }) =>
-                    `flex items-center gap-2.5 px-2.5 py-2 rounded-lg transition-all duration-150 text-[12px] cursor-pointer ${
+                    [
+                      'flex items-center gap-2.5 px-2.5 py-1.5 rounded-md',
+                      'text-[13px] transition-colors duration-fast cursor-pointer',
                       isActive
-                        ? 'bg-blue-500/20 text-blue-300 font-semibold'
-                        : 'text-white/35 hover:bg-white/[0.06] hover:text-white/70 font-medium'
-                    }`
+                        ? 'bg-accent-soft text-accent font-medium'
+                        : 'text-text-muted hover:text-text hover:bg-[var(--color-hover)]',
+                    ].join(' ')
                   }
                 >
                   {({ isActive }) => (
                     <>
                       <span
-                        className={`material-symbols-outlined text-[14px] flex-shrink-0 ${
-                          isActive ? 'text-blue-400' : 'text-white/25'
-                        }`}
+                        className={[
+                          'material-symbols-outlined text-[15px] flex-shrink-0',
+                          isActive ? 'text-accent' : 'text-text-faint',
+                        ].join(' ')}
+                        style={{
+                          fontVariationSettings: isActive
+                            ? "'FILL' 1, 'wght' 500"
+                            : "'FILL' 0, 'wght' 400",
+                        }}
                       >
                         {child.icon}
                       </span>
                       <span className="truncate flex-1">{child.label}</span>
                       {badge > 0 && (
                         <span
-                          className="flex-shrink-0 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center"
-                          style={{ background: '#DC2626', color: '#fff' }}
+                          className="flex-shrink-0 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-medium tabular-nums flex items-center justify-center"
+                          style={{
+                            background: isActive ? 'var(--color-accent)' : 'var(--color-bg-soft)',
+                            color: isActive
+                              ? 'var(--color-accent-fg)'
+                              : 'var(--color-text-muted)',
+                            border: isActive
+                              ? 'none'
+                              : 'var(--border-thin) solid var(--color-border)',
+                          }}
                         >
                           {badge > 99 ? '99+' : badge}
                         </span>
@@ -166,20 +239,30 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
   );
 };
 
-// ── Section Label ─────────────────────────────────────────────────────────────
+/* ── Section Label ──────────────────────────────────────────────────── */
 
 const SectionLabel: React.FC<{ label: string; collapsed: boolean }> = ({ label, collapsed }) => {
-  if (collapsed) return <div className="my-2 border-t border-white/[0.08]" />;
+  if (collapsed) {
+    return <div className="my-2 mx-2.5 h-px bg-border" />;
+  }
   return (
-    <p className="px-3 pt-5 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-white/25 select-none">
-      {label}
-    </p>
+    <div className="px-2.5 pt-4 pb-1.5">
+      <span className="text-[10.5px] uppercase tracking-uppercase font-medium text-text-faint select-none">
+        {label}
+      </span>
+    </div>
   );
 };
 
-// ── Sidebar ───────────────────────────────────────────────────────────────────
+/* ── Sidebar ────────────────────────────────────────────────────────── */
 
-const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onCollapsedChange, badgeCounts }) => {
+const Sidebar: React.FC<SidebarProps> = ({
+  user,
+  isOpen = false,
+  onClose,
+  onCollapsedChange,
+  badgeCounts,
+}) => {
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   const toggleCollapse = () => {
@@ -188,151 +271,151 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onColl
     onCollapsedChange?.(next);
   };
 
+  const menuItems = SIDEBAR_ITEMS.slice(0, 4);
+  const toolItems = SIDEBAR_ITEMS.slice(4);
+
   return (
     <>
       {/* Mobile backdrop */}
       <div
-        className={`fixed inset-0 z-[49] bg-black/50 backdrop-blur-sm lg:hidden transition-opacity duration-300 ${
+        className={`fixed inset-0 z-drawer bg-text/30 backdrop-blur-sm lg:hidden transition-opacity duration-base ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
       />
 
       <aside
-        className={`
-          fixed left-0 top-0 h-full
-          flex flex-col z-[60]
-          overflow-x-hidden sidebar-scroll
-          transition-all duration-300 ease-in-out
-          ${isCollapsed ? 'w-[72px]' : 'w-64'}
-          ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:translate-x-0
-        `}
-        style={{
-          background: 'linear-gradient(165deg, var(--sidebar-bg-from) 0%, var(--sidebar-bg-to) 100%)',
-          borderRight: '1px solid rgba(255,255,255,0.07)',
-        }}
+        className={[
+          'fixed left-0 top-0 h-full flex flex-col z-sidebar',
+          'overflow-x-hidden bg-surface',
+          'transition-[width,transform] duration-base ease-out-soft',
+          isCollapsed ? 'w-[var(--layout-sidebar-w-collapsed)]' : 'w-[var(--layout-sidebar-w)]',
+          isOpen ? 'translate-x-0' : '-translate-x-full',
+          'lg:translate-x-0',
+          'border-r border-border',
+        ].join(' ')}
       >
-        {/* Subtle top glow */}
+        {/* ── Top: brand + collapse ── */}
         <div
-          aria-hidden="true"
-          className="pointer-events-none absolute top-0 left-0 right-0 h-32 opacity-40"
-          style={{
-            background: 'radial-gradient(ellipse at 50% -20%, rgba(59,130,246,0.4) 0%, transparent 70%)',
-          }}
-        />
-
-        {/* ── Logo ── */}
-        <div
-          className="relative flex items-center gap-3 px-4 py-[18px] flex-shrink-0"
-          style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+          className={`flex items-center px-3 flex-shrink-0 border-b border-border ${
+            isCollapsed ? 'justify-center' : 'justify-between'
+          }`}
+          style={{ height: 'var(--layout-header-h)' }}
         >
-          {/* Logo mark */}
-          <div
-            className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-            style={{
-              background: 'linear-gradient(135deg, #3B82F6 0%, #1E40AF 100%)',
-              boxShadow: '0 0 16px rgba(59,130,246,0.45)',
-            }}
-          >
-            <span className="material-symbols-outlined text-white text-[16px]"
-              style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}>
-              analytics
-            </span>
-          </div>
+          <BrandMark collapsed={isCollapsed} />
 
           {!isCollapsed && (
-            <div className="flex-1 min-w-0">
-              <span
-                className="block text-[15px] font-bold tracking-widest text-white truncate"
-                style={{ fontFamily: "'Fira Code', monospace", letterSpacing: '0.18em' }}
-              >
-                METRI-K
+            <button
+              onClick={toggleCollapse}
+              className="hidden lg:flex items-center justify-center w-7 h-7 rounded-sm text-text-faint hover:text-text hover:bg-[var(--color-hover)] transition-colors duration-fast cursor-pointer"
+              aria-label="Colapsar barra lateral"
+              title="Colapsar"
+            >
+              <span className="material-symbols-outlined text-[17px]">
+                {ICONS.MENU_OPEN}
               </span>
-              <span className="block text-[10px] text-white/35 tracking-wider">
-                Research Analytics
-              </span>
-            </div>
+            </button>
           )}
 
-          {/* Desktop collapse */}
-          <button
-            onClick={toggleCollapse}
-            className={`hidden lg:flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-200 cursor-pointer text-white/30 hover:text-white/80 hover:bg-white/10 flex-shrink-0 ${
-              isCollapsed ? 'mx-auto' : 'ml-auto'
-            }`}
-            title={isCollapsed ? 'Expandir' : 'Colapsar'}
-          >
-            <span className="material-symbols-outlined text-[18px]">
-              {isCollapsed ? ICONS.MENU : ICONS.MENU_OPEN}
-            </span>
-          </button>
-
           {/* Mobile close */}
-          <button
-            onClick={onClose}
-            className="lg:hidden flex items-center justify-center w-7 h-7 rounded-lg transition-colors cursor-pointer text-white/30 hover:text-white/80 hover:bg-white/10 flex-shrink-0 ml-auto"
-          >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
+          {!isCollapsed && (
+            <button
+              onClick={onClose}
+              className="lg:hidden flex items-center justify-center w-7 h-7 rounded-sm text-text-faint hover:text-text hover:bg-[var(--color-hover)] transition-colors duration-fast cursor-pointer"
+              aria-label="Cerrar"
+            >
+              <span className="material-symbols-outlined text-[17px]">close</span>
+            </button>
+          )}
         </div>
 
+        {/* Expand button — visible only when collapsed (desktop) */}
+        {isCollapsed && (
+          <button
+            onClick={toggleCollapse}
+            className="hidden lg:flex absolute left-1/2 -translate-x-1/2 top-[68px] items-center justify-center w-7 h-7 rounded-sm text-text-faint hover:text-text hover:bg-[var(--color-hover)] transition-colors duration-fast cursor-pointer"
+            aria-label="Expandir"
+            title="Expandir"
+          >
+            <span className="material-symbols-outlined text-[17px]">{ICONS.MENU}</span>
+          </button>
+        )}
+
         {/* ── Navigation ── */}
-        <nav className="flex-1 overflow-y-auto sidebar-scroll px-2.5 py-3 space-y-0.5">
-          <SectionLabel label="Menu" collapsed={isCollapsed} />
-          {SIDEBAR_ITEMS.slice(0, 4).map((item) => (
-            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} badgeCounts={badgeCounts} />
-          ))}
+        <nav
+          className="flex-1 overflow-y-auto px-2 py-2"
+          style={isCollapsed ? { paddingTop: '36px' } : undefined}
+        >
+          {!isCollapsed && <SectionLabel label="Menú" collapsed={false} />}
+          {isCollapsed && <SectionLabel label="" collapsed={true} />}
+          <div className="space-y-0.5">
+            {menuItems.map((item) => (
+              <NavItem
+                key={item.id}
+                item={item}
+                isCollapsed={isCollapsed}
+                badgeCounts={badgeCounts}
+              />
+            ))}
+          </div>
 
           <SectionLabel label="Herramientas" collapsed={isCollapsed} />
-          {SIDEBAR_ITEMS.slice(4).map((item) => (
-            <NavItem key={item.id} item={item} isCollapsed={isCollapsed} badgeCounts={badgeCounts} />
-          ))}
+          <div className="space-y-0.5">
+            {toolItems.map((item) => (
+              <NavItem
+                key={item.id}
+                item={item}
+                isCollapsed={isCollapsed}
+                badgeCounts={badgeCounts}
+              />
+            ))}
+          </div>
         </nav>
 
-        {/* ── User Profile ── */}
+        {/* ── User card ── */}
         {user && (
-          <div
-            className="p-3 flex-shrink-0"
-            style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}
-          >
-            <div
-              className={`flex items-center gap-3 p-2.5 rounded-xl transition-all duration-200 cursor-pointer group/user hover:bg-white/[0.07] ${
-                isCollapsed ? 'justify-center' : ''
-              }`}
+          <div className="p-2 flex-shrink-0 border-t border-border">
+            <button
+              type="button"
+              className={[
+                'w-full flex items-center gap-2.5 p-1.5 rounded-md',
+                'transition-colors duration-fast cursor-pointer',
+                'hover:bg-[var(--color-hover)]',
+                isCollapsed ? 'justify-center' : '',
+              ].join(' ')}
+              title={isCollapsed ? user.username : undefined}
             >
               {user.avatar ? (
                 <img
                   src={user.avatar}
                   alt={user.username}
-                  className="w-8 h-8 rounded-full flex-shrink-0 object-cover"
-                  style={{ boxShadow: '0 0 0 2px rgba(59,130,246,0.5)' }}
+                  className="w-7 h-7 rounded-full flex-shrink-0 object-cover ring-1 ring-border"
                 />
               ) : (
                 <div
-                  className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center text-white text-[13px] font-bold"
+                  className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-[11px] font-semibold text-white"
                   style={{
-                    background: 'linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%)',
-                    boxShadow: '0 0 0 2px rgba(59,130,246,0.35)',
+                    background:
+                      'linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%)',
                   }}
                 >
                   {user.username.charAt(0).toUpperCase()}
                 </div>
               )}
               {!isCollapsed && (
-                <div className="min-w-0 flex-1">
-                  <p className="text-[12px] font-semibold truncate text-white/90 group-hover/user:text-white transition-colors">
-                    {user.username}
-                  </p>
-                  <p className="text-[10px] text-white/35 truncate">{user.role}</p>
-                </div>
+                <>
+                  <div className="min-w-0 flex-1 text-left">
+                    <p className="text-[13px] font-medium truncate text-text">
+                      {user.username}
+                    </p>
+                    <p className="text-[11px] truncate text-text-muted">{user.role}</p>
+                  </div>
+                  <span className="material-symbols-outlined text-[15px] text-text-faint flex-shrink-0">
+                    unfold_more
+                  </span>
+                </>
               )}
-              {!isCollapsed && (
-                <span className="material-symbols-outlined text-[16px] text-white/20 group-hover/user:text-white/50 transition-colors flex-shrink-0">
-                  more_vert
-                </span>
-              )}
-            </div>
+            </button>
           </div>
         )}
       </aside>

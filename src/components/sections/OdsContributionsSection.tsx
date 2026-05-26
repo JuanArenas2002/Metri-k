@@ -6,17 +6,23 @@ interface OdsContributionsSectionProps {
   isLoading?: boolean;
 }
 
+/**
+ * OdsContributionsSection — author's contribution to UN Sustainable Development Goals.
+ *
+ * Same visual language as ODSSection (grid of cards with UN brand colour
+ * preserved per ODS), card chrome from tokens.
+ */
 const OdsContributionsSection: React.FC<OdsContributionsSectionProps> = ({
   odsContributions = [],
   isLoading = false,
 }) => {
   if (isLoading) {
     return (
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-8 animate-pulse">
-        <div className="h-6 bg-slate-200 rounded w-48 mb-4" />
+      <section className="card p-6 mb-6">
+        <div className="h-5 w-48 rounded shimmer mb-4" />
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-32 bg-slate-100 rounded-lg" />
+            <div key={i} className="h-32 rounded-lg shimmer" />
           ))}
         </div>
       </section>
@@ -25,37 +31,49 @@ const OdsContributionsSection: React.FC<OdsContributionsSectionProps> = ({
 
   if (odsContributions.length === 0) {
     return (
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-8 text-center text-slate-400">
-        <p className="text-sm">No hay contribuciones a ODS registradas</p>
+      <section className="card p-6 mb-6 text-center">
+        <p className="text-sm text-text-muted">No hay contribuciones a ODS registradas</p>
       </section>
     );
   }
 
   return (
-    <section className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-8">
-      <h3 className="text-xl font-bold text-slate-800 mb-4 tracking-tight">
+    <section className="card p-6 mb-6">
+      <h3
+        className="text-lg font-semibold tracking-tight text-text mb-4"
+        style={{ fontFamily: 'var(--font-display)' }}
+      >
         ODS de las Naciones Unidas
       </h3>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
         {odsContributions.map((ods) => (
           <div
             key={ods.id}
-            className="flex flex-col items-center p-4 rounded-lg bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow cursor-default"
+            className="group card p-4 flex flex-col items-center text-center gap-2 transition-transform duration-base ease-out-soft hover:-translate-y-0.5 relative overflow-hidden"
           >
+            <span
+              aria-hidden
+              className="absolute left-0 right-0 bottom-0 h-[3px]"
+              style={{ background: ods.color }}
+            />
             <div
-              className="w-16 h-16 flex items-center justify-center rounded-lg mb-3"
-              style={{ backgroundColor: ods.color }}
+              className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform duration-base group-hover:scale-105"
+              style={{ background: ods.color }}
             >
-              <span className="material-symbols-outlined text-white text-3xl">
+              <span
+                className="material-symbols-outlined text-white text-[24px]"
+                style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}
+              >
                 {ods.icon}
               </span>
             </div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider text-center">
+            <p
+              className="text-2xs uppercase tracking-uppercase font-semibold mt-1"
+              style={{ color: ods.color }}
+            >
               ODS {ods.code}
             </p>
-            <p className="text-xs font-bold text-slate-700 text-center mt-1 leading-tight">
-              {ods.title}
-            </p>
+            <p className="text-xs font-medium leading-snug text-text">{ods.title}</p>
           </div>
         ))}
       </div>

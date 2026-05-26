@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const SOURCE_LABELS: Record<string, string> = {
   openalex: 'OpenAlex',
@@ -29,80 +29,122 @@ export default function CitationsBadge({
   breakdown = false,
 }: CitationsBadgeProps) {
   const [open, setOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const sources = getActiveSources(citations_by_source);
 
+  // Close popover on outside click / Esc
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (!popoverRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  // No citations
   if (citation_count === 0 && sources.length === 0) {
-    return <span className="text-sm font-bold text-slate-300">—</span>;
+    return <span className="text-sm text-text-faint">—</span>;
   }
 
-  // Detail page: always-visible full breakdown
+  // Breakdown — detail pages
   if (breakdown) {
     return (
       <div>
         <p
-          className="text-sm font-bold"
-          style={{ color: '#1E40AF', fontFamily: "'Fira Code', monospace" }}
+          className="text-base font-semibold text-text tabular-nums"
+          style={{ fontFamily: 'var(--font-display)' }}
         >
           {citation_count.toLocaleString()}
         </p>
         {sources.length > 0 && (
-          <div className="mt-1 flex flex-col gap-0.5">
+          <ul className="mt-1.5 flex flex-col gap-0.5">
             {sources.map(([src, count]) => (
-              <span key={src} className="text-xs" style={{ color: '#475569' }}>
-                {SOURCE_LABELS[src] ?? src}:{' '}
-                <strong style={{ color: '#1E40AF', fontFamily: "'Fira Code', monospace" }}>
-                  {count}
-                </strong>
-              </span>
+              <li key={src} className="text-xs text-text-muted flex items-center justify-between gap-3">
+                <span>{SOURCE_LABELS[src] ?? src}</span>
+                <span className="font-medium text-text tabular-nums font-mono text-[11.5px]">
+                  {count.toLocaleString()}
+                </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
     );
   }
 
-  // List / table cell: compact with optional popover for multi-source
+  // Compact list/table cell
   const tooltipText =
     sources.length > 1
       ? sources.map(([s, n]) => `${SOURCE_LABELS[s] ?? s}: ${n}`).join(' · ')
       : undefined;
 
+  // Single source or none — no popover
   if (sources.length <= 1 || !tooltipText) {
     return (
       <span
-        className="text-sm font-bold text-red-500"
+        className="text-sm font-semibold text-text tabular-nums"
         title={tooltipText}
-        style={{ fontFamily: "'Fira Code', monospace" }}
+        style={{ fontFamily: 'var(--font-display)' }}
       >
         {citation_count.toLocaleString()}
       </span>
     );
   }
 
+  // Multi-source — popover trigger
   return (
-    <div className="relative inline-flex flex-col items-center">
+    <div ref={popoverRef} className="relative inline-flex items-center">
       <button
-        className="text-sm font-bold text-red-500 hover:text-red-600 underline decoration-dotted underline-offset-2"
-        style={{ fontFamily: "'Fira Code', monospace" }}
-        title={tooltipText}
+        type="button"
         onClick={(e) => {
           e.stopPropagation();
           setOpen((v) => !v);
         }}
+        className={[
+          'text-sm font-semibold tabular-nums',
+          'underline decoration-dotted decoration-text-faint underline-offset-4',
+          'transition-colors duration-fast',
+          'text-text hover:text-accent hover:decoration-accent',
+          'focus:outline-none focus:text-accent',
+        ].join(' ')}
+        style={{ fontFamily: 'var(--font-display)' }}
+        title={tooltipText}
+        aria-expanded={open}
       >
         {citation_count.toLocaleString()}
       </button>
       {open && (
         <div
-          className="absolute top-full mt-1 left-1/2 -translate-x-1/2 z-20 bg-white border border-slate-200 rounded-lg shadow-lg px-3 py-2 flex flex-col gap-0.5 min-w-max"
+          role="dialog"
+          className="absolute top-full mt-2 left-1/2 -translate-x-1/2 z-overlay min-w-[180px] card p-2.5 shadow-lg animate-fade-up"
           onClick={(e) => e.stopPropagation()}
         >
-          {sources.map(([src, count]) => (
-            <span key={src} className="text-[11px] whitespace-nowrap" style={{ color: '#475569' }}>
-              {SOURCE_LABELS[src] ?? src}:{' '}
-              <strong style={{ color: '#1E40AF' }}>{count}</strong>
-            </span>
-          ))}
+          <p className="text-2xs uppercase tracking-uppercase text-text-faint font-medium mb-1.5 px-1">
+            Fuentes
+          </p>
+          <ul className="flex flex-col gap-0.5">
+            {sources.map(([src, count]) => (
+              <li
+                key={src}
+                className="flex items-center justify-between gap-4 px-1 py-1 text-xs"
+              >
+                <span className="text-text-soft whitespace-nowrap">
+                  {SOURCE_LABELS[src] ?? src}
+                </span>
+                <span className="font-medium text-text tabular-nums font-mono">
+                  {count.toLocaleString()}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

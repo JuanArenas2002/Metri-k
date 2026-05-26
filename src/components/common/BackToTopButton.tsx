@@ -1,19 +1,17 @@
 import { useEffect, useState } from 'react';
-import { FiArrowUp } from 'react-icons/fi';
 
 interface Props {
-  /** Píxeles de scroll a partir de los cuales aparece el botón. Default 280. */
+  /** Scroll threshold in px before the button appears. */
   threshold?: number;
-  /** Override de posición. Default bottom-right. */
   position?: 'bottom-right' | 'bottom-left';
-  /** Texto accesible / tooltip. */
   label?: string;
 }
 
 /**
- * Botón flotante "volver arriba". Aparece tras scrollear `threshold` px.
- * Smooth-scroll al tope. Respeta `prefers-reduced-motion`.
- * Montar una sola vez a nivel global (ej. en App.tsx).
+ * BackToTopButton — Soft SaaS floating action.
+ *
+ * Square-rounded surface card that lifts into view after `threshold` px of
+ * scroll. Reads tokens, so it follows the active theme automatically.
  */
 export default function BackToTopButton({
   threshold = 280,
@@ -30,13 +28,9 @@ export default function BackToTopButton({
   }, [threshold]);
 
   const handleClick = () => {
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, left: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, left: 0, behavior: reduced ? 'auto' : 'smooth' });
   };
-
-  const posStyle: React.CSSProperties = position === 'bottom-left'
-    ? { left: 20 }
-    : { right: 20 };
 
   return (
     <button
@@ -44,37 +38,28 @@ export default function BackToTopButton({
       onClick={handleClick}
       aria-label={label}
       title={label}
-      style={{
-        position: 'fixed',
-        bottom: 24,
-        ...posStyle,
-        zIndex: 50,
-        width: 44,
-        height: 44,
-        borderRadius: '50%',
-        border: 'none',
-        cursor: 'pointer',
-        background: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)',
-        color: 'white',
-        display: 'inline-flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        boxShadow: '0 6px 18px rgba(30,64,175,0.30)',
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0) scale(1)' : 'translateY(10px) scale(0.9)',
-        pointerEvents: visible ? 'auto' : 'none',
-        transition: 'opacity 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease',
-      }}
-      onMouseEnter={e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = '0 10px 24px rgba(30,64,175,0.45)';
-        (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px) scale(1.04)';
-      }}
-      onMouseLeave={e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = '0 6px 18px rgba(30,64,175,0.30)';
-        (e.currentTarget as HTMLElement).style.transform = 'translateY(0) scale(1)';
-      }}
+      className={[
+        'fixed bottom-5 z-overlay',
+        'group flex items-center justify-center',
+        'w-10 h-10 rounded-full',
+        'bg-surface text-text-soft',
+        'border border-border',
+        'shadow-md hover:shadow-lg',
+        'transition-all duration-base ease-out-soft',
+        'hover:text-accent hover:border-accent hover:-translate-y-0.5',
+        'focus:outline-none focus-visible:shadow-focus',
+        position === 'bottom-left' ? 'left-5' : 'right-5',
+        visible
+          ? 'opacity-100 translate-y-0 pointer-events-auto'
+          : 'opacity-0 translate-y-2 pointer-events-none',
+      ].join(' ')}
     >
-      <FiArrowUp size={20} />
+      <span
+        className="material-symbols-outlined text-[20px] transition-transform duration-base group-hover:-translate-y-px"
+        style={{ fontVariationSettings: "'FILL' 0, 'wght' 500" }}
+      >
+        arrow_upward
+      </span>
     </button>
   );
 }

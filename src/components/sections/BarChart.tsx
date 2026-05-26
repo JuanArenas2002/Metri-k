@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { ICONS } from '../../constants';
 import type { ChartDataPoint } from '../../types';
 
@@ -11,124 +11,142 @@ interface BarChartProps {
   isLoading?: boolean;
 }
 
+/**
+ * BarChart — Soft SaaS bar visualisation.
+ *
+ * Bars use the chart-N palette from tokens (cycling), so theming applies
+ * automatically. Hover lifts the bar and reveals a value tooltip.
+ */
 const BarChart: React.FC<BarChartProps> = ({
   title,
   subtitle,
   data,
-  dateRange = '2018 - 2025',
+  dateRange = '2018 – 2025',
   onDateRangeChange,
   isLoading = false,
 }) => {
-  const maxValue = Math.max(...data.map((d) => d.value), 200);
+  const [hovered, setHovered] = useState<number | null>(null);
+
+  const maxValue = useMemo(
+    () => Math.max(...data.map((d) => d.value), 10),
+    [data],
+  );
   const scale = 100 / maxValue;
 
   if (isLoading) {
     return (
-      <div
-        className="rounded-2xl p-5 lg:p-7 animate-pulse"
-        style={{
-          background: 'rgba(255,255,255,0.9)',
-          border: '1px solid rgba(203,213,225,0.6)',
-          boxShadow: '0 2px 12px rgba(15,23,42,0.05)',
-        }}
-      >
-        <div className="h-8 bg-slate-200 rounded-lg w-1/2 mb-2" />
-        <div className="h-4 bg-slate-100 rounded w-1/3 mb-7" />
-        <div className="h-56 bg-slate-100 rounded-xl" />
+      <div className="card p-5 lg:p-6">
+        <div className="h-5 w-1/2 rounded shimmer mb-2" />
+        <div className="h-3 w-1/3 rounded shimmer mb-7" />
+        <div className="h-56 rounded-lg shimmer" />
       </div>
     );
   }
 
-  return (
-    <div
-      className="rounded-2xl p-5 lg:p-7 overflow-hidden"
-      style={{
-        background: 'rgba(255,255,255,0.9)',
-        border: '1px solid rgba(203,213,225,0.6)',
-        boxShadow: '0 2px 12px rgba(15,23,42,0.05)',
-      }}
-    >
-      {/* Top accent */}
-      <div className="h-[2px] -mx-5 lg:-mx-7 -mt-5 lg:-mt-7 mb-5 lg:mb-7"
-        style={{ background: 'linear-gradient(90deg, #3B82F6 0%, transparent 70%)' }} />
+  const niceTicks = [
+    maxValue,
+    Math.round(maxValue * 0.75),
+    Math.round(maxValue * 0.5),
+    Math.round(maxValue * 0.25),
+    0,
+  ];
 
+  const colorFor = (item: ChartDataPoint, index: number): string => {
+    if (item.gradient?.from) return item.gradient.from;
+    return `var(--chart-${(index % 8) + 1})`;
+  };
+
+  return (
+    <div className="card p-5 lg:p-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-6">
-        <div>
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
+        <div className="min-w-0">
           <h4
-            className="font-semibold text-base"
-            style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}
+            className="text-base font-semibold tracking-tight text-text truncate"
+            style={{ fontFamily: 'var(--font-display)' }}
           >
             {title}
           </h4>
-          {subtitle && (
-            <p className="text-[12px] mt-0.5" style={{ color: '#94A3B8' }}>{subtitle}</p>
-          )}
+          {subtitle && <p className="text-xs mt-0.5 text-text-muted truncate">{subtitle}</p>}
         </div>
         <button
+          type="button"
           onClick={() => onDateRangeChange?.(dateRange)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg cursor-pointer transition-all duration-150 hover:opacity-80 flex-shrink-0"
-          style={{
-            background: 'rgba(30,64,175,0.07)',
-            border: '1px solid rgba(30,64,175,0.12)',
-            color: '#1E40AF',
-          }}
+          className="btn btn-secondary text-xs flex-shrink-0"
         >
-          <span className="material-symbols-outlined text-[15px]">{ICONS.CALENDAR}</span>
-          <span className="text-[11px] font-bold">{dateRange}</span>
-          <span className="material-symbols-outlined text-[15px]">{ICONS.EXPAND_MORE}</span>
+          <span className="material-symbols-outlined text-[15px] text-text-muted">
+            {ICONS.CALENDAR}
+          </span>
+          <span className="tabular-nums">{dateRange}</span>
+          <span className="material-symbols-outlined text-[15px] text-text-faint">
+            {ICONS.EXPAND_MORE}
+          </span>
         </button>
       </div>
 
       {/* Chart */}
-      <div className="relative h-56 sm:h-64 flex items-end gap-3 sm:gap-4 px-8 pt-8 pb-6">
-        {/* Grid lines */}
-        <div className="absolute inset-0 flex flex-col justify-between pointer-events-none px-8 pt-8 pb-6">
-          {[maxValue, Math.round(maxValue * 0.75), Math.round(maxValue * 0.5), Math.round(maxValue * 0.25), 0].map((v) => (
+      <div className="relative h-56 sm:h-64 flex items-end gap-2 sm:gap-3 pl-9 pt-6 pb-6">
+        {/* Grid + Y-axis ticks */}
+        <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pl-9 pt-6 pb-6">
+          {niceTicks.map((v) => (
             <div key={v} className="flex items-center gap-2 w-full">
-              <span className="text-[9px] font-bold w-7 text-right flex-shrink-0" style={{ color: '#CBD5E1' }}>
+              <span className="absolute left-0 text-[10px] font-mono tabular-nums text-text-faint w-7 text-right">
                 {v}
               </span>
-              <div className="flex-1 border-t" style={{ borderColor: 'rgba(203,213,225,0.4)', borderStyle: 'dashed' }} />
+              <div
+                className="flex-1 border-t"
+                style={{
+                  borderColor: 'var(--chart-grid)',
+                  borderStyle: 'dashed',
+                }}
+              />
             </div>
           ))}
         </div>
 
         {/* Bars */}
-        <div className="flex-1 flex items-end justify-around relative z-10 h-full pb-1">
+        <div className="flex-1 flex items-end justify-around relative z-10 h-full">
           {data.map((item, index) => {
-            const height = Math.max(item.value * scale, 2);
-            const gradient = item.gradient || { from: '#3B82F6', to: '#1E40AF' };
+            const height = Math.max(item.value * scale, 1.5);
+            const color = colorFor(item, index);
+            const isHovered = hovered === index;
 
             return (
               <div
                 key={`${item.label}-${index}`}
-                className="flex flex-col items-center gap-1.5 w-full group/bar cursor-pointer h-full justify-end"
+                className="flex flex-col items-center gap-1.5 w-full h-full justify-end cursor-pointer"
+                onMouseEnter={() => setHovered(index)}
+                onMouseLeave={() => setHovered(null)}
               >
-                {/* Value label */}
+                {/* Tooltip value */}
                 <span
-                  className="text-[10px] font-bold opacity-0 group-hover/bar:opacity-100 transition-opacity duration-150"
-                  style={{ color: '#1E40AF', fontFamily: "'Fira Code', monospace" }}
+                  className={[
+                    'text-[10.5px] font-mono tabular-nums font-medium transition-opacity duration-fast',
+                    'rounded px-1.5 py-0.5',
+                    isHovered ? 'opacity-100' : 'opacity-0',
+                  ].join(' ')}
+                  style={{
+                    color: 'var(--chart-tooltip-fg)',
+                    background: 'var(--chart-tooltip-bg)',
+                  }}
                 >
                   {item.value}
                 </span>
+
                 {/* Bar */}
                 <div
-                  className="w-9 sm:w-11 rounded-t-lg transition-all duration-300 group-hover/bar:-translate-y-1 relative overflow-hidden"
+                  className="w-7 sm:w-9 rounded-t-md transition-all duration-base ease-out-soft relative"
                   style={{
                     height: `${height}%`,
-                    background: `linear-gradient(180deg, ${gradient.from} 0%, ${gradient.to} 100%)`,
-                    boxShadow: `0 4px 12px ${gradient.to}40`,
+                    background: color,
+                    transform: isHovered ? 'translateY(-2px)' : 'none',
+                    opacity: hovered === null || isHovered ? 1 : 0.55,
                   }}
-                >
-                  {/* Shine */}
-                  <div
-                    className="absolute inset-0 opacity-20"
-                    style={{ background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.6) 50%, transparent 100%)' }}
-                  />
-                </div>
-                {/* X label */}
-                <span className="text-[9px] font-semibold text-center leading-tight" style={{ color: '#94A3B8' }}>
+                  aria-label={`${item.label}: ${item.value}`}
+                />
+
+                {/* X-label */}
+                <span className="text-[10px] font-medium text-text-muted text-center leading-tight">
                   {item.label}
                 </span>
               </div>
@@ -137,19 +155,17 @@ const BarChart: React.FC<BarChartProps> = ({
         </div>
       </div>
 
-      {/* Legend */}
-      {data.some((d) => d.gradient) && (
-        <div
-          className="flex flex-wrap justify-center gap-4 mt-4 pt-4"
-          style={{ borderTop: '1px solid rgba(203,213,225,0.4)' }}
-        >
+      {/* Legend (only when bars have distinct colours, i.e. categorical) */}
+      {data.length > 1 && data.length <= 8 && (
+        <div className="flex flex-wrap justify-center gap-3 mt-4 pt-4 border-t border-border">
           {data.map((item, i) => (
-            <div key={i} className="flex items-center gap-1.5">
-              <div
-                className="w-2.5 h-2.5 rounded-sm"
-                style={{ background: `linear-gradient(135deg, ${item.gradient?.from || '#3B82F6'} 0%, ${item.gradient?.to || '#1E40AF'} 100%)` }}
+            <div key={`${item.label}-${i}-legend`} className="flex items-center gap-1.5">
+              <span
+                className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
+                style={{ background: colorFor(item, i) }}
+                aria-hidden
               />
-              <span className="text-[10px] font-semibold" style={{ color: '#475569' }}>{item.label}</span>
+              <span className="text-xs font-medium text-text-soft">{item.label}</span>
             </div>
           ))}
         </div>

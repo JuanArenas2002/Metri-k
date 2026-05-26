@@ -6,14 +6,27 @@ interface ODSSectionProps {
   isLoading?: boolean;
 }
 
+/**
+ * ODSSection — UN Sustainable Development Goals grid.
+ *
+ * The colour per ODS comes from the data (official UN palette). Card chrome
+ * and typography flow from tokens — only the iconography preserves the ODS
+ * brand colour.
+ */
 const ODSSection: React.FC<ODSSectionProps> = ({ odsItems, isLoading = false }) => {
   if (isLoading) {
     return (
-      <section className="space-y-5 animate-pulse">
-        <div className="h-7 bg-slate-200 rounded-lg w-48" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          {[1,2,3,4,5].map((i) => (
-            <div key={i} className="h-36 bg-slate-200 rounded-2xl" />
+      <section className="space-y-4">
+        <div className="h-6 w-56 rounded shimmer" />
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
+            gap: '0.75rem',
+          }}
+        >
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-32 rounded-xl border border-border shimmer" />
           ))}
         </div>
       </section>
@@ -21,88 +34,88 @@ const ODSSection: React.FC<ODSSectionProps> = ({ odsItems, isLoading = false }) 
   }
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-4">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
         <div>
           <h4
-            className="text-lg font-bold"
-            style={{ fontFamily: "'Fira Code', monospace", color: '#1E3A8A' }}
+            className="text-lg font-semibold tracking-tight text-text"
+            style={{ fontFamily: 'var(--font-display)' }}
           >
             ODS de las Naciones Unidas
           </h4>
-          <p className="text-[12px] mt-0.5" style={{ color: '#94A3B8' }}>
+          <p className="text-xs mt-0.5 text-text-muted">
             Contribución a la Agenda 2030
           </p>
         </div>
-        <span
-          className="text-[10px] font-bold px-3 py-1.5 rounded-full"
-          style={{ background: 'rgba(30,64,175,0.07)', color: '#1E40AF', border: '1px solid rgba(30,64,175,0.12)' }}
-        >
+        <span className="pill tabular-nums">
+          <span className="material-symbols-outlined text-[12px] text-text-faint">
+            target
+          </span>
           {odsItems.length} objetivos
         </span>
       </div>
 
-      {/* ODS Grid */}
+      {/* Grid */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-          gap: '1rem',
+          gap: '0.875rem',
         }}
       >
         {odsItems.map((ods) => (
-          <div
-            key={ods.id}
-            className="group cursor-pointer flex flex-col items-center text-center gap-3 p-4 rounded-2xl transition-all duration-200 hover:-translate-y-1"
-            style={{
-              background: 'rgba(255,255,255,0.88)',
-              border: '1px solid rgba(203,213,225,0.6)',
-              boxShadow: '0 1px 6px rgba(15,23,42,0.05)',
-              borderBottom: `3px solid ${ods.color}`,
-            }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = `0 6px 20px rgba(15,23,42,0.10), 0 0 0 1px ${ods.color}30`;
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.boxShadow = '0 1px 6px rgba(15,23,42,0.05)';
-            }}
-          >
-            {/* Icon */}
-            <div
-              className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 transition-transform duration-200 group-hover:scale-105"
-              style={{
-                backgroundColor: ods.color,
-                boxShadow: `0 4px 12px ${ods.color}50`,
-              }}
-            >
-              <span
-                className="material-symbols-outlined text-white text-[22px]"
-                style={{ fontVariationSettings: "'FILL' 1" }}
-              >
-                {ods.icon}
-              </span>
-            </div>
-
-            {/* Text */}
-            <div>
-              <p
-                className="text-[9px] font-bold uppercase tracking-widest mb-0.5"
-                style={{ color: ods.color }}
-              >
-                ODS {ods.code}
-              </p>
-              <p
-                className="text-[11px] font-semibold leading-tight"
-                style={{ color: '#1E3A8A' }}
-              >
-                {ods.title}
-              </p>
-            </div>
-          </div>
+          <ODSCard key={ods.id} ods={ods} />
         ))}
       </div>
     </section>
+  );
+};
+
+/* ── ODS card ─────────────────────────────────────────────────────────── */
+
+const ODSCard: React.FC<{ ods: ODS }> = ({ ods }) => {
+  const accent = ods.color;
+  return (
+    <button
+      type="button"
+      className="group card p-4 flex flex-col items-center text-center gap-3 transition-all duration-base ease-out-soft hover:-translate-y-0.5 relative overflow-hidden"
+      style={
+        {
+          '--ods-color': accent,
+        } as React.CSSProperties
+      }
+    >
+      {/* Bottom accent bar (uses ODS official colour) */}
+      <span
+        aria-hidden
+        className="absolute left-0 right-0 bottom-0 h-[3px]"
+        style={{ background: accent }}
+      />
+
+      {/* Icon chip */}
+      <div
+        className="w-11 h-11 rounded-lg flex items-center justify-center flex-shrink-0 transition-transform duration-base group-hover:scale-105"
+        style={{ background: accent }}
+      >
+        <span
+          className="material-symbols-outlined text-[22px] text-white"
+          style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}
+        >
+          {ods.icon}
+        </span>
+      </div>
+
+      <div>
+        <p
+          className="text-2xs uppercase tracking-uppercase font-semibold mb-0.5"
+          style={{ color: accent }}
+        >
+          ODS {ods.code}
+        </p>
+        <p className="text-xs font-medium leading-snug text-text">{ods.title}</p>
+      </div>
+    </button>
   );
 };
 

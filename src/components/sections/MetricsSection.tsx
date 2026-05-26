@@ -9,10 +9,10 @@ interface MetricsSectionProps {
 }
 
 /**
- * MetricsSection Component
- * Displays KPI metrics in two rows:
- * 1. Main KPIs (3 large cards)
- * 2. Secondary metrics (5 small cards)
+ * MetricsSection — KPI grid (3 large + N small cards).
+ *
+ * All visuals consume tokens via MetricCard. Skeletons use `shimmer` utility
+ * so they follow the active theme.
  */
 const MetricsSection: React.FC<MetricsSectionProps> = ({
   kpiMetrics = [],
@@ -21,15 +21,15 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <section className="space-y-4 lg:space-y-6 xl:space-y-8 animate-pulse">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 md:gap-6 lg:gap-8 xl:gap-10">
+      <section className="space-y-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-40 md:h-48 lg:h-56 bg-slate-200 rounded-xl" />
+            <div key={i} className="h-44 lg:h-48 rounded-xl border border-border shimmer" />
           ))}
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4 lg:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-24 md:h-28 lg:h-32 bg-slate-200 rounded-xl" />
+            <div key={i} className="h-24 md:h-28 rounded-xl border border-border shimmer" />
           ))}
         </div>
       </section>
@@ -37,9 +37,8 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
   }
 
   return (
-    <section className="space-y-6">
-      {/* Main 3 KPIs Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+    <section className="space-y-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
         {kpiMetrics.slice(0, 3).map((metric) => (
           <MetricCard
             key={metric.id}
@@ -53,9 +52,8 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
         ))}
       </div>
 
-      {/* Secondary Metrics Row */}
       {secondaryMetrics.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
           {secondaryMetrics.map((metric) => (
             <MetricCard
               key={metric.id}
