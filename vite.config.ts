@@ -1,9 +1,15 @@
+/// <reference types="vitest" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  test: {
+    environment: 'jsdom',
+    globals: false,
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+  },
   server: {
     proxy: {
       '/revistas': {
@@ -13,10 +19,14 @@ export default defineConfig({
           if (req.headers.accept?.includes('text/html')) return '/index.html';
         },
       },
-      '/areas': {
-        target: 'http://127.0.0.1:8002',
-        changeOrigin: true,
-      },
+      '/tipos':       { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/frecuencias': { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/paises':      { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/cuartiles':   { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/editoriales': { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/qs-broad':    { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/qs-subject':  { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/asjc':        { target: 'http://127.0.0.1:8002', changeOrigin: true },
     },
   },
 })
