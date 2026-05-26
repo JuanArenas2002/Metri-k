@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import App from './App'
 import GroupsDashboard from './pages/GroupsDashboard'
+import GroupsList from './pages/GroupsList'
 import ResearcherProfile from './pages/ResearcherProfile'
 import ResearchersList from './pages/ResearchersList'
 import ProductsList from './pages/ProductsList'
@@ -29,6 +30,10 @@ export const router = createBrowserRouter([
       },
       {
         path: 'grupos',
+        element: <GroupsList />
+      },
+      {
+        path: 'grupos/:cod',
         element: <GroupsDashboard />
       },
       {
