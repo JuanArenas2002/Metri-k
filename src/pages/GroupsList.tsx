@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 
 interface GrupoItem {
@@ -128,15 +128,34 @@ function GroupRow({ grupo, onClick }: { grupo: GrupoItem; onClick: () => void })
 }
 
 // ── GroupsList page ───────────────────────────────────────────────────────────
+const SCROLL_KEY = 'grupos-list-scroll';
+
 const GroupsList: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [grupos, setGrupos] = useState<GrupoItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [catFilter, setCatFilter] = useState<string[]>([]);
-  const [sortCol, setSortCol] = useState<'nombre' | 'clasificacion' | 'ciudad' | 'lider' | null>(null);
-  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
+
+  // Filtros y sort desde URL params
+  const search = searchParams.get('q') ?? '';
+  const catFilter = searchParams.getAll('cat');
+  const sortCol = (searchParams.get('sort') as 'nombre' | 'clasificacion' | 'ciudad' | 'lider' | null) ?? null;
+  const sortDir = (searchParams.get('dir') as 'asc' | 'desc') ?? 'asc';
+
+  const setSearch = (q: string) => setSearchParams(p => { const n = new URLSearchParams(p); q ? n.set('q', q) : n.delete('q'); return n; }, { replace: true });
+  const setCatFilter = (fn: (prev: string[]) => string[]) => setSearchParams(p => { const n = new URLSearchParams(p); const next = fn(p.getAll('cat')); n.delete('cat'); next.forEach(c => n.append('cat', c)); return n; }, { replace: true });
+  const handleSort = (col: typeof sortCol) => setSearchParams(p => { const n = new URLSearchParams(p); if (p.get('sort') === col) { n.set('dir', p.get('dir') === 'asc' ? 'desc' : 'asc'); } else { n.set('sort', col!); n.set('dir', 'asc'); } return n; }, { replace: true });
+
+  // Restaurar scroll después de que los datos carguen
+  useEffect(() => {
+    if (isLoading) return;
+    const saved = sessionStorage.getItem(SCROLL_KEY);
+    if (saved) {
+      sessionStorage.removeItem(SCROLL_KEY);
+      requestAnimationFrame(() => window.scrollTo(0, parseInt(saved)));
+    }
+  }, [isLoading]);
 
   useEffect(() => {
     api.getGrupalcGrupos()
@@ -158,11 +177,6 @@ const GroupsList: React.FC = () => {
     if (g.clasificacion) acc[g.clasificacion] = (acc[g.clasificacion] ?? 0) + 1;
     return acc;
   }, {});
-
-  const handleSort = (col: typeof sortCol) => {
-    if (sortCol === col) setSortDir(d => d === 'asc' ? 'desc' : 'asc');
-    else { setSortCol(col); setSortDir('asc'); }
-  };
 
   const downloadCSV = () => {
     const headers = ['Categoría', 'Nombre', 'Código', 'Líder', 'Ciudad'];
@@ -352,7 +366,7 @@ const GroupsList: React.FC = () => {
                 <GroupRow
                   key={g.nro_gruplac}
                   grupo={g}
-                  onClick={() => navigate(`/grupos/${g.cod_minciencias ?? g.nro_gruplac}`)}
+                  onClick={() => { sessionStorage.setItem(SCROLL_KEY, String(window.scrollY)); navigate(`/grupos/${g.cod_minciencias ?? g.nro_gruplac}`); }}
                 />
               ))
             : (

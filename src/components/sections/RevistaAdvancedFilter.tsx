@@ -347,6 +347,7 @@ export default function RevistaAdvancedFilter() {
   }, [exportError]);
 
   const [selectedIssn,   setSelectedIssn]   = useState<string | null>(null);
+  const savedScroll = useRef(0);
   const [panelColapsado, setPanelColapsado] = useState(false);
   const [editorialOpen,  setEditorialOpen]  = useState(false);
   const [editorialHl,    setEditorialHl]    = useState(0);
@@ -551,7 +552,7 @@ export default function RevistaAdvancedFilter() {
       <div className="space-y-4">
         <style>{RANGE_STYLES}</style>
         <button
-          onClick={() => setSelectedIssn(null)}
+          onClick={() => { setSelectedIssn(null); requestAnimationFrame(() => window.scrollTo(0, savedScroll.current)); }}
           style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#3B82F6', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
         >
           <FiArrowLeft size={14} /> Volver a resultados
@@ -1135,7 +1136,7 @@ export default function RevistaAdvancedFilter() {
                       <ResultCard
                         key={issn ? `issn-${issn}` : `idx-${i}`}
                         revista={r}
-                        onClick={() => issn && setSelectedIssn(issn)}
+                        onClick={() => { if (issn) { savedScroll.current = window.scrollY; setSelectedIssn(issn); } }}
                         filtroAplicado={filtroAplicado}
                       />
                     );

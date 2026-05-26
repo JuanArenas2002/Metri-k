@@ -177,7 +177,7 @@ const GroupsDashboard: React.FC = () => {
       {/* Top bar: back + group selector */}
       <div className="flex items-center justify-between mb-1">
         <button
-          onClick={() => navigate('/grupos')}
+          onClick={() => navigate(-1)}
           className="flex items-center gap-1.5 text-[12px] font-medium transition-opacity duration-150 hover:opacity-70"
           style={{ color: '#64748B' }}
         >
