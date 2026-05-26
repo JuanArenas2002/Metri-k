@@ -103,6 +103,29 @@ axiosInstance.interceptors.response.use(
 );
 
 /**
+ * Axios instance for scrap_mincien (GrupLAC) service on port 8001.
+ * Uses direct URL since CORS is enabled on the backend.
+ */
+const grupalcAxiosInstance: AxiosInstance = axios.create({
+  baseURL: 'http://localhost:8001',
+  timeout: API_TIMEOUT,
+  headers: { 'Content-Type': 'application/json' },
+});
+
+grupalcAxiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response) {
+      throw new Error(`API Error: ${error.response.status} ${error.response.statusText || error.message}`);
+    } else if (error.request) {
+      throw new Error('No response from server');
+    } else {
+      throw new Error(error.message || 'Unknown error');
+    }
+  }
+);
+
+/**
  * Separate axios instance for the revistas service (http://127.0.0.1:8002).
  * Requests use relative paths (/revistas/...) so Vite dev proxy forwards them to the target — no CORS.
  */
@@ -174,7 +197,15 @@ export const api = {
   },
 
   /**
-   * Get research group by ID
+   * Get list of research groups
+   */
+  async getGroups(params?: { skip?: number; limit?: number; search?: string }) {
+    const response = await axiosInstance.get('/groups', { params });
+    return response.data;
+  },
+
+  /**
+   * Get research group by ID or code
    */
   async getGroupById(groupId: string | number) {
     const response = await axiosInstance.get(`/groups/${groupId}`);
@@ -532,6 +563,23 @@ export const api = {
       {},
       { timeout: 60_000 }
     );
+    return response.data;
+  },
+
+  // ── GrupLAC (scrap_mincien — puerto 8001) ───────────────────────────────────
+
+  async getGrupalcGrupos() {
+    const response = await grupalcAxiosInstance.get('/gruplac/grupos');
+    return response.data;
+  },
+
+  async getGrupalcGrupo(nroGruplac: string) {
+    const response = await grupalcAxiosInstance.get(`/gruplac/grupos/${nroGruplac}`);
+    return response.data;
+  },
+
+  async getGrupalcGrupoByCod(codMinciencias: string) {
+    const response = await grupalcAxiosInstance.get(`/gruplac/grupos/cod/${codMinciencias}`);
     return response.data;
   },
 
