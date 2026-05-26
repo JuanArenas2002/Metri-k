@@ -12,6 +12,14 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      '/gruplac': {
+        target: 'http://localhost:8001',
+        changeOrigin: true,
+      },
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
       '/revistas': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true,
@@ -19,6 +27,7 @@ export default defineConfig({
           if (req.headers.accept?.includes('text/html')) return '/index.html';
         },
       },
+      '/areas':       { target: 'http://127.0.0.1:8002', changeOrigin: true },
       '/tipos':       { target: 'http://127.0.0.1:8002', changeOrigin: true },
       '/frecuencias': { target: 'http://127.0.0.1:8002', changeOrigin: true },
       '/paises':      { target: 'http://127.0.0.1:8002', changeOrigin: true },
@@ -27,6 +36,11 @@ export default defineConfig({
       '/qs-broad':    { target: 'http://127.0.0.1:8002', changeOrigin: true },
       '/qs-subject':  { target: 'http://127.0.0.1:8002', changeOrigin: true },
       '/asjc':        { target: 'http://127.0.0.1:8002', changeOrigin: true },
+      '/scienti': {
+        target: 'https://metrik.unisimon.edu.co',
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
 })

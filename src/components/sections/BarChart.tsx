@@ -107,7 +107,7 @@ const BarChart: React.FC<BarChartProps> = ({
               >
                 {/* Value label */}
                 <span
-                  className="text-[10px] font-bold opacity-0 group-hover/bar:opacity-100 transition-opacity duration-150"
+                  className="text-[10px] font-bold"
                   style={{ color: '#1E40AF', fontFamily: "'Fira Code', monospace" }}
                 >
                   {item.value}
