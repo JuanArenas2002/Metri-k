@@ -15,3 +15,5 @@ export { useAuthorIdsCoverage, type CoverageStats, type CoverageMetric } from '.
 export { useEnrichByDoi } from './useEnrichByDoi';
 export { useRevistaByIssn } from './useRevistaByIssn';
 export { useRevistaSearch } from './useRevistaSearch';
+export { useClasificacionQsAsjc } from './useClasificacionQsAsjc';
+export { useCascadaFiltrada, type CascadaDerivada } from './useCascadaFiltrada';

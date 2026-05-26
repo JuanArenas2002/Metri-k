@@ -3,6 +3,8 @@ import { Outlet, useLocation } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import Sidebar from './components/layout/Sidebar'
 import Header from './components/layout/Header'
+import ScrollToTop from './components/common/ScrollToTop'
+import BackToTopButton from './components/common/BackToTopButton'
 import { api } from './services/api'
 import type { User } from './types'
 
@@ -71,6 +73,7 @@ function App() {
 
   return (
     <>
+      <ScrollToTop />
       <Sidebar
         user={currentUser || undefined}
         isOpen={sidebarOpen}
@@ -92,6 +95,7 @@ function App() {
           <Outlet />
         </div>
       </main>
+      <BackToTopButton />
     </>
   )
 }
