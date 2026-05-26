@@ -12,6 +12,8 @@ export interface ResearchGroup {
   area: string;
   groupLACUrl: string;
   researchLines: string[];
+  website?: string;
+  email?: string;
 }
 
 // Researcher Types
@@ -21,6 +23,8 @@ export interface Researcher {
   specialty: string;
   hIndex: number;
   profileImage?: string;
+  active?: boolean;
+  timeActive?: string;
 }
 
 // KPI Types

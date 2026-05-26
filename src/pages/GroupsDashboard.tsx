@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
 import GroupHeaderSection from '../components/sections/GroupHeaderSection';
 import MetricsSection from '../components/sections/MetricsSection';
 import BarChart from '../components/sections/BarChart';
@@ -27,28 +28,174 @@ function TypeBadge({ type }: { type: string }) {
   );
 }
 
-// ── Sample data ───────────────────────────────────────────────────────────────
-const SAMPLE_ROWS = [
-  { year: 2023, title: 'Impacto de la inmunoterapia en Nefropatía IgA',          type: 'GNC', subtype: 'Artículo de investigación' },
-  { year: 2022, title: 'Sistema de Monitoreo Remoto para Diálisis',               type: 'DTI', subtype: 'Registrador de software'   },
-  { year: 2022, title: 'Guía Práctica de Cuidados en Enfermedad Renal Crónica',   type: 'DPC', subtype: 'Manual de divulgación'     },
-  { year: 2021, title: 'Taller de Especialización en Trasplante Renal',            type: 'FRH', subtype: 'Curso de posgrado'         },
-  { year: 2020, title: 'Estudio Genómico en Población del Caribe Colombiano',      type: 'GNC', subtype: 'Capítulo de libro'         },
-];
+// ── Group selector dropdown ───────────────────────────────────────────────────
+interface GroupSelectorProps {
+  groups: { id: string; name: string; code: string; category?: string }[];
+  currentCod: string;
+  onSelect: (cod: string) => void;
+}
+
+function GroupSelector({ groups, currentCod, onSelect }: GroupSelectorProps) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const current = groups.find(g => g.code === currentCod || g.id === currentCod);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  if (groups.length <= 1) return null;
+
+  const [q, setQ] = useState('');
+  const visible = q.trim()
+    ? groups.filter(g => g.name.toLowerCase().includes(q.toLowerCase()))
+    : groups;
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => { setOpen(o => !o); setQ(''); }}
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-semibold transition-all hover:opacity-80"
+        style={{ background: 'rgba(30,64,175,0.07)', border: '1px solid rgba(30,64,175,0.15)', color: '#1E40AF' }}
+      >
+        <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
+        <span className="max-w-[140px] truncate">{current?.name ?? 'Cambiar grupo'}</span>
+        <span className="material-symbols-outlined text-[15px]">{open ? 'expand_less' : 'expand_more'}</span>
+      </button>
+
+      {open && (
+        <div
+          className="absolute top-full right-0 mt-1 z-50 rounded-xl overflow-hidden w-72"
+          style={{ background: 'white', border: '1px solid rgba(203,213,225,0.7)', boxShadow: '0 8px 24px rgba(15,23,42,0.14)' }}
+        >
+          {/* Search */}
+          <div className="p-2 border-b" style={{ borderColor: 'rgba(203,213,225,0.4)' }}>
+            <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg" style={{ background: 'rgba(241,245,249,0.9)' }}>
+              <span className="material-symbols-outlined text-[14px]" style={{ color: '#94A3B8' }}>search</span>
+              <input
+                autoFocus
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Buscar grupo..."
+                className="flex-1 bg-transparent text-[12px] outline-none"
+                style={{ color: '#0F172A' }}
+              />
+            </div>
+          </div>
+
+          {/* List */}
+          <div className="overflow-y-auto" style={{ maxHeight: 280 }}>
+            {visible.length === 0 ? (
+              <p className="text-[12px] text-center py-6" style={{ color: '#94A3B8' }}>Sin resultados</p>
+            ) : visible.map(g => {
+              const isActive = g.code === currentCod || g.id === currentCod;
+              return (
+                <button
+                  key={g.id}
+                  onClick={() => { onSelect(g.code || g.id); setOpen(false); setQ(''); }}
+                  className="w-full text-left px-3 py-2 flex items-center gap-2 transition-colors hover:bg-blue-50"
+                  style={{ borderBottom: '1px solid rgba(203,213,225,0.25)', background: isActive ? 'rgba(59,130,246,0.05)' : 'transparent' }}
+                >
+                  {g.category && (
+                    <span
+                      className="text-[9px] font-bold px-1.5 py-0.5 rounded flex-shrink-0"
+                      style={{ background: 'rgba(30,64,175,0.1)', color: '#1E40AF', minWidth: 22, textAlign: 'center' }}
+                    >
+                      {g.category}
+                    </span>
+                  )}
+                  <span
+                    className="flex-1 text-[12px] truncate"
+                    style={{ color: isActive ? '#1E40AF' : '#1E3A8A', fontWeight: isActive ? 700 : 500 }}
+                  >
+                    {g.name}
+                  </span>
+                  {isActive && <span className="material-symbols-outlined text-[14px] flex-shrink-0" style={{ color: '#3B82F6' }}>check</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 // ── GroupsDashboard ───────────────────────────────────────────────────────────
 const GroupsDashboard: React.FC = () => {
-  const { group, researchers, kpiMetrics, secondaryMetrics, productionData, trajectoryData, odsData, isLoading } = useDashboardData();
-  const [search, setSearch] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const totalResults = 142;
+  const { cod } = useParams<{ cod: string }>();
+  const navigate = useNavigate(); // usado en GroupSelector
+  const {
+    group, researchers, kpiMetrics, secondaryMetrics,
+    productionData, trajectoryData, odsData, groupsList,
+    isLoading, error,
+    publications, pubTotal, pubPage, pubPageSize, isFetchingPubs,
+    fetchDashboardData, fetchGroupsList, fetchGroupPublications,
+  } = useDashboardData();
 
-  const filtered = SAMPLE_ROWS.filter((r) =>
-    r.title.toLowerCase().includes(search.toLowerCase())
-  );
+  const [search, setSearch] = useState('');
+
+  // Load group data and group list (for selector) when cod changes
+  useEffect(() => {
+    if (cod) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      fetchDashboardData(cod);
+      fetchGroupsList();
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cod]);
+
+  const handleGroupSelect = (groupCod: string) => {
+    navigate(`/grupos/${groupCod}`);
+  };
+
+  const totalPages = Math.ceil(pubTotal / pubPageSize);
+
+  const handlePubPage = (p: number) => {
+    if (!group?.code) return;
+    fetchGroupPublications(group.code, p);
+  };
+
+  const filteredPubs = search.trim()
+    ? publications.filter(p => p.title.toLowerCase().includes(search.toLowerCase()))
+    : publications;
 
   return (
     <>
+      {/* Error banner */}
+      {error && !isLoading && (
+        <div
+          className="flex items-center gap-3 px-4 py-3 rounded-xl text-[12px] font-medium mb-2"
+          style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.2)', color: '#DC2626' }}
+        >
+          <span className="material-symbols-outlined text-[16px]">warning</span>
+          {error}
+        </div>
+      )}
+
+      {/* Top bar: back + group selector */}
+      <div className="flex items-center justify-between mb-1">
+        <button
+          onClick={() => navigate('/grupos')}
+          className="flex items-center gap-1.5 text-[12px] font-medium transition-opacity duration-150 hover:opacity-70"
+          style={{ color: '#64748B' }}
+        >
+          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
+        </button>
+
+        {groupsList.length > 1 && (
+          <GroupSelector
+            groups={groupsList}
+            currentCod={cod ?? ''}
+            onSelect={handleGroupSelect}
+          />
+        )}
+      </div>
+
       <GroupHeaderSection group={group} researchers={researchers} isLoading={isLoading} />
       <MetricsSection kpiMetrics={kpiMetrics} secondaryMetrics={secondaryMetrics} isLoading={isLoading} />
 
@@ -72,7 +219,6 @@ const GroupsDashboard: React.FC = () => {
 
       {/* Production Table */}
       <section className="space-y-4">
-        {/* Table header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="flex items-center gap-3">
             <div
@@ -99,7 +245,6 @@ const GroupsDashboard: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 w-full md:w-auto">
-            {/* Search */}
             <div className="relative flex-1 md:w-64">
               <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[16px] pointer-events-none"
                 style={{ color: '#CBD5E1' }}>
@@ -119,7 +264,6 @@ const GroupsDashboard: React.FC = () => {
                 onBlur={(e) => { e.currentTarget.style.border = '1.5px solid rgba(203,213,225,0.7)'; }}
               />
             </div>
-            {/* Filter button */}
             <button
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-[13px] font-semibold cursor-pointer transition-all duration-150 hover:opacity-80 flex-shrink-0"
               style={{
@@ -134,7 +278,6 @@ const GroupsDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Table card */}
         <div
           className="rounded-2xl overflow-hidden overflow-x-auto"
           style={{
@@ -158,91 +301,121 @@ const GroupsDashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {(search ? filtered : SAMPLE_ROWS).map((row, i) => (
-                <tr
-                  key={i}
-                  className="transition-colors duration-100 cursor-pointer group"
-                  style={{ borderBottom: '1px solid rgba(203,213,225,0.3)' }}
-                  onMouseEnter={e => (e.currentTarget.style.background = 'rgba(240,245,255,0.6)')}
-                  onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                >
-                  <td className="px-4 md:px-6 py-4">
-                    <span
-                      className="font-bold text-[13px]"
-                      style={{ fontFamily: "'Fira Code', monospace", color: '#3B82F6' }}
-                    >
-                      {row.year}
-                    </span>
-                  </td>
-                  <td className="px-4 md:px-6 py-4">
-                    <span className="text-[13px] font-medium" style={{ color: '#1E3A8A' }}>
-                      {row.title}
-                    </span>
-                  </td>
-                  <td className="px-4 md:px-6 py-4">
-                    <TypeBadge type={row.type} />
-                  </td>
-                  <td className="px-4 md:px-6 py-4 hidden md:table-cell">
-                    <span className="text-[12px]" style={{ color: '#64748B' }}>{row.subtype}</span>
-                  </td>
-                  <td className="px-4 md:px-6 py-4 text-right">
-                    <button
-                      className="w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer transition-all duration-150 ml-auto opacity-0 group-hover:opacity-100"
-                      style={{ color: '#94A3B8' }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(30,64,175,0.08)'; (e.currentTarget as HTMLElement).style.color = '#1E40AF'; }}
-                      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = '#94A3B8'; }}
-                    >
-                      <span className="material-symbols-outlined text-[18px]">more_vert</span>
-                    </button>
+              {isFetchingPubs ? (
+                Array.from({ length: 5 }).map((_, i) => (
+                  <tr key={i} style={{ borderBottom: '1px solid rgba(203,213,225,0.3)' }}>
+                    {[1, 2, 3, 4].map(c => (
+                      <td key={c} className="px-4 md:px-6 py-4">
+                        <div className="h-3.5 bg-slate-100 rounded animate-pulse" style={{ width: c === 2 ? '70%' : '40%' }} />
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              ) : filteredPubs.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-6 py-12 text-center text-[13px]" style={{ color: '#94A3B8' }}>
+                    {pubTotal === 0 ? 'No se encontraron publicaciones para este grupo' : 'Sin resultados para la búsqueda'}
                   </td>
                 </tr>
-              ))}
+              ) : (
+                filteredPubs.map((pub) => {
+                  const tipo = pub.categoria_minciencias?.nme_clase_pd ?? '';
+                  const subtipo = pub.categoria_minciencias?.nme_tipologia_pd ?? pub.publication_type ?? '';
+                  return (
+                    <tr
+                      key={pub.id}
+                      className="transition-colors duration-100 group"
+                      style={{ borderBottom: '1px solid rgba(203,213,225,0.3)' }}
+                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(240,245,255,0.6)')}
+                      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                    >
+                      <td className="px-4 md:px-6 py-4 w-16 flex-shrink-0">
+                        <span className="font-bold text-[13px]" style={{ fontFamily: "'Fira Code', monospace", color: '#3B82F6' }}>
+                          {pub.publication_year ?? '—'}
+                        </span>
+                      </td>
+                      <td className="px-4 md:px-6 py-4 max-w-xs">
+                        <span className="text-[13px] font-medium line-clamp-2" style={{ color: '#1E3A8A' }}>
+                          {pub.title}
+                        </span>
+                        {pub.source_journal && (
+                          <span className="text-[11px] block mt-0.5 truncate" style={{ color: '#94A3B8' }}>
+                            {pub.source_journal}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 md:px-6 py-4">
+                        {tipo ? <TypeBadge type={tipo} /> : <span className="text-[11px]" style={{ color: '#CBD5E1' }}>—</span>}
+                      </td>
+                      <td className="px-4 md:px-6 py-4 hidden md:table-cell">
+                        <span className="text-[12px]" style={{ color: '#64748B' }}>{subtipo || '—'}</span>
+                      </td>
+                      <td className="px-4 md:px-6 py-4 text-right">
+                        {pub.citation_count > 0 && (
+                          <span className="text-[11px] font-semibold" style={{ color: '#64748B' }}>
+                            {pub.citation_count} cit.
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
 
-          {/* Footer / Pagination */}
           <div
             className="px-4 md:px-6 py-3.5 flex flex-col sm:flex-row justify-between items-center gap-3"
             style={{ background: 'rgba(240,245,255,0.5)', borderTop: '1px solid rgba(203,213,225,0.4)' }}
           >
             <p className="text-[11px] font-medium" style={{ color: '#94A3B8' }}>
-              Mostrando {(currentPage - 1) * 5 + 1}–{Math.min(currentPage * 5, totalResults)} de {totalResults} resultados
+              {pubTotal > 0
+                ? `Mostrando ${(pubPage - 1) * pubPageSize + 1}–${Math.min(pubPage * pubPageSize, pubTotal)} de ${pubTotal} resultados`
+                : 'Sin publicaciones'}
             </p>
-            <nav className="flex items-center gap-1">
-              <button
-                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                className="w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors"
-                style={{ color: '#94A3B8' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(30,64,175,0.08)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-              >
-                <span className="material-symbols-outlined text-[18px]">chevron_left</span>
-              </button>
-              {[1, 2, 3].map((p) => (
+            {totalPages > 1 && (
+              <nav className="flex items-center gap-1">
                 <button
-                  key={p}
-                  onClick={() => setCurrentPage(p)}
-                  className="w-7 h-7 flex items-center justify-center rounded-lg text-[11px] font-bold cursor-pointer transition-all duration-150"
-                  style={{
-                    background: currentPage === p ? 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)' : 'transparent',
-                    color: currentPage === p ? 'white' : '#94A3B8',
-                    boxShadow: currentPage === p ? '0 2px 8px rgba(30,64,175,0.3)' : 'none',
-                    fontFamily: "'Fira Code', monospace",
-                  }}
+                  onClick={() => handlePubPage(pubPage - 1)}
+                  disabled={pubPage <= 1}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors disabled:opacity-30"
+                  style={{ color: '#94A3B8' }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(30,64,175,0.08)'; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
                 >
-                  {p}
+                  <span className="material-symbols-outlined text-[18px]">chevron_left</span>
                 </button>
-              ))}
-              <button
-                onClick={() => setCurrentPage(p => Math.min(Math.ceil(totalResults / 5), p + 1))}
-                className="w-7 h-7 flex items-center justify-center rounded-lg cursor-pointer transition-colors"
-                style={{ color: '#94A3B8' }}
-                onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(30,64,175,0.08)'; }}
-                onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-              >
-                <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-              </button>
-            </nav>
+                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
+                  const p = totalPages <= 5 ? i + 1 : Math.max(1, pubPage - 2) + i;
+                  if (p > totalPages) return null;
+                  return (
+                    <button
+                      key={p}
+                      onClick={() => handlePubPage(p)}
+                      className="w-7 h-7 flex items-center justify-center rounded-lg text-[11px] font-bold transition-all duration-150"
+                      style={{
+                        background: pubPage === p ? 'linear-gradient(135deg,#1E40AF 0%,#3B82F6 100%)' : 'transparent',
+                        color: pubPage === p ? 'white' : '#94A3B8',
+                        boxShadow: pubPage === p ? '0 2px 8px rgba(30,64,175,0.3)' : 'none',
+                        fontFamily: "'Fira Code', monospace",
+                      }}
+                    >
+                      {p}
+                    </button>
+                  );
+                })}
+                <button
+                  onClick={() => handlePubPage(pubPage + 1)}
+                  disabled={pubPage >= totalPages}
+                  className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors disabled:opacity-30"
+                  style={{ color: '#94A3B8' }}
+                  onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(30,64,175,0.08)'; }}
+                  onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                >
+                  <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+                </button>
+              </nav>
+            )}
           </div>
         </div>
       </section>
