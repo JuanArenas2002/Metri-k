@@ -1,3 +1,28 @@
+// ── GrupLAC Producción Types ──────────────────────────────────────────────────
+
+export interface ProduccionItem {
+  'Código de Grupo': string;
+  'Tipología': string;
+  'Columna': string;
+  'Subtipo': string | null;
+  'Titulo': string;
+  'Año': string;
+  'Revista': string | null;
+  'ISSN/ISBN': string | null;
+  'DOI': string | null;
+  'Editorial': string | null;
+  'Autores/Tutor(es)': string | null;
+  'Libro': string | null;
+  'URL': string | null;
+  'Asesor(es)': string | null;
+}
+
+export interface GrupoProduccionResponse {
+  code: string;
+  url_gruplac: string;
+  produccion: ProduccionItem[];
+}
+
 // Research Group Types
 export interface ResearchGroup {
   id: string;
