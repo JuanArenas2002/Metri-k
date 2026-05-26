@@ -6,6 +6,14 @@ export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
+      '/gruplac': {
+        target: 'http://localhost:8001',
+        changeOrigin: true,
+      },
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+      },
       '/revistas': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true,
@@ -16,6 +24,11 @@ export default defineConfig({
       '/areas': {
         target: 'http://127.0.0.1:8002',
         changeOrigin: true,
+      },
+      '/scienti': {
+        target: 'https://metrik.unisimon.edu.co',
+        changeOrigin: true,
+        secure: false,
       },
     },
   },

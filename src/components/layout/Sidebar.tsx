@@ -316,13 +316,13 @@ const Sidebar: React.FC<SidebarProps> = ({ user, isOpen = false, onClose, onColl
                     boxShadow: '0 0 0 2px rgba(59,130,246,0.35)',
                   }}
                 >
-                  {user.username.charAt(0).toUpperCase()}
+                  {(user.username ?? user.name ?? 'U').charAt(0).toUpperCase()}
                 </div>
               )}
               {!isCollapsed && (
                 <div className="min-w-0 flex-1">
                   <p className="text-[12px] font-semibold truncate text-white/90 group-hover/user:text-white transition-colors">
-                    {user.username}
+                    {user.username ?? user.name ?? '—'}
                   </p>
                   <p className="text-[10px] text-white/35 truncate">{user.role}</p>
                 </div>

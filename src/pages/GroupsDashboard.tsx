@@ -133,8 +133,8 @@ const GroupsDashboard: React.FC = () => {
     group, researchers, kpiMetrics, secondaryMetrics,
     productionData, trajectoryData, odsData, groupsList,
     isLoading, error,
-    publications, pubTotal, pubPage, pubPageSize, isFetchingPubs,
-    fetchDashboardData, fetchGroupsList, fetchGroupPublications,
+    produccion, isFetchingProduccion,
+    fetchDashboardData, fetchGroupsList,
   } = useDashboardData();
 
   const [search, setSearch] = useState('');
@@ -153,16 +153,13 @@ const GroupsDashboard: React.FC = () => {
     navigate(`/grupos/${groupCod}`);
   };
 
-  const totalPages = Math.ceil(pubTotal / pubPageSize);
-
-  const handlePubPage = (p: number) => {
-    if (!group?.code) return;
-    fetchGroupPublications(group.code, p);
-  };
-
-  const filteredPubs = search.trim()
-    ? publications.filter(p => p.title.toLowerCase().includes(search.toLowerCase()))
-    : publications;
+  const PAGE_SIZE = 10;
+  const [prodPage, setProdPage] = useState(1);
+  const filteredProd = search.trim()
+    ? produccion.filter(p => p['Titulo'].toLowerCase().includes(search.toLowerCase()))
+    : produccion;
+  const prodTotalPages = Math.ceil(filteredProd.length / PAGE_SIZE);
+  const prodPageItems = filteredProd.slice((prodPage - 1) * PAGE_SIZE, prodPage * PAGE_SIZE);
 
   return (
     <>
@@ -301,7 +298,7 @@ const GroupsDashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {isFetchingPubs ? (
+              {isFetchingProduccion ? (
                 Array.from({ length: 5 }).map((_, i) => (
                   <tr key={i} style={{ borderBottom: '1px solid rgba(203,213,225,0.3)' }}>
                     {[1, 2, 3, 4].map(c => (
@@ -311,55 +308,59 @@ const GroupsDashboard: React.FC = () => {
                     ))}
                   </tr>
                 ))
-              ) : filteredPubs.length === 0 ? (
+              ) : prodPageItems.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-6 py-12 text-center text-[13px]" style={{ color: '#94A3B8' }}>
-                    {pubTotal === 0 ? 'No se encontraron publicaciones para este grupo' : 'Sin resultados para la búsqueda'}
+                    {produccion.length === 0 ? 'Producción pendiente de integración con el backend' : 'Sin resultados para la búsqueda'}
                   </td>
                 </tr>
               ) : (
-                filteredPubs.map((pub) => {
-                  const tipo = pub.categoria_minciencias?.nme_clase_pd ?? '';
-                  const subtipo = pub.categoria_minciencias?.nme_tipologia_pd ?? pub.publication_type ?? '';
-                  return (
-                    <tr
-                      key={pub.id}
-                      className="transition-colors duration-100 group"
-                      style={{ borderBottom: '1px solid rgba(203,213,225,0.3)' }}
-                      onMouseEnter={e => (e.currentTarget.style.background = 'rgba(240,245,255,0.6)')}
-                      onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
-                    >
-                      <td className="px-4 md:px-6 py-4 w-16 flex-shrink-0">
-                        <span className="font-bold text-[13px]" style={{ fontFamily: "'Fira Code', monospace", color: '#3B82F6' }}>
-                          {pub.publication_year ?? '—'}
+                prodPageItems.map((prod, i) => (
+                  <tr
+                    key={i}
+                    className="transition-colors duration-100 group"
+                    style={{ borderBottom: '1px solid rgba(203,213,225,0.3)' }}
+                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(240,245,255,0.6)')}
+                    onMouseLeave={e => (e.currentTarget.style.background = 'transparent')}
+                  >
+                    <td className="px-4 md:px-6 py-4 w-16">
+                      <span className="font-bold text-[13px]" style={{ fontFamily: "'Fira Code', monospace", color: '#3B82F6' }}>
+                        {prod['Año'] || '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 md:px-6 py-4 max-w-xs">
+                      <span className="text-[13px] font-medium line-clamp-2" style={{ color: '#1E3A8A' }}>
+                        {prod['Titulo']}
+                      </span>
+                      {prod['Revista'] && (
+                        <span className="text-[11px] block mt-0.5 truncate" style={{ color: '#94A3B8' }}>
+                          {prod['Revista']}
                         </span>
-                      </td>
-                      <td className="px-4 md:px-6 py-4 max-w-xs">
-                        <span className="text-[13px] font-medium line-clamp-2" style={{ color: '#1E3A8A' }}>
-                          {pub.title}
-                        </span>
-                        {pub.source_journal && (
-                          <span className="text-[11px] block mt-0.5 truncate" style={{ color: '#94A3B8' }}>
-                            {pub.source_journal}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 md:px-6 py-4">
-                        {tipo ? <TypeBadge type={tipo} /> : <span className="text-[11px]" style={{ color: '#CBD5E1' }}>—</span>}
-                      </td>
-                      <td className="px-4 md:px-6 py-4 hidden md:table-cell">
-                        <span className="text-[12px]" style={{ color: '#64748B' }}>{subtipo || '—'}</span>
-                      </td>
-                      <td className="px-4 md:px-6 py-4 text-right">
-                        {pub.citation_count > 0 && (
-                          <span className="text-[11px] font-semibold" style={{ color: '#64748B' }}>
-                            {pub.citation_count} cit.
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })
+                      )}
+                    </td>
+                    <td className="px-4 md:px-6 py-4">
+                      <TypeBadge type={prod['Tipología'] ?? ''} />
+                    </td>
+                    <td className="px-4 md:px-6 py-4 hidden md:table-cell">
+                      <span className="text-[12px]" style={{ color: '#64748B' }}>
+                        {prod['Columna'] || prod['Subtipo'] || '—'}
+                      </span>
+                    </td>
+                    <td className="px-4 md:px-6 py-4 text-right">
+                      {prod['DOI'] && (
+                        <a
+                          href={`https://doi.org/${prod['DOI']}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-[10px] font-semibold hover:underline"
+                          style={{ color: '#3B82F6' }}
+                        >
+                          DOI ↗
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>
@@ -369,15 +370,15 @@ const GroupsDashboard: React.FC = () => {
             style={{ background: 'rgba(240,245,255,0.5)', borderTop: '1px solid rgba(203,213,225,0.4)' }}
           >
             <p className="text-[11px] font-medium" style={{ color: '#94A3B8' }}>
-              {pubTotal > 0
-                ? `Mostrando ${(pubPage - 1) * pubPageSize + 1}–${Math.min(pubPage * pubPageSize, pubTotal)} de ${pubTotal} resultados`
-                : 'Sin publicaciones'}
+              {filteredProd.length > 0
+                ? `Mostrando ${(prodPage - 1) * PAGE_SIZE + 1}–${Math.min(prodPage * PAGE_SIZE, filteredProd.length)} de ${filteredProd.length} resultados`
+                : 'Sin producciones'}
             </p>
-            {totalPages > 1 && (
+            {prodTotalPages > 1 && (
               <nav className="flex items-center gap-1">
                 <button
-                  onClick={() => handlePubPage(pubPage - 1)}
-                  disabled={pubPage <= 1}
+                  onClick={() => setProdPage(p => Math.max(1, p - 1))}
+                  disabled={prodPage <= 1}
                   className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors disabled:opacity-30"
                   style={{ color: '#94A3B8' }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(30,64,175,0.08)'; }}
@@ -385,18 +386,18 @@ const GroupsDashboard: React.FC = () => {
                 >
                   <span className="material-symbols-outlined text-[18px]">chevron_left</span>
                 </button>
-                {Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-                  const p = totalPages <= 5 ? i + 1 : Math.max(1, pubPage - 2) + i;
-                  if (p > totalPages) return null;
+                {Array.from({ length: Math.min(prodTotalPages, 5) }, (_, i) => {
+                  const p = prodTotalPages <= 5 ? i + 1 : Math.max(1, prodPage - 2) + i;
+                  if (p > prodTotalPages) return null;
                   return (
                     <button
                       key={p}
-                      onClick={() => handlePubPage(p)}
+                      onClick={() => setProdPage(p)}
                       className="w-7 h-7 flex items-center justify-center rounded-lg text-[11px] font-bold transition-all duration-150"
                       style={{
-                        background: pubPage === p ? 'linear-gradient(135deg,#1E40AF 0%,#3B82F6 100%)' : 'transparent',
-                        color: pubPage === p ? 'white' : '#94A3B8',
-                        boxShadow: pubPage === p ? '0 2px 8px rgba(30,64,175,0.3)' : 'none',
+                        background: prodPage === p ? 'linear-gradient(135deg,#1E40AF 0%,#3B82F6 100%)' : 'transparent',
+                        color: prodPage === p ? 'white' : '#94A3B8',
+                        boxShadow: prodPage === p ? '0 2px 8px rgba(30,64,175,0.3)' : 'none',
                         fontFamily: "'Fira Code', monospace",
                       }}
                     >
@@ -405,8 +406,8 @@ const GroupsDashboard: React.FC = () => {
                   );
                 })}
                 <button
-                  onClick={() => handlePubPage(pubPage + 1)}
-                  disabled={pubPage >= totalPages}
+                  onClick={() => setProdPage(p => Math.min(prodTotalPages, p + 1))}
+                  disabled={prodPage >= prodTotalPages}
                   className="w-7 h-7 flex items-center justify-center rounded-lg transition-colors disabled:opacity-30"
                   style={{ color: '#94A3B8' }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(30,64,175,0.08)'; }}

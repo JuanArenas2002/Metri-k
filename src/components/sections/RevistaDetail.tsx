@@ -9,10 +9,12 @@ import {
   FiList,
   FiBarChart2,
 } from 'react-icons/fi';
+import ReactCountryFlag from 'react-country-flag';
 import openAccessLogo from '../../assets/open-access.svg';
 import closedAccessLogo from '../../assets/closed-access.svg';
 import { useState } from 'react';
 import { useRevistaByIssn } from '../../hooks';
+import { getPaisIso2 } from '../../utils/countryUtils';
 import type { RevistaMetricaAnual, RevistaCategoriaMetrica } from '../../types';
 import { SJRChart, CuartilChart, DocsChart } from './RevistaMetricasCharts';
 
@@ -323,7 +325,10 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
                 )}
                 {data.pais && (
                   <span className="inline-flex items-center gap-1 text-xs" style={{ color: '#64748B' }}>
-                    <FiGlobe size={11} />
+                    {getPaisIso2(data.pais)
+                      ? <ReactCountryFlag countryCode={getPaisIso2(data.pais)!} svg style={{ width: 16, height: 12, borderRadius: 2, boxShadow: '0 0 0 1px rgba(0,0,0,0.12)' }} title={data.pais} />
+                      : <FiGlobe size={11} />
+                    }
                     {data.pais}
                     {data.region && <span style={{ color: '#94A3B8' }}>· {data.region}</span>}
                   </span>

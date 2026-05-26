@@ -512,6 +512,11 @@ export const api = {
     return response.data;
   },
 
+  async getGrupoProduccion(codGrupo: string) {
+    const response = await grupalcAxiosInstance.get(`/scienti/gruplac/${codGrupo}`);
+    return response.data;
+  },
+
   // ── Revistas ────────────────────────────────────────────────────────────────
 
   async getRevistaByIssn(issn: string, anio?: number) {
