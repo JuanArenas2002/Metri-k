@@ -1,26 +1,53 @@
-import { useState, useMemo } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import {
   FiSearch, FiArrowLeft, FiChevronLeft, FiChevronRight,
-  FiFilter, FiRefreshCw,
+  FiFilter, FiX, FiChevronDown, FiDownload,
 } from 'react-icons/fi';
 import ReactCountryFlag from 'react-country-flag';
 import openAccessLogo  from '../../assets/open-access.svg';
 import closedAccessLogo from '../../assets/closed-access.svg';
 import RevistaDetail from './RevistaDetail';
+import { ClasificacionTematica } from './ClasificacionTematica';
 import {
   useRevistaFiltro,
   COBERTURA_MIN, COBERTURA_MAX, APC_MAX_LIMIT,
+  CUARTILES_VALIDOS,
 } from '../../hooks/useRevistaFiltro';
-import type { FiltroState } from '../../hooks/useRevistaFiltro';
+import type { FiltroState, Cuartil } from '../../hooks/useRevistaFiltro';
 import type { RevistaFiltroItem } from '../../types';
-import { getPaisIso2 as getPaisIso2Util } from '../../utils/countryUtils';
+import { getCountryISO2 } from '../../utils/paisISO';
+
+type ChipDef = {
+  key: string;
+  label: string;
+  value: string;
+  color?: { bg: string; color: string };
+  remove: (prev: FiltroState) => FiltroState;
+};
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+function HighlightMatch({ text, query }: { text: string; query: string }) {
+  if (!query) return <>{text}</>;
+  const lower = text.toLowerCase();
+  const q = query.toLowerCase();
+  const idx = lower.indexOf(q);
+  if (idx < 0) return <>{text}</>;
+  return (
+    <>
+      {text.slice(0, idx)}
+      <mark style={{ background: 'rgba(59,130,246,0.18)', color: '#1E3A8A', fontWeight: 700, borderRadius: 3, padding: '0 1px' }}>
+        {text.slice(idx, idx + query.length)}
+      </mark>
+      {text.slice(idx + query.length)}
+    </>
+  );
+}
+
 function getPaisIso2(revista: RevistaFiltroItem): string | null {
-  return getPaisIso2Util(revista.pais) ?? revista.pais_iso2 ?? null;
+  return getCountryISO2(revista.pais, revista.pais_iso2);
 }
 
 // ── Range slider styles ───────────────────────────────────────────────────────
@@ -45,6 +72,11 @@ const RANGE_STYLES = `
     background: white; border: 2.5px solid #3B82F6;
     box-shadow: 0 1px 6px rgba(59,130,246,0.35);
     pointer-events: all; cursor: pointer;
+  }
+  @keyframes rv-spin { to { transform: rotate(360deg); } }
+  @keyframes rv-toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
   }
 `;
 
@@ -294,45 +326,220 @@ function ResultCard({ revista, onClick, filtroAplicado }: { revista: RevistaFilt
 // ── Main component ────────────────────────────────────────────────────────────
 export default function RevistaAdvancedFilter() {
   const {
-    areasDisponibles, loadingAreas, errorAreas, cargarAreas,
     tiposDisponibles, frecuenciasDisponibles, paisesDisponibles,
+    cuartilesDisponibles,
+    qsBroadAreasDisponibles,
+    editorialSugerencias, editorialLoading, editorialError, buscarEditoriales,
     filtro, setFiltro, filtroAplicado,
     resultados, total, offset, limit,
     loading, error, buscado,
-    aplicarFiltros, limpiarFiltros, irPagina,
+    aplicarFiltros, setFiltroYAplicar, limpiarFiltros, irPagina,
+    exportarExcel, exportando, exportError, exportSlow, exportFiltrosIgnorados,
   } = useRevistaFiltro();
 
+  // Auto-hide del toast de error de export
+  const [exportToastVisible, setExportToastVisible] = useState(false);
+  useEffect(() => {
+    if (!exportError) { setExportToastVisible(false); return; }
+    setExportToastVisible(true);
+    const t = setTimeout(() => setExportToastVisible(false), 4000);
+    return () => clearTimeout(t);
+  }, [exportError]);
+
   const [selectedIssn,   setSelectedIssn]   = useState<string | null>(null);
-  const [areaBusqueda,   setAreaBusqueda]   = useState('');
   const [panelColapsado, setPanelColapsado] = useState(false);
+  const [editorialOpen,  setEditorialOpen]  = useState(false);
+  const [editorialHl,    setEditorialHl]    = useState(0);
+  const editorialInputRef = useRef<HTMLInputElement | null>(null);
+  const editorialListRef  = useRef<HTMLDivElement | null>(null);
 
-  const areasFiltradas = useMemo(
-    () => areasDisponibles.filter(a =>
-      a.nombre.toLowerCase().includes(areaBusqueda.toLowerCase())
-    ),
-    [areasDisponibles, areaBusqueda]
-  );
+  const editorialQueryTrim = filtro.editorial.trim();
 
-  function toggleArea(id: string) {
+  useEffect(() => {
+    setEditorialHl(0);
+  }, [editorialSugerencias]);
+
+  useEffect(() => {
+    if (!editorialOpen) return;
+    const el = editorialListRef.current?.querySelector<HTMLElement>(`[data-idx="${editorialHl}"]`);
+    el?.scrollIntoView({ block: 'nearest' });
+  }, [editorialHl, editorialOpen]);
+
+  function toggleClasificacionBroad(id: number) {
     setFiltro(prev => ({
       ...prev,
-      areas: prev.areas.includes(id)
-        ? prev.areas.filter(a => a !== id)
-        : [...prev.areas, id],
+      clasificacion: {
+        ...prev.clasificacion,
+        broadIds: prev.clasificacion.broadIds.includes(id)
+          ? prev.clasificacion.broadIds.filter(x => x !== id)
+          : [...prev.clasificacion.broadIds, id],
+      },
+    }));
+  }
+
+  function toggleClasificacionSubject(id: number) {
+    setFiltro(prev => ({
+      ...prev,
+      clasificacion: {
+        ...prev.clasificacion,
+        subjectIds: prev.clasificacion.subjectIds.includes(id)
+          ? prev.clasificacion.subjectIds.filter(x => x !== id)
+          : [...prev.clasificacion.subjectIds, id],
+      },
+    }));
+  }
+
+  function toggleClasificacionAsjc(code: string) {
+    setFiltro(prev => ({
+      ...prev,
+      clasificacion: {
+        ...prev.clasificacion,
+        asjcCodes: prev.clasificacion.asjcCodes.includes(code)
+          ? prev.clasificacion.asjcCodes.filter(x => x !== code)
+          : [...prev.clasificacion.asjcCodes, code],
+      },
+    }));
+  }
+
+  function limpiarClasificacion() {
+    setFiltro(prev => ({
+      ...prev,
+      clasificacion: { broadIds: [], subjectIds: [], asjcCodes: [] },
+    }));
+  }
+
+
+  function toggleCuartil(q: Cuartil) {
+    setFiltro(prev => ({
+      ...prev,
+      cuartil: prev.cuartil.includes(q)
+        ? prev.cuartil.filter(c => c !== q)
+        : [...prev.cuartil, q],
     }));
   }
 
   const coberturaActiva = filtro.cobertura_desde > COBERTURA_MIN || filtro.cobertura_hasta < COBERTURA_MAX;
   const apcActivo       = filtro.apc_min > 0 || filtro.apc_max < APC_MAX_LIMIT;
 
+  const cuartilesInvalidos = filtro.cuartil.filter(
+    q => !(CUARTILES_VALIDOS as readonly string[]).includes(q)
+  );
+
+  const chips: ChipDef[] = [];
+  const hasClasificacion =
+    filtroAplicado.clasificacion.broadIds.length > 0 ||
+    filtroAplicado.clasificacion.subjectIds.length > 0 ||
+    filtroAplicado.clasificacion.asjcCodes.length > 0;
+
+  if (hasClasificacion) {
+    const { asjcCodes, subjectIds, broadIds } = filtroAplicado.clasificacion;
+    let label = 'Áreas';
+    let value = '';
+    if (asjcCodes.length > 0) {
+      value = `${asjcCodes.length} ASJC`;
+    } else if (subjectIds.length > 0) {
+      value = `${subjectIds.length} subjects`;
+    } else if (broadIds.length > 0) {
+      value = `${broadIds.length} broads`;
+    }
+    chips.push({
+      key: 'clasificacion',
+      label,
+      value,
+      remove: prev => ({ ...prev, clasificacion: { broadIds: [], subjectIds: [], asjcCodes: [] } }),
+    });
+  }
+  if (filtroAplicado.tipo) {
+    chips.push({
+      key: 'tipo',
+      label: 'Tipo',
+      value: capitalize(filtroAplicado.tipo),
+      remove: prev => ({ ...prev, tipo: '' }),
+    });
+  }
+  if (filtroAplicado.open_access !== null) {
+    chips.push({
+      key: 'oa',
+      label: 'Acceso',
+      value: filtroAplicado.open_access ? 'Open Access' : 'Cerrado',
+      remove: prev => ({ ...prev, open_access: null }),
+    });
+  }
+  if (filtroAplicado.frecuencia) {
+    chips.push({
+      key: 'frec',
+      label: 'Frecuencia',
+      value: capitalize(filtroAplicado.frecuencia),
+      remove: prev => ({ ...prev, frecuencia: '' }),
+    });
+  }
+  if (filtroAplicado.pais) {
+    chips.push({
+      key: 'pais',
+      label: 'País',
+      value: filtroAplicado.pais,
+      remove: prev => ({ ...prev, pais: '' }),
+    });
+  }
+  if (filtroAplicado.cobertura_desde > COBERTURA_MIN || filtroAplicado.cobertura_hasta < COBERTURA_MAX) {
+    chips.push({
+      key: 'cob',
+      label: 'Cobertura',
+      value: `${filtroAplicado.cobertura_desde}–${filtroAplicado.cobertura_hasta}`,
+      remove: prev => ({ ...prev, cobertura_desde: COBERTURA_MIN, cobertura_hasta: COBERTURA_MAX }),
+    });
+  }
+  if (filtroAplicado.apc_min > 0 || filtroAplicado.apc_max < APC_MAX_LIMIT) {
+    chips.push({
+      key: 'apc',
+      label: 'APC',
+      value: `$${filtroAplicado.apc_min.toLocaleString()}–$${filtroAplicado.apc_max.toLocaleString()}`,
+      remove: prev => ({ ...prev, apc_min: 0, apc_max: APC_MAX_LIMIT }),
+    });
+  }
+  for (const q of filtroAplicado.cuartil) {
+    chips.push({
+      key: `cuartil-${q}`,
+      label: 'Cuartil',
+      value: q,
+      color: QUARTIL_COLORS[q],
+      remove: prev => ({ ...prev, cuartil: prev.cuartil.filter(c => c !== q) }),
+    });
+  }
+  if (filtroAplicado.editorial.trim()) {
+    chips.push({
+      key: 'editorial',
+      label: 'Editorial',
+      value: `"${filtroAplicado.editorial.trim()}"`,
+      remove: prev => ({ ...prev, editorial: '' }),
+    });
+  }
+  for (const id of filtroAplicado.qsBroadIds) {
+    const area = qsBroadAreasDisponibles.find(a => a.id === id);
+    chips.push({
+      key: `qs-broad-${id}`,
+      label: 'QS',
+      value: area?.nombre ?? `#${id}`,
+      remove: prev => ({ ...prev, qsBroadIds: prev.qsBroadIds.filter(x => x !== id) }),
+    });
+  }
+
+  const hasClasificacionActual =
+    filtro.clasificacion.broadIds.length > 0 ||
+    filtro.clasificacion.subjectIds.length > 0 ||
+    filtro.clasificacion.asjcCodes.length > 0;
+
   const activoCount = [
-    filtro.areas.length > 0,
+    hasClasificacionActual,
     !!filtro.tipo,
     filtro.open_access !== null,
     !!filtro.frecuencia,
     !!filtro.pais,
     coberturaActiva,
     apcActivo,
+    filtro.cuartil.length > 0,
+    !!filtro.editorial.trim(),
+    filtro.qsBroadIds.length > 0,
   ].filter(Boolean).length;
 
   const pagina       = Math.floor(offset / limit) + 1;
@@ -358,6 +565,37 @@ export default function RevistaAdvancedFilter() {
   return (
     <>
       <style>{RANGE_STYLES}</style>
+
+      {/* Export error toast (fixed, bottom-right) */}
+      {exportToastVisible && exportError && (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed', bottom: 24, right: 24, zIndex: 9999,
+            background: 'rgba(220,38,38,0.10)',
+            border: '1px solid rgba(220,38,38,0.30)',
+            color: '#B91C1C',
+            borderRadius: 10, padding: '10px 14px',
+            fontSize: 13, fontWeight: 500,
+            boxShadow: '0 8px 20px rgba(15,23,42,0.15)',
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            maxWidth: 360,
+            animation: 'rv-toast-in 0.2s ease both',
+          }}
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>No se pudo generar el Excel, intenta de nuevo.</span>
+          <button
+            type="button"
+            onClick={() => setExportToastVisible(false)}
+            aria-label="Cerrar"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#B91C1C', padding: 2, display: 'inline-flex' }}
+          >
+            <FiX size={13} />
+          </button>
+        </div>
+      )}
+
       <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start' }}>
 
         {/* ── Filter panel ──────────────────────────────────────────────── */}
@@ -404,80 +642,14 @@ export default function RevistaAdvancedFilter() {
                 </div>
 
                 {/* Áreas */}
-                <div style={{ marginBottom: 20 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span style={{ ...SECTION_LABEL, marginBottom: 0 }}>
-                      Áreas temáticas{filtro.areas.length > 0 && (
-                        <span style={{ marginLeft: 4, color: '#3B82F6' }}>({filtro.areas.length})</span>
-                      )}
-                    </span>
-                    {errorAreas && (
-                      <button onClick={cargarAreas} title="Reintentar" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#3B82F6', padding: 0 }}>
-                        <FiRefreshCw size={11} />
-                      </button>
-                    )}
-                  </div>
-
-                  {loadingAreas && <p style={{ fontSize: 12, color: '#94A3B8' }}>Cargando áreas...</p>}
-
-                  {errorAreas && !loadingAreas && (
-                    <p style={{ fontSize: 12, color: '#DC2626' }}>
-                      {errorAreas} —{' '}
-                      <button onClick={cargarAreas} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#3B82F6', fontSize: 12, textDecoration: 'underline' }}>
-                        reintentar
-                      </button>
-                    </p>
-                  )}
-
-                  {!loadingAreas && !errorAreas && (
-                    <>
-                      {areasDisponibles.length > 8 && (
-                        <div style={{ position: 'relative', marginBottom: 6 }}>
-                          <FiSearch size={11} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                          <input
-                            type="text" placeholder="Buscar área..."
-                            value={areaBusqueda}
-                            onChange={e => setAreaBusqueda(e.target.value)}
-                            style={{ ...INPUT_STYLE, paddingLeft: 26, fontSize: 12 }}
-                          />
-                        </div>
-                      )}
-                      <div style={{ maxHeight: 220, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                        {areasFiltradas.length === 0
-                          ? <span style={{ fontSize: 12, color: '#94A3B8' }}>Sin resultados</span>
-                          : areasFiltradas.map(area => (
-                            <label
-                              key={area.id}
-                              style={{
-                                display: 'flex', alignItems: 'center', gap: 8,
-                                fontSize: 12, cursor: 'pointer',
-                                padding: '4px 6px', borderRadius: 6,
-                                color:      filtro.areas.includes(area.id) ? '#1E40AF' : '#475569',
-                                background: filtro.areas.includes(area.id) ? 'rgba(59,130,246,0.06)' : 'transparent',
-                              }}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={filtro.areas.includes(area.id)}
-                                onChange={() => toggleArea(area.id)}
-                                style={{ accentColor: '#3B82F6', flexShrink: 0 }}
-                              />
-                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{area.nombre}</span>
-                            </label>
-                          ))
-                        }
-                      </div>
-                      {filtro.areas.length > 0 && (
-                        <button
-                          onClick={() => setFiltro(prev => ({ ...prev, areas: [] }))}
-                          style={{ marginTop: 4, fontSize: 11, color: '#94A3B8', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
-                        >
-                          Limpiar selección
-                        </button>
-                      )}
-                    </>
-                  )}
-                </div>
+                {/* Clasificación Temática (QS Broad / Subject / ASJC) */}
+                <ClasificacionTematica
+                  seleccion={filtro.clasificacion}
+                  onToggleBroad={toggleClasificacionBroad}
+                  onToggleSubject={toggleClasificacionSubject}
+                  onToggleAsjc={toggleClasificacionAsjc}
+                  onLimpiar={limpiarClasificacion}
+                />
 
                 {/* Tipo */}
                 <div style={{ marginBottom: 14 }}>
@@ -542,6 +714,199 @@ export default function RevistaAdvancedFilter() {
                   </select>
                 </div>
 
+                {/* Cuartil */}
+                <div style={{ marginBottom: 14 }}>
+                  <span style={SECTION_LABEL}>
+                    Cuartil{filtro.cuartil.length > 0 && (
+                      <span style={{ marginLeft: 4, color: '#3B82F6' }}>({filtro.cuartil.length})</span>
+                    )}
+                  </span>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {(cuartilesDisponibles.length > 0 ? cuartilesDisponibles : (CUARTILES_VALIDOS as readonly Cuartil[])).map(q => {
+                      const active = filtro.cuartil.includes(q);
+                      const colors = QUARTIL_COLORS[q] ?? { bg: 'rgba(100,116,139,0.1)', color: '#475569' };
+                      return (
+                        <button
+                          key={q}
+                          type="button"
+                          onClick={() => toggleCuartil(q)}
+                          style={{
+                            fontSize: 12, fontWeight: 700,
+                            padding: '4px 10px', borderRadius: 6,
+                            cursor: 'pointer',
+                            background: active ? colors.bg : 'rgba(255,255,255,0.9)',
+                            color: active ? colors.color : '#64748B',
+                            border: `1.5px solid ${active ? colors.color : 'rgba(203,213,225,0.6)'}`,
+                          }}
+                        >
+                          {q}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {cuartilesInvalidos.length > 0 && (
+                    <p style={{ fontSize: 11, color: '#DC2626', marginTop: 4 }}>
+                      Cuartil inválido: {cuartilesInvalidos.join(', ')}
+                    </p>
+                  )}
+                </div>
+
+                {/* Editorial */}
+                <div style={{ marginBottom: 14, position: 'relative' }}>
+                  <span style={SECTION_LABEL}>
+                    Editorial
+                    {editorialLoading && (
+                      <span style={{ marginLeft: 6, color: '#94A3B8', fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
+                        buscando…
+                      </span>
+                    )}
+                  </span>
+                  <div style={{ position: 'relative' }}>
+                    <FiSearch size={11} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', pointerEvents: 'none' }} />
+                    <input
+                      ref={editorialInputRef}
+                      type="text"
+                      placeholder="Empieza a escribir..."
+                      value={filtro.editorial}
+                      role="combobox"
+                      aria-expanded={editorialOpen}
+                      aria-controls="editorial-listbox"
+                      aria-autocomplete="list"
+                      aria-busy={editorialLoading}
+                      onChange={e => {
+                        const value = e.target.value;
+                        setFiltro(prev => ({ ...prev, editorial: value }));
+                        setEditorialOpen(true);
+                        buscarEditoriales(value);
+                      }}
+                      onFocus={() => {
+                        setEditorialOpen(true);
+                        if (editorialSugerencias.length === 0 && !editorialLoading) {
+                          buscarEditoriales(filtro.editorial, { immediate: true });
+                        }
+                      }}
+                      onBlur={() => setTimeout(() => setEditorialOpen(false), 150)}
+                      onKeyDown={e => {
+                        if (!editorialOpen) {
+                          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                            setEditorialOpen(true);
+                            e.preventDefault();
+                          }
+                          return;
+                        }
+                        if (e.key === 'ArrowDown') {
+                          e.preventDefault();
+                          setEditorialHl(i => Math.min(editorialSugerencias.length - 1, i + 1));
+                        } else if (e.key === 'ArrowUp') {
+                          e.preventDefault();
+                          setEditorialHl(i => Math.max(0, i - 1));
+                        } else if (e.key === 'Enter') {
+                          const pick = editorialSugerencias[editorialHl];
+                          if (pick) {
+                            e.preventDefault();
+                            setFiltro(prev => ({ ...prev, editorial: pick }));
+                            setEditorialOpen(false);
+                          }
+                        } else if (e.key === 'Escape') {
+                          setEditorialOpen(false);
+                        }
+                      }}
+                      style={{ ...INPUT_STYLE, paddingLeft: 26, paddingRight: filtro.editorial ? 50 : 26 }}
+                    />
+                    {filtro.editorial && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFiltro(prev => ({ ...prev, editorial: '' }));
+                          buscarEditoriales('', { immediate: true });
+                          editorialInputRef.current?.focus();
+                        }}
+                        title="Limpiar"
+                        aria-label="Limpiar editorial"
+                        style={{
+                          position: 'absolute', right: 22, top: '50%', transform: 'translateY(-50%)',
+                          background: 'none', border: 'none', cursor: 'pointer',
+                          color: '#94A3B8', padding: 2, display: 'inline-flex',
+                        }}
+                      >
+                        <FiX size={12} />
+                      </button>
+                    )}
+                    <FiChevronDown
+                      size={12}
+                      style={{
+                        position: 'absolute', right: 8, top: '50%',
+                        transform: `translateY(-50%) rotate(${editorialOpen ? 180 : 0}deg)`,
+                        transition: 'transform 0.15s', color: '#94A3B8', pointerEvents: 'none',
+                      }}
+                    />
+                  </div>
+
+                  {editorialOpen && (
+                    <div
+                      id="editorial-listbox"
+                      role="listbox"
+                      ref={editorialListRef}
+                      style={{
+                        position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 20,
+                        marginTop: 4, maxHeight: 240, overflowY: 'auto',
+                        background: 'white',
+                        border: '1.5px solid rgba(203,213,225,0.6)',
+                        borderRadius: 10,
+                        boxShadow: '0 6px 16px rgba(15,23,42,0.10)',
+                      }}
+                    >
+                      {editorialError ? (
+                        <div style={{ fontSize: 12, color: '#DC2626', padding: '10px 12px' }}>
+                          {editorialError}{' '}
+                          <button
+                            type="button"
+                            onMouseDown={() => buscarEditoriales(filtro.editorial, { immediate: true })}
+                            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#3B82F6', textDecoration: 'underline', fontSize: 12 }}
+                          >
+                            reintentar
+                          </button>
+                        </div>
+                      ) : editorialLoading && editorialSugerencias.length === 0 ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: 8 }}>
+                          {Array.from({ length: 4 }).map((_, i) => (
+                            <div key={i} className="animate-pulse" style={{ height: 18, borderRadius: 4, background: 'rgba(203,213,225,0.4)' }} />
+                          ))}
+                        </div>
+                      ) : editorialSugerencias.length === 0 ? (
+                        <div style={{ fontSize: 12, color: '#94A3B8', padding: '10px 12px', fontStyle: 'italic' }}>
+                          {editorialQueryTrim
+                            ? <>Sin coincidencias — se enviará <strong style={{ color: '#475569' }}>"{editorialQueryTrim}"</strong> como búsqueda libre</>
+                            : 'Sin sugerencias'}
+                        </div>
+                      ) : (
+                        editorialSugerencias.map((ed, idx) => {
+                          const active = idx === editorialHl;
+                          return (
+                            <div
+                              key={ed}
+                              data-idx={idx}
+                              role="option"
+                              aria-selected={active}
+                              onMouseDown={() => { setFiltro(prev => ({ ...prev, editorial: ed })); setEditorialOpen(false); }}
+                              onMouseEnter={() => setEditorialHl(idx)}
+                              style={{
+                                fontSize: 12, color: active ? '#1E3A8A' : '#334155',
+                                padding: '6px 12px', cursor: 'pointer',
+                                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                                background: active ? 'rgba(59,130,246,0.10)' : 'transparent',
+                                borderLeft: active ? '2px solid #3B82F6' : '2px solid transparent',
+                              }}
+                            >
+                              <HighlightMatch text={ed} query={editorialQueryTrim} />
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* Cobertura range */}
                 <div style={{ marginBottom: 20 }}>
                   <span style={SECTION_LABEL}>Cobertura (año)</span>
@@ -572,14 +937,14 @@ export default function RevistaAdvancedFilter() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <button
                     onClick={aplicarFiltros}
-                    disabled={loading}
+                    disabled={loading || cuartilesInvalidos.length > 0}
                     style={{
                       width: '100%', padding: '8px 0', borderRadius: 10,
                       fontSize: 13, fontWeight: 600,
                       background: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)',
                       color: 'white', border: 'none',
-                      cursor: loading ? 'not-allowed' : 'pointer',
-                      opacity: loading ? 0.7 : 1,
+                      cursor: (loading || cuartilesInvalidos.length > 0) ? 'not-allowed' : 'pointer',
+                      opacity: (loading || cuartilesInvalidos.length > 0) ? 0.7 : 1,
                     }}
                   >
                     {loading ? 'Buscando...' : 'Buscar'}
@@ -628,19 +993,134 @@ export default function RevistaAdvancedFilter() {
             </div>
           )}
 
+          {!loading && buscado && chips.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#94A3B8', marginRight: 2 }}>
+                Filtros activos:
+              </span>
+              {chips.map(chip => {
+                const bg = chip.color?.bg ?? 'rgba(59,130,246,0.08)';
+                const col = chip.color?.color ?? '#1E40AF';
+                return (
+                  <span
+                    key={chip.key}
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                      background: bg, color: col,
+                      borderRadius: 999, padding: '3px 4px 3px 10px',
+                      fontSize: 12, fontWeight: 600,
+                      border: `1px solid ${col}22`,
+                    }}
+                  >
+                    <span style={{ fontSize: 10, fontWeight: 700, opacity: 0.7, marginRight: 2, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      {chip.label}:
+                    </span>
+                    {chip.value}
+                    <button
+                      type="button"
+                      onClick={() => setFiltroYAplicar(chip.remove)}
+                      aria-label={`Quitar filtro ${chip.label}`}
+                      title="Quitar filtro"
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                        width: 18, height: 18, borderRadius: '50%',
+                        background: 'rgba(255,255,255,0.5)',
+                        border: 'none', cursor: 'pointer',
+                        color: col, padding: 0, marginLeft: 2,
+                      }}
+                      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.9)'; }}
+                      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.5)'; }}
+                    >
+                      <FiX size={11} />
+                    </button>
+                  </span>
+                );
+              })}
+              <button
+                type="button"
+                onClick={limpiarFiltros}
+                style={{
+                  marginLeft: 4, fontSize: 11, color: '#64748B',
+                  background: 'none', border: 'none', padding: '2px 6px',
+                  cursor: 'pointer', textDecoration: 'underline',
+                }}
+              >
+                Limpiar todo
+              </button>
+            </div>
+          )}
+
           {!loading && buscado && (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
                 <p style={{ fontSize: 13, color: '#475569' }}>
                   <span style={{ fontWeight: 600, color: '#1E3A8A' }}>
                     {total.toLocaleString()}{resultados.length >= limit ? '+' : ''}
                   </span>
                   {' '}revista{total !== 1 ? 's' : ''} encontrada{total !== 1 ? 's' : ''}
                 </p>
-                {totalPaginas > 1 && (
-                  <p style={{ fontSize: 12, color: '#94A3B8' }}>Página {pagina} de {totalPaginas}</p>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  {totalPaginas > 1 && (
+                    <p style={{ fontSize: 12, color: '#94A3B8' }}>Página {pagina} de {totalPaginas}</p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={exportarExcel}
+                    disabled={chips.length === 0 || exportando}
+                    title={
+                      chips.length === 0
+                        ? 'Aplica al menos un filtro para exportar'
+                        : exportFiltrosIgnorados.length > 0
+                          ? `Algunos filtros se omitirán: ${exportFiltrosIgnorados.join(', ')}`
+                          : 'Exportar resultados a Excel (.xlsx)'
+                    }
+                    style={{
+                      display: 'inline-flex', alignItems: 'center', gap: 6,
+                      padding: '6px 12px', borderRadius: 8,
+                      fontSize: 12, fontWeight: 600,
+                      background: (chips.length === 0 || exportando) ? 'rgba(203,213,225,0.4)' : 'linear-gradient(135deg, #047857 0%, #10B981 100%)',
+                      color: (chips.length === 0 || exportando) ? '#94A3B8' : 'white',
+                      border: 'none',
+                      cursor: (chips.length === 0 || exportando) ? 'not-allowed' : 'pointer',
+                      boxShadow: (chips.length === 0 || exportando) ? 'none' : '0 2px 8px rgba(5,150,105,0.25)',
+                    }}
+                  >
+                    {exportando ? (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          style={{
+                            width: 12, height: 12, borderRadius: '50%',
+                            border: '2px solid rgba(255,255,255,0.4)',
+                            borderTopColor: 'white',
+                            display: 'inline-block',
+                            animation: 'rv-spin 0.7s linear infinite',
+                          }}
+                        />
+                        Generando archivo…
+                      </>
+                    ) : (
+                      <>
+                        <FiDownload size={13} />
+                        Exportar a Excel
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
+
+              {exportando && exportSlow && (
+                <p style={{ fontSize: 11, color: '#92400E', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, padding: '6px 10px', marginBottom: 10 }}>
+                  Esto puede tardar unos segundos…
+                </p>
+              )}
+
+              {!exportando && exportFiltrosIgnorados.length > 0 && chips.length > 0 && (
+                <p style={{ fontSize: 11, color: '#64748B', marginBottom: 10 }}>
+                  <strong style={{ color: '#475569' }}>Nota:</strong>{' '}
+                  el Excel no aplicará: {exportFiltrosIgnorados.join(', ')}.
+                </p>
+              )}
 
               {resultados.length === 0 ? (
                 <div style={{ borderRadius: 16, padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.5)' }}>

@@ -783,9 +783,39 @@ export interface RevistaSearchResponse {
 
 // ── Revista Filtro Avanzado Types ─────────────────────────────────────────────
 
-export interface AreaTematica {
-  id: string;
+export interface QsBroadArea {
+  id: number;
   nombre: string;
+}
+
+export interface QsSubject {
+  id: number;
+  nombre: string;
+  broads: QsBroadArea[];
+}
+
+export interface AsjcCode {
+  asjc_code: string;  // 4 dígitos, ej "1204"
+  nombre: string;
+  qs_subjects: { id: number; nombre: string }[];
+}
+
+export interface QsBroadResponse {
+  qs_broad_areas: QsBroadArea[];
+}
+
+export interface QsSubjectResponse {
+  qs_subject_areas: QsSubject[];
+}
+
+export interface AsjcCodeResponse {
+  asjc_codes: AsjcCode[];
+}
+
+export interface ClasificacionSeleccion {
+  broadIds: number[];
+  subjectIds: number[];
+  asjcCodes: string[];
 }
 
 export interface RevistaFiltroItem {

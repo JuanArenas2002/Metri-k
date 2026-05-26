@@ -7,6 +7,68 @@
 
 import axios, { AxiosInstance } from 'axios';
 
+/**
+ * Params aceptados por GET /revistas/filtrar.
+ * - `cuartil` puede pasarse como string[] (["Q1","Q2"]) o string ("Q1;Q2");
+ *   el cliente lo serializa con `;` antes de enviarlo.
+ */
+export interface FiltroRevistasParams {
+  tipo?: string;
+  open_access?: boolean;
+  frecuencia?: string;
+  pais?: string;
+  cobertura_desde?: number;
+  cobertura_hasta?: number;
+  apc_min?: number;
+  apc_max?: number;
+  cuartil?: string[] | string;
+  editorial?: string;
+  qs_broad?: number[] | string;
+  qs_subject?: number[] | string;
+  asjc_code?: string[] | string;
+  limit?: number;
+  offset?: number;
+}
+
+/**
+ * Params aceptados por GET /revistas/filtrar/excel.
+ * Subconjunto de FiltroRevistasParams: el endpoint NO acepta aún
+ * qs_broad / qs_subject / asjc_code / cuartil / editorial.
+ */
+export interface FiltroRevistasExcelParams {
+  areas?: string[] | number[] | string;
+  tipo?: string;
+  open_access?: boolean;
+  frecuencia?: string;
+  pais?: string;
+  cobertura_desde?: number;
+  cobertura_hasta?: number;
+  apc_min?: number;
+  apc_max?: number;
+}
+
+/**
+ * Serializa params al formato esperado por los endpoints de revistas:
+ * - arrays → join con ';'
+ * - undefined / null / '' → omitidos
+ * - 'cuartil' arrays → join con ';' (idéntico, alias explícito por compat)
+ */
+function buildRevistaQuery(
+  params: Record<string, unknown>
+): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === '') continue;
+    if (Array.isArray(v)) {
+      if (v.length === 0) continue;
+      out[k] = v.join(';');
+    } else {
+      out[k] = v as string | number | boolean;
+    }
+  }
+  return out;
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
 const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT as string);
 
@@ -76,8 +138,17 @@ const revistaAxiosInstance: AxiosInstance = axios.create({
 revistaAxiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+      throw error;
+    }
     if (error.response) {
-      throw new Error(`API Error: ${error.response.status} ${error.response.statusText || error.message}`);
+      const detail = error.response.data?.detail;
+      const msg = typeof detail === 'string' && detail
+        ? detail
+        : `API Error: ${error.response.status} ${error.response.statusText || error.message}`;
+      const err = new Error(msg);
+      (err as Error & { status?: number }).status = error.response.status;
+      throw err;
     } else if (error.request) {
       throw new Error('No response from server');
     } else {
@@ -531,9 +602,48 @@ export const api = {
     return response.data;
   },
 
-  async getAreas() {
-    const response = await revistaAxiosInstance.get('/areas');
-    return response.data;
+  /**
+   * Catálogo fijo de 56 QS Subject Areas (con referencias a sus Broads).
+   * Backend: { qs_subject_areas: [{id, nombre, broads: [{id, nombre}, ...]}, ...] }.
+   * Recomendado cachear con staleTime: Infinity.
+   */
+  async getQsSubjectAreas(): Promise<import('../types').QsSubject[]> {
+    const response = await revistaAxiosInstance.get('/qs-subject');
+    const list = (response.data as { qs_subject_areas?: unknown })?.qs_subject_areas;
+    if (!Array.isArray(list)) return [];
+    const out: import('../types').QsSubject[] = [];
+    for (const item of list) {
+      if (item && typeof item === 'object') {
+        const obj = item as Record<string, unknown>;
+        const broads = Array.isArray(obj.broads) ? obj.broads as import('../types').QsBroadArea[] : [];
+        if (typeof obj.id === 'number' && typeof obj.nombre === 'string') {
+          out.push({ id: obj.id, nombre: obj.nombre, broads });
+        }
+      }
+    }
+    return out;
+  },
+
+  /**
+   * Catálogo fijo de 333 ASJC Codes (con referencias a sus QS Subjects).
+   * Backend: { asjc_codes: [{asjc_code, nombre, qs_subjects: [{id, nombre}, ...]}, ...] }.
+   * Recomendado cachear con staleTime: Infinity.
+   */
+  async getAsjcCodes(): Promise<import('../types').AsjcCode[]> {
+    const response = await revistaAxiosInstance.get('/asjc');
+    const list = (response.data as { asjc_codes?: unknown })?.asjc_codes;
+    if (!Array.isArray(list)) return [];
+    const out: import('../types').AsjcCode[] = [];
+    for (const item of list) {
+      if (item && typeof item === 'object') {
+        const obj = item as Record<string, unknown>;
+        const qs_subjects = Array.isArray(obj.qs_subjects) ? obj.qs_subjects as { id: number; nombre: string }[] : [];
+        if (typeof obj.asjc_code === 'string' && typeof obj.nombre === 'string') {
+          out.push({ asjc_code: obj.asjc_code, nombre: obj.nombre, qs_subjects });
+        }
+      }
+    }
+    return out;
   },
 
   async getTipos() {
@@ -551,9 +661,83 @@ export const api = {
     return response.data;
   },
 
-  async filtrarRevistas(params: Record<string, string | number | boolean>) {
-    const response = await revistaAxiosInstance.get('/revistas/filtrar', { params });
+  /**
+   * Catálogo fijo de cuartiles. Backend devuelve { cuartiles: ["Q1",...,"Q4"] }.
+   */
+  async getCuartiles(): Promise<string[]> {
+    const response = await revistaAxiosInstance.get('/cuartiles');
+    if (typeof response.data === 'string') {
+      throw new Error('Respuesta inesperada de /cuartiles (¿proxy de dev mal configurado?)');
+    }
+    const list = (response.data as { cuartiles?: unknown })?.cuartiles;
+    return Array.isArray(list) ? (list as string[]) : [];
+  },
+
+  /**
+   * Búsqueda incremental de editoriales (search-as-you-type).
+   * - `q`: substring case-insensitive. Si vacío, devuelve las primeras `limit` alfabéticamente.
+   * - `limit`: 1..100 (default 20).
+   * - `signal`: AbortSignal para cancelar requests en vuelo.
+   * Backend ordena: prefijo > substring > alfabético.
+   */
+  /**
+   * Catálogo fijo de 5 QS Broad Faculty Areas.
+   * Backend: { qs_broad_areas: [{id, nombre}, ...] }.
+   */
+  async getQsBroadAreas(): Promise<import('../types').QsBroadArea[]> {
+    const response = await revistaAxiosInstance.get('/qs-broad');
+    const list = (response.data as { qs_broad_areas?: unknown })?.qs_broad_areas;
+    if (!Array.isArray(list)) return [];
+    const out: import('../types').QsBroadArea[] = [];
+    for (const item of list) {
+      if (item && typeof item === 'object') {
+        const obj = item as Record<string, unknown>;
+        if (typeof obj.id === 'number' && typeof obj.nombre === 'string') {
+          out.push({ id: obj.id, nombre: obj.nombre });
+        }
+      }
+    }
+    return out;
+  },
+
+  async getEditoriales(q?: string, limit: number = 20, signal?: AbortSignal): Promise<string[]> {
+    const params: Record<string, string | number> = { limit };
+    if (q && q.trim()) params.q = q.trim();
+    const response = await revistaAxiosInstance.get('/editoriales', { params, signal });
+    if (typeof response.data === 'string') {
+      throw new Error('Respuesta inesperada de /editoriales (¿proxy de dev mal configurado?)');
+    }
+    const list = (response.data as { editoriales?: unknown })?.editoriales;
+    return Array.isArray(list) ? (list as string[]) : [];
+  },
+
+  async filtrarRevistas(params: FiltroRevistasParams) {
+    const { cuartil, ...rest } = params;
+    const normalized: Record<string, unknown> = { ...rest };
+    if (cuartil !== undefined) {
+      normalized.cuartil = Array.isArray(cuartil) ? cuartil : [cuartil];
+    }
+    const queryParams = buildRevistaQuery(normalized);
+    const response = await revistaAxiosInstance.get('/revistas/filtrar', { params: queryParams });
     return response.data;
+  },
+
+  /**
+   * Exporta revistas filtradas a Excel (.xlsx).
+   * - Reutiliza `buildRevistaQuery` para serializar los filtros.
+   * - El endpoint NO acepta cuartil/editorial/qs_broad/qs_subject/asjc_code —
+   *   esos filtros deben omitirse en el llamador.
+   * - Timeout extendido (90s) porque puede tardar con hasta 5000 filas.
+   * - Devuelve el Blob; el caller se encarga del download (createObjectURL + click).
+   */
+  async exportarRevistasExcel(params: FiltroRevistasExcelParams): Promise<Blob> {
+    const queryParams = buildRevistaQuery(params as Record<string, unknown>);
+    const response = await revistaAxiosInstance.get('/revistas/filtrar/excel', {
+      params: queryParams,
+      responseType: 'blob',
+      timeout: 90_000,
+    });
+    return response.data as Blob;
   },
 };
 

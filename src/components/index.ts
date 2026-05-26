@@ -7,6 +7,8 @@ export { default as MainLayout } from './layout/MainLayout';
 export { default as MetricCard } from './common/MetricCard';
 export { default as Badge } from './common/Badge';
 export { default as CitationsBadge } from './common/CitationsBadge';
+export { default as ScrollToTop } from './common/ScrollToTop';
+export { default as BackToTopButton } from './common/BackToTopButton';
 
 // Section Components
 export { default as GroupHeaderSection } from './sections/GroupHeaderSection';

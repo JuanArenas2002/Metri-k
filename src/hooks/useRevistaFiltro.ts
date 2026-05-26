@@ -1,13 +1,22 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
-import type { AreaTematica, RevistaFiltroItem } from '../types';
+import type { QsBroadArea, RevistaFiltroItem, ClasificacionSeleccion } from '../types';
+
+export const QS_BROAD_IDS_VALIDOS = [1, 2, 3, 4, 5] as const;
+export type QsBroadId = typeof QS_BROAD_IDS_VALIDOS[number];
 
 export const COBERTURA_MIN  = 1800;
 export const COBERTURA_MAX  = new Date().getFullYear();
 export const APC_MAX_LIMIT  = 10_000;
 
+export const CUARTILES_VALIDOS = ['Q1', 'Q2', 'Q3', 'Q4'] as const;
+export type Cuartil = typeof CUARTILES_VALIDOS[number];
+
+export const EDITORIAL_DEBOUNCE_MS = 300;
+export const EDITORIAL_LIMIT       = 20;
+
 export interface FiltroState {
-  areas: string[];
+  clasificacion: ClasificacionSeleccion;
   tipo: string;
   open_access: boolean | null;
   frecuencia: string;
@@ -16,10 +25,28 @@ export interface FiltroState {
   apc_min: number;
   apc_max: number;
   pais: string;
+  cuartil: Cuartil[];
+  editorial: string;
+  qsBroadIds: QsBroadId[];
+}
+
+function sanitizeQsBroadIds(raw: unknown): QsBroadId[] {
+  if (!Array.isArray(raw)) return [];
+  const out: QsBroadId[] = [];
+  const seen = new Set<number>();
+  for (const v of raw) {
+    const n = typeof v === 'number' ? v : Number(v);
+    if (!Number.isInteger(n)) continue;
+    if (!(QS_BROAD_IDS_VALIDOS as readonly number[]).includes(n)) continue;
+    if (seen.has(n)) continue;
+    seen.add(n);
+    out.push(n as QsBroadId);
+  }
+  return out;
 }
 
 export const FILTRO_INICIAL: FiltroState = {
-  areas: [],
+  clasificacion: { broadIds: [], subjectIds: [], asjcCodes: [] },
   tipo: '',
   open_access: null,
   frecuencia: '',
@@ -28,17 +55,48 @@ export const FILTRO_INICIAL: FiltroState = {
   apc_min: 0,
   apc_max: APC_MAX_LIMIT,
   pais: '',
+  cuartil: [],
+  editorial: '',
+  qsBroadIds: [],
 };
 
 export const LIMIT = 50;
 
+function normalizeCuartiles(raw: unknown): Cuartil[] {
+  if (!Array.isArray(raw)) return [];
+  const out: Cuartil[] = [];
+  for (const v of raw) {
+    if (typeof v !== 'string') continue;
+    const u = v.toUpperCase();
+    if ((CUARTILES_VALIDOS as readonly string[]).includes(u)) {
+      out.push(u as Cuartil);
+    }
+  }
+  return out;
+}
+
+function isAbortError(e: unknown): boolean {
+  if (!e || typeof e !== 'object') return false;
+  const err = e as { name?: string; code?: string; message?: string };
+  return err.name === 'CanceledError' || err.name === 'AbortError' || err.code === 'ERR_CANCELED';
+}
+
 export function useRevistaFiltro() {
-  const [areasDisponibles, setAreasDisponibles] = useState<AreaTematica[]>([]);
-  const [loadingAreas, setLoadingAreas]         = useState(true);
-  const [errorAreas, setErrorAreas]             = useState<string | null>(null);
   const [tiposDisponibles, setTiposDisponibles]             = useState<string[]>([]);
   const [frecuenciasDisponibles, setFrecuenciasDisponibles] = useState<string[]>([]);
   const [paisesDisponibles, setPaisesDisponibles]           = useState<string[]>([]);
+  const [cuartilesDisponibles, setCuartilesDisponibles]     = useState<Cuartil[]>([]);
+  const [qsBroadAreasDisponibles, setQsBroadAreasDisponibles] = useState<QsBroadArea[]>([]);
+  const [loadingQsBroad, setLoadingQsBroad]                 = useState(true);
+  const [errorQsBroad, setErrorQsBroad]                     = useState<string | null>(null);
+
+  // Editorial search-as-you-type state
+  const [editorialSugerencias, setEditorialSugerencias] = useState<string[]>([]);
+  const [editorialLoading,     setEditorialLoading]     = useState(false);
+  const [editorialError,       setEditorialError]       = useState<string | null>(null);
+  const editorialAbortRef    = useRef<AbortController | null>(null);
+  const editorialDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [filtro, setFiltro]                     = useState<FiltroState>(FILTRO_INICIAL);
   const [filtroAplicado, setFiltroAplicado]     = useState<FiltroState>(FILTRO_INICIAL);
   const [resultados, setResultados]             = useState<RevistaFiltroItem[]>([]);
@@ -48,77 +106,139 @@ export function useRevistaFiltro() {
   const [error, setError]                       = useState<string | null>(null);
   const [buscado, setBuscado]                   = useState(false);
 
-  function cargarAreas() {
-    setLoadingAreas(true);
-    setErrorAreas(null);
-    api.getAreas()
-      .then((data: unknown) => {
-        let areas: AreaTematica[] = [];
-        if (Array.isArray(data)) {
-          areas = data as AreaTematica[];
-        } else if (data && typeof data === 'object') {
-          const d = data as Record<string, unknown>;
-          const list = d.areas ?? d.items ?? d.data ?? d.results;
-          if (Array.isArray(list)) areas = list as AreaTematica[];
-        }
-        setAreasDisponibles(areas);
-        setLoadingAreas(false);
+  // Excel export state
+  const [exportando,      setExportando]      = useState(false);
+  const [exportError,     setExportError]     = useState<string | null>(null);
+  const [exportSlow,      setExportSlow]      = useState(false);
+
+  const cargarQsBroad = useCallback(() => {
+    setLoadingQsBroad(true);
+    setErrorQsBroad(null);
+    api.getQsBroadAreas()
+      .then(list => {
+        setQsBroadAreasDisponibles(list);
+        setLoadingQsBroad(false);
       })
       .catch((e: unknown) => {
-        setErrorAreas(e instanceof Error ? e.message : 'Error al cargar áreas');
-        setLoadingAreas(false);
+        setErrorQsBroad(e instanceof Error ? e.message : 'Error al cargar QS Broad Areas');
+        setLoadingQsBroad(false);
       });
-  }
+  }, []);
 
   useEffect(() => {
-    cargarAreas();
-    api.getTipos()
-      .then((data: unknown) => {
-        const list = (data as Record<string, unknown>)?.tipos;
-        if (Array.isArray(list)) {
-          const tipos = list as string[];
-          tipos.sort((a, b) => {
-            if (a.toLowerCase() === 'journal') return -1;
-            if (b.toLowerCase() === 'journal') return 1;
-            return a.localeCompare(b);
-          });
-          setTiposDisponibles(tipos);
-        }
-      })
-      .catch(() => {});
-    api.getFrecuencias()
-      .then((data: unknown) => {
-        const list = (data as Record<string, unknown>)?.frecuencias;
-        if (Array.isArray(list)) setFrecuenciasDisponibles(list as string[]);
-      })
-      .catch(() => {});
-    api.getPaises()
-      .then((data: unknown) => {
-        const list = (data as Record<string, unknown>)?.paises;
-        if (Array.isArray(list)) setPaisesDisponibles(list as string[]);
-      })
-      .catch(() => {});
+    cargarQsBroad();
+    Promise.all([
+      api.getTipos().catch(() => null),
+      api.getFrecuencias().catch(() => null),
+      api.getPaises().catch(() => null),
+      api.getCuartiles().catch(() => null),
+    ]).then(([tiposData, frecData, paisData, cuartData]) => {
+      const tiposList = (tiposData as Record<string, unknown> | null)?.tipos;
+      if (Array.isArray(tiposList)) {
+        const tipos = tiposList as string[];
+        tipos.sort((a, b) => {
+          if (a.toLowerCase() === 'journal') return -1;
+          if (b.toLowerCase() === 'journal') return 1;
+          return a.localeCompare(b);
+        });
+        setTiposDisponibles(tipos);
+      }
+      const frecList = (frecData as Record<string, unknown> | null)?.frecuencias;
+      if (Array.isArray(frecList)) setFrecuenciasDisponibles(frecList as string[]);
+      const paisList = (paisData as Record<string, unknown> | null)?.paises;
+      if (Array.isArray(paisList)) setPaisesDisponibles(paisList as string[]);
+      const cuartList = normalizeCuartiles(cuartData);
+      setCuartilesDisponibles(cuartList.length > 0 ? cuartList : [...CUARTILES_VALIDOS]);
+    });
+  }, []);
+
+  // ── Editorial autocompletado (server-side) ─────────────────────────────────
+  const runEditorialFetch = useCallback(async (q: string) => {
+    editorialAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    editorialAbortRef.current = ctrl;
+    setEditorialLoading(true);
+    setEditorialError(null);
+    try {
+      const data = await api.getEditoriales(q, EDITORIAL_LIMIT, ctrl.signal);
+      if (ctrl.signal.aborted) return;
+      setEditorialSugerencias(data);
+    } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      setEditorialSugerencias([]);
+      setEditorialError(e instanceof Error ? e.message : 'Error al buscar editoriales');
+    } finally {
+      if (!ctrl.signal.aborted) setEditorialLoading(false);
+    }
+  }, []);
+
+  const buscarEditoriales = useCallback((q: string, opts?: { immediate?: boolean }) => {
+    if (editorialDebounceRef.current) {
+      clearTimeout(editorialDebounceRef.current);
+      editorialDebounceRef.current = null;
+    }
+    if (opts?.immediate) {
+      runEditorialFetch(q);
+      return;
+    }
+    editorialDebounceRef.current = setTimeout(() => {
+      runEditorialFetch(q);
+    }, EDITORIAL_DEBOUNCE_MS);
+  }, [runEditorialFetch]);
+
+  // Cleanup pending debounce / inflight request on unmount
+  useEffect(() => () => {
+    if (editorialDebounceRef.current) clearTimeout(editorialDebounceRef.current);
+    editorialAbortRef.current?.abort();
   }, []);
 
   const ejecutarBusqueda = useCallback(async (f: FiltroState, off: number) => {
     setLoading(true);
     setError(null);
+
+    const cuartilesValidos = f.cuartil.filter((q): q is Cuartil =>
+      (CUARTILES_VALIDOS as readonly string[]).includes(q)
+    );
+    if (cuartilesValidos.length !== f.cuartil.length) {
+      setError('Cuartil inválido. Solo Q1, Q2, Q3, Q4.');
+      setLoading(false);
+      return;
+    }
+
     try {
-      const params: Record<string, string | number | boolean> = {
+      const editorialTrim = f.editorial.trim();
+      const qsBroadSan = sanitizeQsBroadIds(f.qsBroadIds);
+      
+      // Calcular parámetro de clasificación (solo el nivel más fino)
+      let qsBroad: number[] | undefined;
+      let qsSubject: number[] | undefined;
+      let asjcCode: string[] | undefined;
+      
+      if (f.clasificacion.asjcCodes.length > 0) {
+        asjcCode = f.clasificacion.asjcCodes;
+      } else if (f.clasificacion.subjectIds.length > 0) {
+        qsSubject = f.clasificacion.subjectIds;
+      } else if (f.clasificacion.broadIds.length > 0) {
+        qsBroad = f.clasificacion.broadIds;
+      }
+
+      const data = await api.filtrarRevistas({
         limit: LIMIT,
         offset: off,
-      };
-      if (f.areas.length > 0)          params.areas           = f.areas.join(';');
-      if (f.tipo)                       params.tipo            = f.tipo;
-      if (f.open_access !== null)       params.open_access     = f.open_access;
-      if (f.frecuencia)                 params.frecuencia      = f.frecuencia;
-      if (f.pais)                       params.pais            = f.pais;
-      if (f.cobertura_desde > COBERTURA_MIN)  params.cobertura_desde = f.cobertura_desde;
-      if (f.cobertura_hasta < COBERTURA_MAX)  params.cobertura_hasta = f.cobertura_hasta;
-      if (f.apc_min > 0)                params.apc_min         = f.apc_min;
-      if (f.apc_max < APC_MAX_LIMIT)    params.apc_max         = f.apc_max;
-
-      const data = await api.filtrarRevistas(params);
+        tipo: f.tipo || undefined,
+        open_access: f.open_access !== null ? f.open_access : undefined,
+        frecuencia: f.frecuencia || undefined,
+        pais: f.pais || undefined,
+        cobertura_desde: f.cobertura_desde > COBERTURA_MIN ? f.cobertura_desde : undefined,
+        cobertura_hasta: f.cobertura_hasta < COBERTURA_MAX ? f.cobertura_hasta : undefined,
+        apc_min: f.apc_min > 0 ? f.apc_min : undefined,
+        apc_max: f.apc_max < APC_MAX_LIMIT ? f.apc_max : undefined,
+        cuartil: cuartilesValidos.length > 0 ? cuartilesValidos : undefined,
+        editorial: editorialTrim || undefined,
+        qs_broad: qsBroad?.length ? qsBroad : undefined,
+        qs_subject: qsSubject?.length ? qsSubject : undefined,
+        asjc_code: asjcCode?.length ? asjcCode : undefined,
+      });
       const lista = data.resultados ?? data.revistas ?? data.items ?? data.results ?? data.data ?? [];
       const resultsList: RevistaFiltroItem[] = Array.isArray(lista) ? lista : [];
       setResultados(resultsList);
@@ -142,7 +262,19 @@ export function useRevistaFiltro() {
     ejecutarBusqueda(filtro, 0);
   }
 
+  function setFiltroYAplicar(updater: (prev: FiltroState) => FiltroState) {
+    setFiltro(prev => {
+      const next = updater(prev);
+      setFiltroAplicado(next);
+      setOffset(0);
+      ejecutarBusqueda(next, 0);
+      return next;
+    });
+  }
+
   function limpiarFiltros() {
+    if (editorialDebounceRef.current) clearTimeout(editorialDebounceRef.current);
+    editorialAbortRef.current?.abort();
     setFiltro(FILTRO_INICIAL);
     setFiltroAplicado(FILTRO_INICIAL);
     setResultados([]);
@@ -150,6 +282,9 @@ export function useRevistaFiltro() {
     setOffset(0);
     setBuscado(false);
     setError(null);
+    setEditorialSugerencias([]);
+    setEditorialError(null);
+    setEditorialLoading(false);
   }
 
   function irPagina(nuevoOffset: number) {
@@ -157,14 +292,77 @@ export function useRevistaFiltro() {
     ejecutarBusqueda(filtroAplicado, nuevoOffset);
   }
 
+  /**
+   * Indica si los filtros aplicados incluyen alguno NO soportado aún por
+   * /revistas/filtrar/excel (qs_broad, qs_subject, asjc_code, cuartil, editorial).
+   * El caller los omite al construir la URL, pero esto permite avisar al usuario.
+   */
+  const exportFiltrosIgnorados = (() => {
+    const f = filtroAplicado;
+    const ignorados: string[] = [];
+    if (f.clasificacion.broadIds.length   > 0) ignorados.push('QS Broad');
+    if (f.clasificacion.subjectIds.length > 0) ignorados.push('QS Subject');
+    if (f.clasificacion.asjcCodes.length  > 0) ignorados.push('ASJC');
+    if (f.cuartil.length > 0)                  ignorados.push('Cuartil');
+    if (f.editorial.trim())                    ignorados.push('Editorial');
+    return ignorados;
+  })();
+
+  const exportarExcel = useCallback(async (): Promise<void> => {
+    if (exportando) return;
+    setExportando(true);
+    setExportError(null);
+    setExportSlow(false);
+
+    // Aviso si la descarga supera ~30s
+    const slowTimer = setTimeout(() => setExportSlow(true), 30_000);
+
+    try {
+      const f = filtroAplicado;
+      // Solo enviamos los filtros soportados por el endpoint /excel.
+      const blob = await api.exportarRevistasExcel({
+        tipo:            f.tipo || undefined,
+        open_access:     f.open_access !== null ? f.open_access : undefined,
+        frecuencia:      f.frecuencia || undefined,
+        pais:            f.pais || undefined,
+        cobertura_desde: f.cobertura_desde > COBERTURA_MIN ? f.cobertura_desde : undefined,
+        cobertura_hasta: f.cobertura_hasta < COBERTURA_MAX ? f.cobertura_hasta : undefined,
+        apc_min:         f.apc_min > 0                ? f.apc_min : undefined,
+        apc_max:         f.apc_max < APC_MAX_LIMIT    ? f.apc_max : undefined,
+      });
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'revistas_filtradas.xlsx';
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e: unknown) {
+      setExportError(e instanceof Error ? e.message : 'No se pudo generar el Excel, intenta de nuevo');
+    } finally {
+      clearTimeout(slowTimer);
+      setExportSlow(false);
+      setExportando(false);
+    }
+  }, [filtroAplicado, exportando]);
+
   return {
-    areasDisponibles,
-    loadingAreas,
-    errorAreas,
-    cargarAreas,
     tiposDisponibles,
     frecuenciasDisponibles,
     paisesDisponibles,
+    cuartilesDisponibles,
+    qsBroadAreasDisponibles,
+    loadingQsBroad,
+    errorQsBroad,
+    cargarQsBroad,
+    // Editorial search-as-you-type
+    editorialSugerencias,
+    editorialLoading,
+    editorialError,
+    buscarEditoriales,
     filtro,
     setFiltro,
     filtroAplicado,
@@ -176,7 +374,14 @@ export function useRevistaFiltro() {
     error,
     buscado,
     aplicarFiltros,
+    setFiltroYAplicar,
     limpiarFiltros,
     irPagina,
+    // Excel export
+    exportarExcel,
+    exportando,
+    exportError,
+    exportSlow,
+    exportFiltrosIgnorados,
   };
 }
