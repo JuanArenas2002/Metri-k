@@ -18,15 +18,15 @@ import {
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
-const SOURCE_CONFIG: Record<string, { label: string; textColor: string; bgColor: string; borderColor: string }> = {
-  openalex:       { label: 'OpenAlex',  textColor: '#1D4ED8', bgColor: 'rgba(59,130,246,0.08)',  borderColor: 'rgba(59,130,246,0.25)' },
-  scopus:         { label: 'Scopus',    textColor: '#C2410C', bgColor: 'rgba(249,115,22,0.08)',  borderColor: 'rgba(249,115,22,0.25)' },
-  wos:            { label: 'WoS',       textColor: '#0369A1', bgColor: 'rgba(14,165,233,0.08)',  borderColor: 'rgba(14,165,233,0.25)' },
-  cvlac:          { label: 'CvLAC',     textColor: '#B91C1C', bgColor: 'rgba(239,68,68,0.08)',   borderColor: 'rgba(239,68,68,0.25)' },
-  datos_abiertos: { label: 'Datos Ab.', textColor: '#065F46', bgColor: 'rgba(16,185,129,0.08)',  borderColor: 'rgba(16,185,129,0.25)' },
+/** Per-source brand dot colour preserved; chrome flows from tokens. */
+const SOURCE_CONFIG: Record<string, { label: string; dot: string }> = {
+  openalex: { label: 'OpenAlex', dot: '#3b82f6' },
+  scopus: { label: 'Scopus', dot: '#e9711c' },
+  wos: { label: 'WoS', dot: '#0ea5e9' },
+  cvlac: { label: 'CvLAC', dot: '#ef4444' },
+  datos_abiertos: { label: 'Datos Ab.', dot: '#10b981' },
 };
 
-// Validate that source URL is truly external; fall back to DOI
 function getExternalSourceUrl(rawUrl?: string, doi?: string): string | undefined {
   if (rawUrl && /^https?:\/\//i.test(rawUrl)) return rawUrl;
   if (doi) return `https://doi.org/${doi}`;
@@ -38,24 +38,32 @@ const PAGE_SIZE = 15;
 // ── Sub-components ─────────────────────────────────────────────────────────────
 
 const SourceBadge: React.FC<{ source: string; url?: string }> = ({ source, url }) => {
-  const cfg = SOURCE_CONFIG[source] ?? {
-    label: source,
-    textColor: '#475569',
-    bgColor: 'rgba(203,213,225,0.3)',
-    borderColor: 'rgba(203,213,225,0.5)',
-  };
-  const style = { color: cfg.textColor, background: cfg.bgColor, border: `1px solid ${cfg.borderColor}` };
-  const baseClass = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold transition-all';
+  const cfg = SOURCE_CONFIG[source] ?? { label: source, dot: 'var(--color-text-muted)' };
+  const baseClass =
+    'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-medium bg-surface text-text-soft border border-border transition-colors';
+
+  const content = (
+    <>
+      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: cfg.dot }} />
+      {cfg.label}
+    </>
+  );
 
   if (url) {
     return (
-      <a href={url} target="_blank" rel="noopener noreferrer" className={`${baseClass} hover:shadow-sm`} style={style} title={`Ver en ${cfg.label}`}>
-        {cfg.label}
-        <FiExternalLink size={9} />
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${baseClass} hover:border-border-strong hover:bg-bg-soft`}
+        title={`Ver en ${cfg.label}`}
+      >
+        {content}
+        <FiExternalLink size={9} className="text-text-faint" />
       </a>
     );
   }
-  return <span className={baseClass} style={style}>{cfg.label}</span>;
+  return <span className={baseClass}>{content}</span>;
 };
 
 const StatCard: React.FC<{
@@ -66,16 +74,19 @@ const StatCard: React.FC<{
 }> = ({ icon, label, value, color }) => (
   <div className="flex items-center gap-3 px-5 py-4 flex-1 min-w-0">
     <div
-      className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 text-white shadow-sm"
+      className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 text-white"
       style={{ backgroundColor: color }}
     >
       {icon}
     </div>
     <div className="min-w-0">
-      <div className="text-2xl font-black leading-none tracking-tight" style={{ color }}>
+      <div
+        className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-text"
+        style={{ fontFamily: 'var(--font-display)' }}
+      >
         {value}
       </div>
-      <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mt-0.5">
+      <p className="text-2xs font-medium uppercase tracking-uppercase text-text-muted mt-0.5">
         {label}
       </p>
     </div>
@@ -83,10 +94,10 @@ const StatCard: React.FC<{
 );
 
 const SkeletonRow = () => (
-  <tr className="animate-pulse">
+  <tr>
     {[40, 300, 100, 140, 60, 80, 120].map((w, i) => (
       <td key={i} className="px-4 py-3">
-        <div className="h-3 bg-slate-200 rounded" style={{ width: w }} />
+        <div className="h-3 rounded shimmer" style={{ width: w }} />
       </td>
     ))}
   </tr>
@@ -101,17 +112,13 @@ interface AuthorInventorySectionProps {
 const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorId }) => {
   const { data, isLoading, error, fetchInventory } = useAuthorInventory();
 
-  // Server-side filters
-  const [filterYear, setFilterYear]   = useState<number | ''>('');
-  const [filterType, setFilterType]   = useState('');
+  const [filterYear, setFilterYear] = useState<number | ''>('');
+  const [filterType, setFilterType] = useState('');
   const [filterSource, setFilterSource] = useState('');
   const [institutionalOnly, setInstitutionalOnly] = useState(false);
-
-  // Client-side state
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
 
-  // Initial fetch
   useEffect(() => {
     fetchInventory(authorId);
   }, [authorId, fetchInventory]);
@@ -136,7 +143,6 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
     fetchInventory(authorId);
   };
 
-  // Client-side search filter
   const filteredProducts = useMemo(() => {
     if (!data?.products) return [];
     if (!search.trim()) return data.products;
@@ -145,15 +151,13 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
       (p) =>
         p.title.toLowerCase().includes(q) ||
         p.source_journal?.toLowerCase().includes(q) ||
-        p.doi?.toLowerCase().includes(q)
+        p.doi?.toLowerCase().includes(q),
     );
   }, [data?.products, search]);
 
-  // Pagination
   const totalPages = Math.ceil(filteredProducts.length / PAGE_SIZE);
   const paged = filteredProducts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-  // Available publication types from current data
   const availableTypes = useMemo(() => {
     if (!data?.summary.by_type) return [];
     return data.summary.by_type.map((t) => t.publication_type);
@@ -162,16 +166,20 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
   const currentYear = new Date().getFullYear();
   const years = Array.from({ length: currentYear - 1989 }, (_, i) => currentYear - i);
 
+  const selectClass =
+    'px-3 py-2 border border-border rounded-md text-sm bg-surface text-text focus:border-accent focus:shadow-focus outline-none transition-colors';
+  const labelClass = 'block text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-1.5';
+
   // ── Loading ──
   if (isLoading && !data) {
     return (
-      <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-8">
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center gap-3">
-          <FiLoader className="animate-spin text-blue-600" size={18} />
-          <span className="font-bold text-slate-700">Cargando inventario...</span>
+      <section className="card overflow-hidden mb-6">
+        <div className="px-6 py-4 border-b border-border flex items-center gap-3">
+          <FiLoader className="animate-spin text-accent" size={18} />
+          <span className="font-medium text-text-soft">Cargando inventario…</span>
         </div>
         <table className="w-full">
-          <tbody className="divide-y divide-slate-100">
+          <tbody>
             {Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)}
           </tbody>
         </table>
@@ -182,16 +190,13 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
   // ── Error ──
   if (error) {
     return (
-      <section className="bg-white rounded-2xl border border-red-200 shadow-sm p-6 mb-8">
+      <section className="card p-6 mb-6">
         <div className="flex items-start gap-3">
-          <FiAlertCircle className="text-red-500 flex-shrink-0 mt-0.5" size={20} />
+          <FiAlertCircle className="text-danger flex-shrink-0 mt-0.5" size={20} />
           <div>
-            <p className="font-semibold text-red-800 mb-1">Error al cargar el inventario</p>
-            <p className="text-sm text-red-600 font-mono">{error}</p>
-            <button
-              onClick={() => fetchInventory(authorId)}
-              className="mt-3 flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-red-600 rounded-lg hover:bg-red-700 transition-colors"
-            >
+            <p className="font-semibold text-text mb-1">Error al cargar el inventario</p>
+            <p className="text-sm text-text-muted font-mono">{error}</p>
+            <button onClick={() => fetchInventory(authorId)} className="btn mt-3 text-xs" style={{ background: 'var(--color-danger)', color: '#fff' }}>
               <FiRefreshCw size={12} /> Reintentar
             </button>
           </div>
@@ -206,52 +211,49 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
   const openAccessCount = data.products.filter((p) => p.is_open_access).length;
 
   return (
-    <section className="mb-8 space-y-4">
-      {/* ── Header + Stats ── */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        {/* Title bar */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+    <section className="mb-6 space-y-4">
+      {/* Header + Stats */}
+      <div className="card overflow-hidden">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: 'var(--color-accent)' }}>
               <FiPackage size={15} className="text-white" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-800 leading-tight">Inventario de Productos</h3>
-              <p className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">
+              <h3 className="font-semibold text-text leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
+                Inventario de Productos
+              </h3>
+              <p className="text-2xs text-text-muted uppercase tracking-uppercase font-medium">
                 Todas las fuentes · {summary.total_products} registros
               </p>
             </div>
           </div>
-          <button
-            onClick={() => fetchInventory(authorId)}
-            disabled={isLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors disabled:opacity-50"
-          >
+          <button onClick={() => fetchInventory(authorId)} disabled={isLoading} className="btn btn-secondary text-xs">
             <FiRefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
             Actualizar
           </button>
         </div>
 
-        {/* KPI stats bar */}
-        <div className="flex flex-wrap divide-x divide-slate-100">
-          <StatCard icon={<FiPackage size={17} />}   label="Productos"       value={summary.total_products}           color="#3B82F6" />
-          <StatCard icon={<FiBarChart2 size={17} />} label="Citaciones"      value={summary.total_citations.toLocaleString()} color="#F87171" />
-          <StatCard icon={<FiUnlock size={17} />}    label="Acceso Abierto"  value={openAccessCount}                  color="#10B981" />
-          <StatCard icon={<FiDatabase size={17} />}  label="Fuentes"         value={Object.keys(summary.sources_coverage).length} color="#A78BFA" />
+        {/* KPI stats */}
+        <div className="flex flex-wrap divide-x divide-border">
+          <StatCard icon={<FiPackage size={17} />} label="Productos" value={summary.total_products} color="var(--chart-1)" />
+          <StatCard icon={<FiBarChart2 size={17} />} label="Citaciones" value={summary.total_citations.toLocaleString()} color="var(--chart-4)" />
+          <StatCard icon={<FiUnlock size={17} />} label="Acceso Abierto" value={openAccessCount} color="var(--chart-2)" />
+          <StatCard icon={<FiDatabase size={17} />} label="Fuentes" value={Object.keys(summary.sources_coverage).length} color="var(--chart-6)" />
         </div>
 
-        {/* Type + source breakdown */}
+        {/* Breakdown */}
         {(summary.by_type.length > 0 || summary.by_source.length > 0) && (
-          <div className="flex flex-wrap gap-6 px-6 py-4 border-t border-slate-100 bg-slate-50/60">
+          <div className="flex flex-wrap gap-6 px-6 py-4 border-t border-border bg-bg-soft">
             {summary.by_type.length > 0 && (
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Por tipo</p>
+                <p className="text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-2">Por tipo</p>
                 <div className="flex flex-wrap gap-1.5">
                   {summary.by_type.slice(0, 8).map((t) => (
-                    <span key={t.publication_type} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] font-semibold text-slate-600">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-400 flex-shrink-0" />
+                    <span key={t.publication_type} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border text-xs font-medium text-text-soft">
+                      <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'var(--color-accent)' }} />
                       {t.publication_type}
-                      <span className="text-slate-400 font-normal">({t.count})</span>
+                      <span className="text-text-faint font-normal tabular-nums">({t.count})</span>
                     </span>
                   ))}
                 </div>
@@ -259,22 +261,15 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
             )}
             {summary.by_source.length > 0 && (
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">Por fuente</p>
+                <p className="text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-2">Por fuente</p>
                 <div className="flex flex-wrap gap-1.5">
                   {summary.by_source.map((s) => {
                     const cfg = SOURCE_CONFIG[s.source];
                     return (
-                      <span
-                        key={s.source}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold"
-                        style={{
-                          color: cfg?.textColor ?? '#475569',
-                          background: cfg?.bgColor ?? 'rgba(203,213,225,0.25)',
-                          border: `1px solid ${cfg?.borderColor ?? 'rgba(203,213,225,0.4)'}`,
-                        }}
-                      >
+                      <span key={s.source} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-surface border border-border text-text-soft">
+                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: cfg?.dot ?? 'var(--color-text-muted)' }} />
                         {cfg?.label ?? s.source}
-                        <span className="opacity-60 font-normal">({s.count})</span>
+                        <span className="text-text-faint font-normal tabular-nums">({s.count})</span>
                       </span>
                     );
                   })}
@@ -285,55 +280,42 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
         )}
       </div>
 
-      {/* ── Filters ── */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm px-4 py-3">
+      {/* Filters */}
+      <div className="card px-4 py-3">
         <div className="flex flex-wrap items-end gap-3">
-          {/* Search */}
           <div className="flex-1 min-w-[200px]">
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Buscar</label>
+            <label className={labelClass}>Buscar</label>
             <input
               type="text"
               value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              placeholder="Título, revista, DOI..."
-              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Título, revista, DOI…"
+              className={`w-full ${selectClass}`}
             />
           </div>
 
-          {/* Year */}
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Año</label>
-            <select
-              value={filterYear}
-              onChange={(e) => setFilterYear(e.target.value === '' ? '' : parseInt(e.target.value))}
-              className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
-            >
+            <label className={labelClass}>Año</label>
+            <select value={filterYear} onChange={(e) => setFilterYear(e.target.value === '' ? '' : parseInt(e.target.value))} className={selectClass}>
               <option value="">Todos</option>
               {years.map((y) => <option key={y} value={y}>{y}</option>)}
             </select>
           </div>
 
-          {/* Type */}
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Tipo</label>
-            <select
-              value={filterType}
-              onChange={(e) => setFilterType(e.target.value)}
-              className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
-            >
+            <label className={labelClass}>Tipo</label>
+            <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className={selectClass}>
               <option value="">Todos</option>
               {availableTypes.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </div>
 
-          {/* Source */}
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Fuente</label>
-            <select
-              value={filterSource}
-              onChange={(e) => setFilterSource(e.target.value)}
-              className="px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
-            >
+            <label className={labelClass}>Fuente</label>
+            <select value={filterSource} onChange={(e) => setFilterSource(e.target.value)} className={selectClass}>
               <option value="">Todas</option>
               {Object.entries(SOURCE_CONFIG).map(([k, v]) => (
                 <option key={k} value={k}>{v.label}</option>
@@ -343,60 +325,48 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
 
           {/* Institutional toggle */}
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-              Solo institucional
-            </label>
+            <label className={labelClass}>Solo institucional</label>
             <button
               onClick={() => setInstitutionalOnly(!institutionalOnly)}
               aria-pressed={institutionalOnly}
               className="flex items-center gap-2.5 py-2 cursor-pointer select-none group"
             >
-              {/* Track */}
               <span
-                className={`relative flex-shrink-0 w-11 h-6 rounded-full transition-colors duration-200 ease-in-out ${
-                  institutionalOnly ? 'bg-blue-500' : 'bg-slate-200 group-hover:bg-slate-300'
+                className={`relative flex-shrink-0 w-11 h-6 rounded-full transition-colors duration-base ${
+                  institutionalOnly ? 'bg-accent' : 'bg-bg-soft border border-border group-hover:border-border-strong'
                 }`}
               >
-                {/* Thumb */}
                 <span
-                  className={`absolute left-0 top-[3px] w-[18px] h-[18px] bg-white rounded-full shadow-md transition-transform duration-200 ease-in-out ${
+                  className={`absolute top-[3px] w-[18px] h-[18px] bg-surface rounded-full shadow-sm transition-transform duration-base ${
                     institutionalOnly ? 'translate-x-[23px]' : 'translate-x-[3px]'
                   }`}
                 />
               </span>
-              <span className={`text-xs font-semibold whitespace-nowrap transition-colors ${institutionalOnly ? 'text-blue-600' : 'text-slate-400'}`}>
-                Solo institucional
+              <span className={`text-xs font-medium whitespace-nowrap transition-colors ${institutionalOnly ? 'text-accent' : 'text-text-muted'}`}>
+                {institutionalOnly ? 'Activado' : 'Desactivado'}
               </span>
             </button>
           </div>
 
-          {/* Action buttons */}
           <div className="flex items-center gap-2">
-            <button
-              onClick={handleApplyFilters}
-              disabled={isLoading}
-              className="flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
-            >
+            <button onClick={handleApplyFilters} disabled={isLoading} className="btn btn-primary text-xs">
               <FiFilter size={12} />
               Aplicar
             </button>
-            <button
-              onClick={handleResetFilters}
-              className="px-3 py-2 text-xs font-semibold text-slate-500 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors"
-            >
+            <button onClick={handleResetFilters} className="btn btn-secondary text-xs">
               Limpiar
             </button>
           </div>
         </div>
       </div>
 
-      {/* ── Table ── */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      {/* Table */}
+      <div className="card overflow-hidden">
         {filteredProducts.length === 0 ? (
           <div className="py-16 text-center">
-            <FiPackage className="text-slate-300 mx-auto mb-3" size={32} />
-            <p className="font-semibold text-slate-500">Sin productos para los filtros aplicados</p>
-            <button onClick={handleResetFilters} className="mt-3 text-xs text-blue-600 hover:underline font-semibold">
+            <FiPackage className="text-text-faint mx-auto mb-3" size={32} />
+            <p className="font-medium text-text-soft">Sin productos para los filtros aplicados</p>
+            <button onClick={handleResetFilters} className="mt-3 text-xs text-accent hover:text-accent-hover font-medium transition-colors">
               Limpiar filtros
             </button>
           </div>
@@ -405,61 +375,56 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200">
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider w-14">Año</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">Título</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider w-32">Tipo</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider w-40 hidden lg:table-cell">Revista</th>
-                    <th className="px-4 py-3 text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider w-16">Citas</th>
-                    <th className="px-4 py-3 text-center text-[10px] font-bold text-slate-400 uppercase tracking-wider w-14 hidden md:table-cell">OA</th>
-                    <th className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">Fuentes</th>
+                  <tr className="bg-bg-soft border-b border-border">
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-14">Año</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase">Título</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-32">Tipo</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-40 hidden lg:table-cell">Revista</th>
+                    <th className="px-4 py-3 text-center text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-16">Citas</th>
+                    <th className="px-4 py-3 text-center text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-14 hidden md:table-cell">OA</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase">Fuentes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody>
                   {isLoading
                     ? Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} />)
-                    : paged.map((product) => (
-                        <ProductRow key={product.id} product={product} />
-                      ))}
+                    : paged.map((product) => <ProductRow key={product.id} product={product} />)}
                 </tbody>
               </table>
             </div>
 
-            {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 py-3 border-t border-slate-100 bg-slate-50/50">
-                <span className="text-xs text-slate-500">
-                  Mostrando{' '}
-                  <strong>{Math.min((page - 1) * PAGE_SIZE + 1, filteredProducts.length)}</strong>
-                  {' '}–{' '}
-                  <strong>{Math.min(page * PAGE_SIZE, filteredProducts.length)}</strong>
-                  {' '}de <strong>{filteredProducts.length}</strong>
+              <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-bg-soft">
+                <span className="text-xs text-text-muted tabular-nums">
+                  Mostrando <strong className="text-text-soft">{Math.min((page - 1) * PAGE_SIZE + 1, filteredProducts.length)}</strong>–
+                  <strong className="text-text-soft">{Math.min(page * PAGE_SIZE, filteredProducts.length)}</strong> de{' '}
+                  <strong className="text-text-soft">{filteredProducts.length}</strong>
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={page === 1}
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 disabled:opacity-30 transition-colors"
+                    className="p-1.5 rounded-md text-text-muted hover:bg-surface disabled:opacity-30 transition-colors"
                   >
                     <FiChevronLeft size={16} />
                   </button>
                   {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
-                    const pg = totalPages <= 7
-                      ? i + 1
-                      : page <= 4
-                      ? i + 1
-                      : page >= totalPages - 3
-                      ? totalPages - 6 + i
-                      : page - 3 + i;
+                    const pg =
+                      totalPages <= 7
+                        ? i + 1
+                        : page <= 4
+                        ? i + 1
+                        : page >= totalPages - 3
+                        ? totalPages - 6 + i
+                        : page - 3 + i;
                     return (
                       <button
                         key={pg}
                         onClick={() => setPage(pg)}
-                        className={`w-7 h-7 rounded-lg text-xs font-semibold transition-colors ${
-                          pg === page
-                            ? 'bg-blue-600 text-white'
-                            : 'text-slate-600 hover:bg-slate-200'
+                        className={`w-7 h-7 rounded-md text-xs font-medium tabular-nums transition-colors ${
+                          pg === page ? 'bg-accent text-accent-fg' : 'text-text-muted hover:bg-surface'
                         }`}
+                        style={{ fontFamily: 'var(--font-mono)' }}
                       >
                         {pg}
                       </button>
@@ -468,7 +433,7 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
                   <button
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={page === totalPages}
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200 disabled:opacity-30 transition-colors"
+                    className="p-1.5 rounded-md text-text-muted hover:bg-surface disabled:opacity-30 transition-colors"
                   >
                     <FiChevronRight size={16} />
                   </button>
@@ -485,23 +450,20 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
 // ── Product Row ────────────────────────────────────────────────────────────────
 
 const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
-  // Use only validated external links; fall back to DOI
-  const firstExternalLink = Object.values(product.source_links)
-    .find(url => /^https?:\/\//i.test(url))
-    ?? (product.doi ? `https://doi.org/${product.doi}` : undefined);
+  const firstExternalLink =
+    Object.values(product.source_links).find((url) => /^https?:\/\//i.test(url)) ??
+    (product.doi ? `https://doi.org/${product.doi}` : undefined);
 
   return (
-    <tr className="hover:bg-slate-50/70 transition-colors group">
-      {/* Year */}
-      <td className="px-4 py-3 text-sm text-slate-500 whitespace-nowrap font-medium">
+    <tr className="border-b border-border last:border-b-0 hover:bg-bg-soft transition-colors group">
+      <td className="px-4 py-3 text-sm text-text-muted whitespace-nowrap font-medium tabular-nums font-mono">
         {product.publication_year ?? '—'}
       </td>
 
-      {/* Title */}
       <td className="px-4 py-3 max-w-xs">
         <div className="flex items-start gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-800 group-hover:text-blue-700 line-clamp-2 leading-snug transition-colors">
+            <p className="text-sm font-medium text-text group-hover:text-accent line-clamp-2 leading-snug transition-colors">
               {product.title}
             </p>
             {product.doi && (
@@ -509,7 +471,7 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
                 href={`https://doi.org/${product.doi}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] text-slate-400 hover:text-blue-600 transition-colors font-mono"
+                className="text-2xs text-text-faint hover:text-accent transition-colors font-mono"
                 onClick={(e) => e.stopPropagation()}
               >
                 {product.doi}
@@ -521,7 +483,7 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
               href={firstExternalLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-shrink-0 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400 hover:text-blue-600"
+              className="flex-shrink-0 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity text-text-faint hover:text-accent"
               title="Ver publicación"
             >
               <FiExternalLink size={13} />
@@ -530,51 +492,42 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
         </div>
       </td>
 
-      {/* Type */}
       <td className="px-4 py-3">
         {product.publication_type ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold uppercase tracking-wider border border-slate-200">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-bg-soft text-text-soft text-2xs font-medium uppercase tracking-wide border border-border">
             {product.publication_type}
           </span>
         ) : (
-          <span className="text-slate-300 text-xs">—</span>
+          <span className="text-text-faint text-xs">—</span>
         )}
       </td>
 
-      {/* Journal */}
       <td className="px-4 py-3 hidden lg:table-cell">
-        <span className="text-xs text-slate-500 line-clamp-2 leading-snug">
+        <span className="text-xs text-text-muted line-clamp-2 leading-snug">
           {product.source_journal ?? '—'}
         </span>
       </td>
 
-      {/* Citations */}
       <td className="px-4 py-3 text-center">
-        <span className={`text-sm font-bold ${product.citation_count > 0 ? 'text-red-500' : 'text-slate-300'}`}>
+        <span className={`text-sm font-medium tabular-nums ${product.citation_count > 0 ? 'text-text' : 'text-text-faint'}`}>
           {product.citation_count > 0 ? product.citation_count.toLocaleString() : '—'}
         </span>
       </td>
 
-      {/* Open Access */}
       <td className="px-4 py-3 text-center hidden md:table-cell">
         {product.is_open_access === true ? (
-          <FiUnlock size={14} className="text-emerald-500 mx-auto" title="Acceso abierto" />
+          <FiUnlock size={14} className="text-success mx-auto" />
         ) : product.is_open_access === false ? (
-          <FiLock size={14} className="text-slate-300 mx-auto" title="Acceso restringido" />
+          <FiLock size={14} className="text-text-faint mx-auto" />
         ) : (
-          <span className="text-slate-200 text-xs mx-auto block text-center">—</span>
+          <span className="text-text-faint text-xs mx-auto block text-center">—</span>
         )}
       </td>
 
-      {/* Sources */}
       <td className="px-4 py-3">
         <div className="flex flex-wrap gap-1">
           {product.sources.map((src) => (
-            <SourceBadge
-              key={src}
-              source={src}
-              url={getExternalSourceUrl(product.source_links[src], product.doi)}
-            />
+            <SourceBadge key={src} source={src} url={getExternalSourceUrl(product.source_links[src], product.doi)} />
           ))}
         </div>
       </td>

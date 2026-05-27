@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { FiChevronDown } from 'react-icons/fi';
 
 interface CollapsibleSectionProps {
   title: string;
@@ -10,8 +9,7 @@ interface CollapsibleSectionProps {
 }
 
 /**
- * CollapsibleSection Component
- * Reusable accordeon-style component with smooth animations
+ * CollapsibleSection — reusable accordion card. Tokenised, theme-aware.
  */
 const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   title,
@@ -23,41 +21,42 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-      {/* Header Button */}
+    <div className="card overflow-hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full px-6 py-4 flex items-center justify-between gap-4 hover:bg-blue-50 transition-colors group"
+        className="w-full px-5 lg:px-6 py-4 flex items-center justify-between gap-4 hover:bg-bg-soft transition-colors duration-fast group"
+        aria-expanded={isOpen}
       >
-        <div className="flex items-center gap-3 text-left flex-1">
-          {icon && <div className="flex-shrink-0 text-blue-600">{icon}</div>}
-          <div>
-            <h3 className="font-bold text-lg text-slate-800 group-hover:text-blue-600 transition-colors">
+        <div className="flex items-center gap-3 text-left flex-1 min-w-0">
+          {icon && <div className="flex-shrink-0 text-accent">{icon}</div>}
+          <div className="min-w-0">
+            <h3
+              className="text-base font-semibold text-text group-hover:text-accent transition-colors duration-fast tracking-tight"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
               {title}
             </h3>
-            {subtitle && <p className="text-sm text-slate-500 mt-1">{subtitle}</p>}
+            {subtitle && <p className="text-sm text-text-muted mt-0.5">{subtitle}</p>}
           </div>
         </div>
-        <FiChevronDown
-          size={20}
-          className={`flex-shrink-0 text-slate-400 group-hover:text-blue-600 transition-all duration-300 ${
+        <span
+          className={`material-symbols-outlined flex-shrink-0 text-text-faint group-hover:text-accent transition-all duration-base ${
             isOpen ? 'rotate-180' : ''
           }`}
-        />
+        >
+          expand_more
+        </span>
       </button>
 
-      {/* Content - Smooth collapse animation */}
       <div
         style={{
-          maxHeight: isOpen ? '3000px' : '0px',
-          transition: 'max-height 0.4s ease-in-out, opacity 0.3s ease-in-out',
+          maxHeight: isOpen ? '4000px' : '0px',
+          transition: 'max-height 0.4s var(--ease-in-out), opacity 0.3s var(--ease-out)',
           overflow: 'hidden',
           opacity: isOpen ? 1 : 0,
         }}
       >
-        <div className="p-6 bg-gradient-to-b from-white to-slate-50 space-y-6">
-          {children}
-        </div>
+        <div className="p-5 lg:p-6 bg-bg-soft border-t border-border space-y-6">{children}</div>
       </div>
     </div>
   );

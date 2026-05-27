@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
+import { readChartTheme, useThemeVersion } from '../../utils/chartTheme';
 
 interface PublicationByYear {
   year: number;
@@ -14,99 +15,57 @@ interface PublicationsByYearChartProps {
 }
 
 /**
- * PublicationsByYearChart Component
- * Interactive ECharts line chart showing publication trends
+ * PublicationsByYearChart — ECharts line chart, theme-aware via tokens.
  */
 const PublicationsByYearChart: React.FC<PublicationsByYearChartProps> = ({ data }) => {
   const chartRef = useRef<HTMLDivElement>(null);
   const chartInstance = useRef<echarts.ECharts | null>(null);
+  const themeVersion = useThemeVersion();
 
   useEffect(() => {
     if (!chartRef.current || !data || data.length === 0) return;
-
-    // Inicializar chart
     if (!chartInstance.current) {
       chartInstance.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
     }
+    const t = readChartTheme();
 
-    // Ordenar por año ascendente
-    const sortedData = [...data].sort((a, b) => a.year - b.year);
-    const years = sortedData.map((d) => d.year);
-    const counts = sortedData.map((d) => d.count);
-    const citations = sortedData.map((d) => d.citations);
+    const sorted = [...data].sort((a, b) => a.year - b.year);
+    const years = sorted.map((d) => d.year);
+    const counts = sorted.map((d) => d.count);
+    const citations = sorted.map((d) => d.citations);
 
     const option: echarts.EChartsOption = {
       title: {
         text: 'Producción por Año',
         subtext: 'Evolución de la productividad investigativa',
         left: 'center',
-        textStyle: {
-          fontSize: 16,
-          fontWeight: 'bold',
-          color: '#1f2937',
-        },
+        textStyle: { fontSize: 15, fontWeight: 600, color: t.text },
+        subtextStyle: { color: t.textMuted, fontSize: 11 },
       },
       tooltip: {
         trigger: 'axis',
-        backgroundColor: 'rgba(31, 41, 55, 0.9)',
-        borderColor: '#4b5563',
-        textStyle: {
-          color: '#f3f4f6',
-        },
-        formatter: (params: any) => {
-          if (!Array.isArray(params)) return '';
-          let html = `<div class="font-semibold text-blue-300 mb-2">Año: ${params[0].axisValue}</div>`;
-          params.forEach((param: any) => {
-            html += `<div class="text-sm">
-              <span style="color: ${param.color}">${param.name}: </span>
-              <span class="font-bold">${param.value}</span>
-            </div>`;
-          });
-          return html;
-        },
+        backgroundColor: t.tooltipBg,
+        borderColor: t.tooltipBg,
+        textStyle: { color: t.tooltipFg },
       },
       legend: {
         data: ['Publicaciones', 'Citaciones'],
-        top: 50,
-        textStyle: {
-          color: '#6b7280',
-          fontSize: 12,
-        },
-        selectedMode: 'multiple',
+        top: 52,
+        textStyle: { color: t.textMuted, fontSize: 12 },
+        icon: 'roundRect',
       },
-      grid: {
-        top: 100,
-        left: 60,
-        right: 40,
-        bottom: 60,
-        containLabel: true,
-      },
+      grid: { top: 100, left: 50, right: 30, bottom: 50, containLabel: true },
       xAxis: {
         type: 'category',
         data: years,
         boundaryGap: false,
-        axisLabel: {
-          color: '#6b7280',
-          fontSize: 11,
-        },
-        axisLine: {
-          lineStyle: {
-            color: '#d1d5db',
-          },
-        },
+        axisLabel: { color: t.axis, fontSize: 11 },
+        axisLine: { lineStyle: { color: t.border } },
       },
       yAxis: {
         type: 'value',
-        axisLabel: {
-          color: '#6b7280',
-          fontSize: 11,
-        },
-        splitLine: {
-          lineStyle: {
-            color: '#e5e7eb',
-            type: 'dashed',
-          },
-        },
+        axisLabel: { color: t.axis, fontSize: 11 },
+        splitLine: { lineStyle: { color: t.grid, type: 'dashed' } },
       },
       series: [
         {
@@ -114,83 +73,56 @@ const PublicationsByYearChart: React.FC<PublicationsByYearChartProps> = ({ data 
           type: 'line',
           data: counts,
           smooth: true,
-          itemStyle: {
-            color: '#3B82F6',
-            borderWidth: 2,
-            borderColor: '#ffffff',
-          },
-          lineStyle: {
-            color: '#3B82F6',
-            width: 3,
-          },
+          symbolSize: 6,
+          itemStyle: { color: t.palette[0], borderWidth: 2, borderColor: t.surface },
+          lineStyle: { color: t.palette[0], width: 3 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(59, 130, 246, 0.3)' },
-              { offset: 1, color: 'rgba(59, 130, 246, 0.05)' },
+              { offset: 0, color: t.palette[0] },
+              { offset: 1, color: 'transparent' },
             ]),
+            opacity: 0.18,
           },
-          emphasis: {
-            itemStyle: {
-              borderWidth: 3,
-              borderColor: '#ffffff',
-              shadowColor: 'rgba(59, 130, 246, 0.5)',
-              shadowBlur: 10,
-            },
-          },
-          symbolSize: 6,
         },
         {
           name: 'Citaciones',
           type: 'line',
           data: citations,
           smooth: true,
-          itemStyle: {
-            color: '#EF4444',
-            borderWidth: 2,
-            borderColor: '#ffffff',
-          },
-          lineStyle: {
-            color: '#EF4444',
-            width: 3,
-          },
+          symbolSize: 6,
+          itemStyle: { color: t.palette[3], borderWidth: 2, borderColor: t.surface },
+          lineStyle: { color: t.palette[3], width: 3 },
           areaStyle: {
             color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: 'rgba(239, 68, 68, 0.2)' },
-              { offset: 1, color: 'rgba(239, 68, 68, 0.01)' },
+              { offset: 0, color: t.palette[3] },
+              { offset: 1, color: 'transparent' },
             ]),
+            opacity: 0.12,
           },
-          emphasis: {
-            itemStyle: {
-              borderWidth: 3,
-              borderColor: '#ffffff',
-              shadowColor: 'rgba(239, 68, 68, 0.5)',
-              shadowBlur: 10,
-            },
-          },
-          symbolSize: 6,
         },
       ],
     };
 
-    chartInstance.current.setOption(option);
+    chartInstance.current.setOption(option, { notMerge: true });
 
-    // Handle resize
-    const handleResize = () => {
-      chartInstance.current?.resize();
-    };
+    const ro = new ResizeObserver(() => chartInstance.current?.resize());
+    ro.observe(chartRef.current);
+    return () => ro.disconnect();
+  }, [data, themeVersion]);
 
-    window.addEventListener('resize', handleResize);
-
-    return () => {
-      window.removeEventListener('resize', handleResize);
-    };
-  }, [data]);
+  // Dispose on unmount
+  useEffect(() => () => {
+    chartInstance.current?.dispose();
+    chartInstance.current = null;
+  }, []);
 
   if (!data || data.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
-        <h4 className="font-bold text-lg text-slate-800 mb-4">Publicaciones por Año</h4>
-        <div className="h-80 flex items-center justify-center text-slate-400 rounded-lg bg-slate-50">
+      <div className="card p-6">
+        <h4 className="font-semibold text-base text-text mb-4" style={{ fontFamily: 'var(--font-display)' }}>
+          Publicaciones por Año
+        </h4>
+        <div className="h-80 flex items-center justify-center text-text-muted rounded-lg bg-bg-soft">
           No hay datos para mostrar
         </div>
       </div>
@@ -198,7 +130,7 @@ const PublicationsByYearChart: React.FC<PublicationsByYearChartProps> = ({ data 
   }
 
   return (
-    <div className="w-full bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden hover:shadow-lg transition-shadow">
+    <div className="w-full card overflow-hidden">
       <div className="w-full" ref={chartRef} style={{ height: '400px' }} />
     </div>
   );

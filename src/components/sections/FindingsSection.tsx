@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FiChevronDown, FiCheck, FiAlertCircle, FiInfo } from 'react-icons/fi';
+import { FiCheck, FiAlertCircle, FiInfo } from 'react-icons/fi';
 
 interface FindingsSectionProps {
   positive: string[];
@@ -7,135 +7,128 @@ interface FindingsSectionProps {
   notes: string[];
 }
 
-/**
- * FindingsSection Component
- * Displays professional analysis findings with expandable sections
- */
+type Tone = 'success' | 'danger' | 'neutral';
+
+interface FindingGroupProps {
+  tone: Tone;
+  icon: React.ReactNode;
+  title: string;
+  countLabel: string;
+  items: string[];
+  open: boolean;
+  onToggle: () => void;
+}
+
+const TONE_TOKENS: Record<Tone, { soft: string; fg: string; solid: string }> = {
+  success: { soft: 'var(--color-success-soft)', fg: 'var(--color-success-fg)', solid: 'var(--color-success)' },
+  danger: { soft: 'var(--color-danger-soft)', fg: 'var(--color-danger-fg)', solid: 'var(--color-danger)' },
+  neutral: { soft: 'var(--color-bg-soft)', fg: 'var(--color-text)', solid: 'var(--color-text-muted)' },
+};
+
+const FindingGroup: React.FC<FindingGroupProps> = ({
+  tone,
+  icon,
+  title,
+  countLabel,
+  items,
+  open,
+  onToggle,
+}) => {
+  const t = TONE_TOKENS[tone];
+  return (
+    <div className="w-full card overflow-hidden">
+      <button
+        onClick={onToggle}
+        className="w-full px-5 py-4 flex items-center justify-between gap-3 transition-colors duration-fast"
+        style={{ background: t.soft }}
+        aria-expanded={open}
+      >
+        <div className="flex items-center gap-3 flex-1 min-w-0">
+          <div
+            className="w-8 h-8 rounded-md flex items-center justify-center text-white flex-shrink-0"
+            style={{ background: t.solid }}
+          >
+            {icon}
+          </div>
+          <div className="text-left min-w-0">
+            <h3 className="text-sm font-semibold" style={{ color: t.fg, fontFamily: 'var(--font-display)' }}>
+              {title}
+            </h3>
+            <p className="text-2xs mt-0.5 opacity-80" style={{ color: t.fg }}>
+              {countLabel}
+            </p>
+          </div>
+        </div>
+        <span
+          className={`material-symbols-outlined flex-shrink-0 transition-transform duration-base ${open ? 'rotate-180' : ''}`}
+          style={{ color: t.fg }}
+        >
+          expand_more
+        </span>
+      </button>
+
+      {open && (
+        <div className="px-5 py-4 space-y-3 bg-surface">
+          {items.map((item, index) => (
+            <div key={index} className="flex gap-3">
+              <span className="flex-shrink-0 mt-0.5" style={{ color: t.solid }}>
+                {icon}
+              </span>
+              <p className="text-sm text-text-soft leading-relaxed">{item}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const FindingsSection: React.FC<FindingsSectionProps> = ({ positive, negative, notes }) => {
-  const [expandedSections, setExpandedSections] = useState({
+  const [expanded, setExpanded] = useState({
     positive: positive.length <= 5,
     negative: negative.length <= 5,
     notes: true,
   });
 
-  const toggleSection = (section: keyof typeof expandedSections) => {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }));
-  };
+  const toggle = (key: keyof typeof expanded) =>
+    setExpanded((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
     <div className="w-full space-y-4">
-      {/* Positive Findings */}
       {positive.length > 0 && (
-        <div className="w-full bg-white rounded-lg border border-green-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <button
-            onClick={() => toggleSection('positive')}
-            className="w-full px-6 py-4 bg-gradient-to-r from-green-50 to-emerald-50 border-b border-green-200 flex items-center justify-between hover:from-green-100 hover:to-emerald-100 transition-colors"
-          >
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center text-white flex-shrink-0">
-                <FiCheck size={16} />
-              </div>
-              <div className="text-left min-w-0">
-                <h3 className="font-bold text-lg text-green-900">Aspectos Positivos</h3>
-                <p className="text-xs text-green-600 mt-0.5">{positive.length} hallazgo{positive.length !== 1 ? 's' : ''}</p>
-              </div>
-            </div>
-            <FiChevronDown
-              size={20}
-              className={`text-green-600 transition-transform flex-shrink-0 ml-2 ${
-                expandedSections.positive ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          {expandedSections.positive && (
-            <div className="px-6 py-4 bg-gradient-to-b from-white to-green-50 space-y-3">
-              {positive.map((item, index) => (
-                <div key={index} className="flex gap-3">
-                  <FiCheck className="text-green-600 flex-shrink-0 mt-0.5" size={18} />
-                  <p className="text-sm text-slate-700 leading-relaxed">{item}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <FindingGroup
+          tone="success"
+          icon={<FiCheck size={16} />}
+          title="Aspectos Positivos"
+          countLabel={`${positive.length} hallazgo${positive.length !== 1 ? 's' : ''}`}
+          items={positive}
+          open={expanded.positive}
+          onToggle={() => toggle('positive')}
+        />
       )}
 
-      {/* Negative/Warning Findings */}
       {negative.length > 0 && (
-        <div className="w-full bg-white rounded-lg border border-red-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <button
-            onClick={() => toggleSection('negative')}
-            className="w-full px-6 py-4 bg-gradient-to-r from-red-50 to-orange-50 border-b border-red-200 flex items-center justify-between hover:from-red-100 hover:to-orange-100 transition-colors"
-          >
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white flex-shrink-0">
-                <FiAlertCircle size={16} />
-              </div>
-              <div className="text-left min-w-0">
-                <h3 className="font-bold text-lg text-red-900">Aspectos a Mejorar</h3>
-                <p className="text-xs text-red-600 mt-0.5">{negative.length} área{negative.length !== 1 ? 's' : ''}</p>
-              </div>
-            </div>
-            <FiChevronDown
-              size={20}
-              className={`text-red-600 transition-transform flex-shrink-0 ml-2 ${
-                expandedSections.negative ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          {expandedSections.negative && (
-            <div className="px-6 py-4 bg-gradient-to-b from-white to-red-50 space-y-3">
-              {negative.map((item, index) => (
-                <div key={index} className="flex gap-3">
-                  <FiAlertCircle className="text-red-600 flex-shrink-0 mt-0.5" size={18} />
-                  <p className="text-sm text-slate-700 leading-relaxed">{item}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <FindingGroup
+          tone="danger"
+          icon={<FiAlertCircle size={16} />}
+          title="Aspectos a Mejorar"
+          countLabel={`${negative.length} área${negative.length !== 1 ? 's' : ''}`}
+          items={negative}
+          open={expanded.negative}
+          onToggle={() => toggle('negative')}
+        />
       )}
 
-      {/* Notes */}
       {notes.length > 0 && (
-        <div className="w-full bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
-          <button
-            onClick={() => toggleSection('notes')}
-            className="w-full px-6 py-4 bg-gradient-to-r from-slate-50 to-gray-50 border-b border-slate-200 flex items-center justify-between hover:from-slate-100 hover:to-gray-100 transition-colors"
-          >
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-slate-600 flex items-center justify-center text-white flex-shrink-0">
-                <FiInfo size={16} />
-              </div>
-              <div className="text-left min-w-0">
-                <h3 className="font-bold text-lg text-slate-900">Notas Aclaratorias</h3>
-                <p className="text-xs text-slate-600 mt-0.5">{notes.length} nota{notes.length !== 1 ? 's' : ''}</p>
-              </div>
-            </div>
-            <FiChevronDown
-              size={20}
-              className={`text-slate-600 transition-transform flex-shrink-0 ml-2 ${
-                expandedSections.notes ? 'rotate-180' : ''
-              }`}
-            />
-          </button>
-
-          {expandedSections.notes && (
-            <div className="px-6 py-4 bg-gradient-to-b from-white to-slate-50 space-y-3">
-              {notes.map((item, index) => (
-                <div key={index} className="flex gap-3">
-                  <FiInfo className="text-slate-600 flex-shrink-0 mt-0.5" size={18} />
-                  <p className="text-sm text-slate-700 leading-relaxed">{item}</p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <FindingGroup
+          tone="neutral"
+          icon={<FiInfo size={16} />}
+          title="Notas Aclaratorias"
+          countLabel={`${notes.length} nota${notes.length !== 1 ? 's' : ''}`}
+          items={notes}
+          open={expanded.notes}
+          onToggle={() => toggle('notes')}
+        />
       )}
     </div>
   );

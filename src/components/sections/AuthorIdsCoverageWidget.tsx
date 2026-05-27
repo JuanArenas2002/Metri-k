@@ -24,11 +24,11 @@ const AuthorIdsCoverageWidget: React.FC<AuthorIdsCoverageWidgetProps> = ({
   // ── Skeleton loading ──────────────────────────────────────────────────────
   if (loading) {
     return (
-      <div className="p-6 animate-pulse">
-        <div className="h-7 bg-slate-200 rounded w-2/3 mb-6" />
-        <div className="space-y-4">
+      <div className="p-5">
+        <div className="h-7 w-2/3 rounded shimmer mb-6" />
+        <div className="space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-16 bg-slate-100 rounded-lg" />
+            <div key={i} className="h-16 rounded-lg shimmer" />
           ))}
         </div>
       </div>
@@ -39,18 +39,18 @@ const AuthorIdsCoverageWidget: React.FC<AuthorIdsCoverageWidgetProps> = ({
   if (!authors.length) {
     return (
       <div className="p-10 text-center">
-        <p className="text-sm text-slate-400">No hay investigadores disponibles</p>
+        <p className="text-sm text-text-muted">No hay investigadores disponibles</p>
       </div>
     );
   }
 
   return (
-    <div className="divide-y divide-slate-100">
+    <div>
       {/* Header with stats */}
       <CoverageStatsHeader stats={stats} />
 
       {/* Metrics list */}
-      <div className="divide-y divide-slate-100">
+      <div>
         {stats.metrics.map((metric) => (
           <CoverageMetricItem
             key={metric.platform}
