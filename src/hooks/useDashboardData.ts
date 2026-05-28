@@ -3,7 +3,7 @@ import { api } from '../services/api';
 import { ICONS } from '../constants';
 import type {
   ResearchGroup, Researcher, KPIMetric, SecondaryMetric,
-  LineChartPoint, ChartDataPoint, ODS, PublicationRead,
+  LineChartPoint, ChartDataPoint, ODS, PublicationRead, ProduccionItem,
 } from '../types';
 
 // ─── Adapters ────────────────────────────────────────────────────────────────
@@ -175,6 +175,21 @@ export const useDashboardData = () => {
   const [pubPage, setPubPage] = useState(1);
   const [pubPageSize] = useState(10);
   const [isFetchingPubs, setIsFetchingPubs] = useState(false);
+  const [produccion, setProduccion] = useState<ProduccionItem[]>([]);
+  const [isFetchingProduccion, setIsFetchingProduccion] = useState(false);
+
+  const fetchProduccion = useCallback(async (cod: string) => {
+    if (!cod) return;
+    setIsFetchingProduccion(true);
+    try {
+      const data = await api.getGrupoProduccion(cod);
+      setProduccion(Array.isArray(data?.produccion) ? data.produccion : []);
+    } catch {
+      setProduccion([]);
+    } finally {
+      setIsFetchingProduccion(false);
+    }
+  }, []);
 
   const fetchGroupPublications = useCallback(async (cod: string, page = 1) => {
     if (!cod) return;
@@ -252,6 +267,7 @@ export const useDashboardData = () => {
       // Publicaciones del grupo (usa cod_minciencias del grupo ya adaptado)
       if (groupData.code) {
         fetchGroupPublications(groupData.code);
+        fetchProduccion(groupData.code);
       }
 
     } catch (err) {
@@ -277,9 +293,12 @@ export const useDashboardData = () => {
     pubPage,
     pubPageSize,
     isFetchingPubs,
+    produccion,
+    isFetchingProduccion,
     fetchDashboardData,
     fetchGroupsList,
     fetchGroupPublications,
+    fetchProduccion,
     setGroup,
     setResearchers,
     setKpiMetrics,
