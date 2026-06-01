@@ -27,8 +27,9 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    transition: background-color var(--duration-base) var(--ease-out),
-                color var(--duration-base) var(--ease-out);
+    /* Theme switch instantáneo a propósito: una transición aquí fuerza al
+       navegador a re-rasterizar el backdrop-blur del header sticky en cada
+       frame de la animación, lo que satura el render. */
   }
 
   h1, h2, h3, h4, h5, h6 {

@@ -1,7 +1,11 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import App from './App'
+import GroupsOverviewDashboard from './pages/GroupsOverviewDashboard'
 import GroupsDashboard from './pages/GroupsDashboard'
 import GroupsList from './pages/GroupsList'
+import GrafoRelacionesPage from './pages/GrafoRelacionesPage'
+import RelacionEmpresarialDashboard from './pages/RelacionEmpresarialDashboard'
+import HistorialConvocatoriasPage from './pages/HistorialConvocatoriasPage'
 import ResearcherProfile from './pages/ResearcherProfile'
 import ResearchersList from './pages/ResearchersList'
 import ProductsList from './pages/ProductsList'
@@ -30,7 +34,19 @@ export const router = createBrowserRouter([
       },
       {
         path: 'grupos',
+        element: <GroupsOverviewDashboard />
+      },
+      {
+        path: 'grupos/lista',
         element: <GroupsList />
+      },
+      {
+        path: 'grupos/resumen',
+        element: <RelacionEmpresarialDashboard />
+      },
+      {
+        path: 'grupos/grafo',
+        element: <GrafoRelacionesPage />
       },
       {
         path: 'grupos/:cod',
@@ -91,6 +107,10 @@ export const router = createBrowserRouter([
       {
         path: 'estadisticas',
         element: <StatisticsPage />
+      },
+      {
+        path: 'historial',
+        element: <HistorialConvocatoriasPage />
       },
       {
         path: 'procedimientos',

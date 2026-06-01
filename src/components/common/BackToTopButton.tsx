@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from '@juanarenas31/metrik-ui';
 
 interface Props {
   /** Scroll threshold in px before the button appears. */
@@ -7,12 +8,6 @@ interface Props {
   label?: string;
 }
 
-/**
- * BackToTopButton — Soft SaaS floating action.
- *
- * Square-rounded surface card that lifts into view after `threshold` px of
- * scroll. Reads tokens, so it follows the active theme automatically.
- */
 export default function BackToTopButton({
   threshold = 280,
   position = 'bottom-right',
@@ -33,21 +28,15 @@ export default function BackToTopButton({
   };
 
   return (
-    <button
-      type="button"
+    <Button
+      variant="secondary"
+      size="icon"
       onClick={handleClick}
       aria-label={label}
       title={label}
       className={[
-        'fixed bottom-5 z-overlay',
-        'group flex items-center justify-center',
-        'w-10 h-10 rounded-full',
-        'bg-surface text-text-soft',
-        'border border-border',
-        'shadow-md hover:shadow-lg',
-        'transition-all duration-base ease-out-soft',
-        'hover:text-accent hover:border-accent hover:-translate-y-0.5',
-        'focus:outline-none focus-visible:shadow-focus',
+        'group fixed bottom-5 z-overlay rounded-full shadow-md hover:shadow-lg',
+        'transition-all duration-base ease-metrik hover:-translate-y-0.5',
         position === 'bottom-left' ? 'left-5' : 'right-5',
         visible
           ? 'opacity-100 translate-y-0 pointer-events-auto'
@@ -60,6 +49,6 @@ export default function BackToTopButton({
       >
         arrow_upward
       </span>
-    </button>
+    </Button>
   );
 }

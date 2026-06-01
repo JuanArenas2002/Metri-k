@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import { Button } from '@juanarenas31/metrik-ui';
 import { SIDEBAR_ITEMS, ICONS } from '../../constants';
 import type { User } from '../../types';
 
@@ -9,9 +10,20 @@ interface SidebarProps {
   onClose?: () => void;
   onCollapsedChange?: (collapsed: boolean) => void;
   badgeCounts?: Record<string, number>;
+  /** Controla el colapso externamente (si se pasa, el estado es controlado) */
+  collapsed?: boolean;
+  /** Estado inicial de colapso (solo para uncontrolled) */
+  defaultCollapsed?: boolean;
 }
 
 type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
+type SidebarChild = { id: string; href: string; label: string; icon: string };
+
+function getChildren(item: SidebarItem): SidebarChild[] {
+  return 'children' in item && Array.isArray(item.children)
+    ? (item.children as SidebarChild[])
+    : [];
+}
 
 function hasActiveChild(item: SidebarItem, pathname: string): boolean {
   return (
@@ -26,29 +38,15 @@ function hasActiveChild(item: SidebarItem, pathname: string): boolean {
 
 const BrandMark: React.FC<{ collapsed: boolean }> = ({ collapsed }) => (
   <div className={`flex items-center gap-2.5 ${collapsed ? 'justify-center' : ''}`}>
-    <div
-      className="relative flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center"
-      style={{
-        background:
-          'linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%)',
-      }}
-    >
-      <span
-        className="text-white font-semibold tracking-tight"
-        style={{ fontSize: '13px', lineHeight: 1 }}
-      >
+    <div className="relative flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center bg-gradient-to-br from-primary to-primary-hover ring-1 ring-inset ring-white/20">
+      <span className="text-primary-fg font-semibold tracking-tight text-[13px] leading-none">
         Mk
       </span>
-      <div
-        aria-hidden
-        className="absolute inset-0 rounded-md pointer-events-none"
-        style={{ boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.18)' }}
-      />
     </div>
     {!collapsed && (
       <div className="flex flex-col leading-tight min-w-0">
-        <span className="text-sm font-semibold tracking-tight text-text truncate">Metri-K</span>
-        <span className="text-2xs text-text-faint truncate">Research Analytics</span>
+        <span className="text-sm font-semibold tracking-tight text-fg truncate">Metri-K</span>
+        <span className="text-[11px] text-fg-subtle truncate">Research Analytics</span>
       </div>
     )}
   </div>
@@ -64,7 +62,7 @@ interface NavItemProps {
 
 const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => {
   const location = useLocation();
-  const children = 'children' in item && Array.isArray(item.children) ? item.children : [];
+  const children = getChildren(item);
   const hasChildren = children.length > 0;
   const childActive = hasActiveChild(item, location.pathname);
   const [open, setOpen] = useState(false);
@@ -94,11 +92,11 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
             return [
               'relative flex items-center gap-2.5 flex-1 min-w-0',
               'px-2.5 py-1.5 rounded-md',
-              'transition-colors duration-fast ease-out-soft cursor-pointer',
+              'transition-colors duration-fast ease-metrik cursor-pointer',
               isCollapsed ? 'justify-center px-0' : '',
               active
-                ? 'bg-bg-soft text-text font-medium'
-                : 'text-text-muted hover:text-text hover:bg-[var(--color-hover)]',
+                ? 'bg-surface-muted text-fg font-medium'
+                : 'text-fg-muted hover:text-fg hover:bg-surface-muted',
             ].join(' ');
           }}
         >
@@ -110,7 +108,7 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
                   className={[
                     'material-symbols-outlined text-[18px] flex-shrink-0',
                     'transition-colors duration-fast',
-                    active ? 'text-accent' : 'text-text-faint group-hover/row:text-text-soft',
+                    active ? 'text-primary' : 'text-fg-subtle group-hover/row:text-fg-muted',
                   ].join(' ')}
                   style={{
                     fontVariationSettings: active
@@ -128,10 +126,12 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
                 {/* Badge for parent (sum of children) when collapsed */}
                 {isCollapsed && parentBadge > 0 && (
                   <span
-                    className="absolute top-1 right-1 min-w-[6px] h-[6px] rounded-full"
-                    style={{ background: 'var(--color-accent)' }}
+                    className="absolute top-1 right-1 min-w-[6px] h-[6px] rounded-full bg-primary"
                     aria-label={`${parentBadge} elementos`}
-                  />
+                    role="img"
+                  >
+                    <span className="sr-only">{parentBadge} elementos</span>
+                  </span>
                 )}
               </>
             );
@@ -144,17 +144,18 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
             className={[
               'flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-sm',
               'transition-colors duration-fast cursor-pointer',
-              'text-text-faint hover:text-text hover:bg-[var(--color-hover)]',
+              'text-fg-subtle hover:text-fg hover:bg-surface-muted',
             ].join(' ')}
             title={open ? 'Colapsar' : 'Expandir'}
             aria-expanded={open}
+            aria-controls={`submenu-${item.id}`}
           >
             <svg
               width="10"
               height="10"
               viewBox="0 0 12 12"
               fill="none"
-              className={`transition-transform duration-base ease-out-soft ${
+              className={`transition-transform duration-base ease-metrik ${
                 open ? 'rotate-90' : 'rotate-0'
               }`}
             >
@@ -170,12 +171,13 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
         )}
       </div>
 
-      {/* Children */}
       {!isCollapsed && hasChildren && (
         <div
-          className={`overflow-hidden transition-[max-height,opacity] duration-base ease-out-soft ${
+          id={`submenu-${item.id}`}
+          className={`overflow-hidden transition-[max-height,opacity] duration-base ease-metrik ${
             open ? 'max-h-64 opacity-100' : 'max-h-0 opacity-0'
           }`}
+          aria-hidden={!open}
         >
           <div className="mt-0.5 ml-3.5 pl-3 py-0.5 space-y-px border-l border-border">
             {children.map((child) => {
@@ -190,8 +192,8 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
                       'flex items-center gap-2.5 px-2.5 py-1.5 rounded-md',
                       'text-[13px] transition-colors duration-fast cursor-pointer',
                       isActive
-                        ? 'bg-accent-soft text-accent font-medium'
-                        : 'text-text-muted hover:text-text hover:bg-[var(--color-hover)]',
+                        ? 'bg-primary-soft text-primary font-medium'
+                        : 'text-fg-muted hover:text-fg hover:bg-surface-muted',
                     ].join(' ')
                   }
                 >
@@ -200,7 +202,7 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
                       <span
                         className={[
                           'material-symbols-outlined text-[15px] flex-shrink-0',
-                          isActive ? 'text-accent' : 'text-text-faint',
+                          isActive ? 'text-primary' : 'text-fg-subtle',
                         ].join(' ')}
                         style={{
                           fontVariationSettings: isActive
@@ -213,16 +215,12 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
                       <span className="truncate flex-1">{child.label}</span>
                       {badge > 0 && (
                         <span
-                          className="flex-shrink-0 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-medium tabular-nums flex items-center justify-center"
-                          style={{
-                            background: isActive ? 'var(--color-accent)' : 'var(--color-bg-soft)',
-                            color: isActive
-                              ? 'var(--color-accent-fg)'
-                              : 'var(--color-text-muted)',
-                            border: isActive
-                              ? 'none'
-                              : 'var(--border-thin) solid var(--color-border)',
-                          }}
+                          className={[
+                            'flex-shrink-0 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-medium tabular-nums flex items-center justify-center border',
+                            isActive
+                              ? 'bg-primary text-primary-fg border-transparent'
+                              : 'bg-surface-muted text-fg-muted border-border',
+                          ].join(' ')}
                         >
                           {badge > 99 ? '99+' : badge}
                         </span>
@@ -241,18 +239,18 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
 
 /* ── Section Label ──────────────────────────────────────────────────── */
 
-const SectionLabel: React.FC<{ label: string; collapsed: boolean }> = ({ label, collapsed }) => {
+function SectionLabel({ label, collapsed }: { label: string; collapsed: boolean }) {
   if (collapsed) {
     return <div className="my-2 mx-2.5 h-px bg-border" />;
   }
   return (
     <div className="px-2.5 pt-4 pb-1.5">
-      <span className="text-[10.5px] uppercase tracking-uppercase font-medium text-text-faint select-none">
+      <span className="text-[10.5px] uppercase tracking-widest font-medium text-fg-subtle select-none">
         {label}
       </span>
     </div>
   );
-};
+}
 
 /* ── Sidebar ────────────────────────────────────────────────────────── */
 
@@ -262,34 +260,92 @@ const Sidebar: React.FC<SidebarProps> = ({
   onClose,
   onCollapsedChange,
   badgeCounts,
+  collapsed,
+  defaultCollapsed,
 }) => {
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const asideRef = useRef<HTMLElement | null>(null);
+  const previouslyFocused = useRef<HTMLElement | null>(null);
+
+  const [isCollapsed, setIsCollapsed] = useState<boolean>(() => collapsed ?? defaultCollapsed ?? false);
+
+  // Sync when `collapsed` prop is controlled
+  useEffect(() => {
+    if (typeof collapsed === 'boolean') setIsCollapsed(collapsed);
+  }, [collapsed]);
 
   const toggleCollapse = () => {
     const next = !isCollapsed;
-    setIsCollapsed(next);
-    onCollapsedChange?.(next);
+    // If controlled from outside, don't set state locally
+    if (typeof collapsed === 'boolean') {
+      onCollapsedChange?.(next);
+    } else {
+      setIsCollapsed(next);
+      onCollapsedChange?.(next);
+    }
   };
 
-  const menuItems = SIDEBAR_ITEMS.slice(0, 4);
-  const toolItems = SIDEBAR_ITEMS.slice(4);
+  // Separate items by `section` instead of slicing
+  const menuItems = (SIDEBAR_ITEMS as readonly any[]).filter((i) => (i.section ?? 'menu') === 'menu');
+  const toolItems = (SIDEBAR_ITEMS as readonly any[]).filter((i) => i.section === 'tools');
+
+  // Focus trap & Escape handling when mobile panel is open
+  useEffect(() => {
+    if (!isOpen) return;
+    previouslyFocused.current = document.activeElement as HTMLElement | null;
+
+    const el = asideRef.current;
+    // focus first focusable inside
+    const focusable = el
+      ? Array.from(el.querySelectorAll('a,button,input,select,textarea,[tabindex]:not([tabindex="-1"])') as NodeListOf<HTMLElement>).filter((n) => !n.hasAttribute('disabled'))
+      : [];
+    if (focusable.length) focusable[0].focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose?.();
+      // simple trap: handle Tab to keep focus inside
+      if (e.key === 'Tab' && el) {
+        const nodes = Array.from(el.querySelectorAll('a,button,input,select,textarea,[tabindex]:not([tabindex="-1"])') as NodeListOf<HTMLElement>).filter((n) => !n.hasAttribute('disabled'));
+        if (nodes.length === 0) return;
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      previouslyFocused.current?.focus?.();
+    };
+  }, [isOpen, onClose]);
 
   return (
     <>
       {/* Mobile backdrop */}
       <div
-        className={`fixed inset-0 z-drawer bg-text/30 backdrop-blur-sm lg:hidden transition-opacity duration-base ${
+        role="button"
+        aria-label="Cerrar menú"
+        aria-hidden={!isOpen}
+        className={`fixed inset-0 z-overlay bg-fg/30 backdrop-blur-sm lg:hidden transition-opacity duration-base ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onClose}
       />
 
       <aside
+        ref={asideRef}
         className={[
-          'fixed left-0 top-0 h-full flex flex-col z-sidebar',
+          'fixed left-0 top-0 h-full flex flex-col z-modal',
           'overflow-x-hidden bg-surface',
-          'transition-[width,transform] duration-base ease-out-soft',
-          isCollapsed ? 'w-[var(--layout-sidebar-w-collapsed)]' : 'w-[var(--layout-sidebar-w)]',
+          'transition-[width,transform] duration-base ease-metrik',
+          isCollapsed ? 'w-16' : 'w-60',
           isOpen ? 'translate-x-0' : '-translate-x-full',
           'lg:translate-x-0',
           'border-r border-border',
@@ -297,52 +353,58 @@ const Sidebar: React.FC<SidebarProps> = ({
       >
         {/* ── Top: brand + collapse ── */}
         <div
-          className={`flex items-center px-3 flex-shrink-0 border-b border-border ${
+          className={`flex items-center h-14 px-3 flex-shrink-0 border-b border-border ${
             isCollapsed ? 'justify-center' : 'justify-between'
           }`}
-          style={{ height: 'var(--layout-header-h)' }}
         >
           <BrandMark collapsed={isCollapsed} />
 
-          {!isCollapsed && (
-            <button
+            {!isCollapsed && (
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={toggleCollapse}
-              className="hidden lg:flex items-center justify-center w-7 h-7 rounded-sm text-text-faint hover:text-text hover:bg-[var(--color-hover)] transition-colors duration-fast cursor-pointer"
+              className="hidden lg:inline-flex h-7 w-7"
               aria-label="Colapsar barra lateral"
               title="Colapsar"
+              aria-controls="sidebar-nav"
             >
-              <span className="material-symbols-outlined text-[17px]">
-                {ICONS.MENU_OPEN}
-              </span>
-            </button>
+              <span className="material-symbols-outlined text-[17px]">{ICONS.MENU_OPEN}</span>
+            </Button>
           )}
 
           {/* Mobile close */}
           {!isCollapsed && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={onClose}
-              className="lg:hidden flex items-center justify-center w-7 h-7 rounded-sm text-text-faint hover:text-text hover:bg-[var(--color-hover)] transition-colors duration-fast cursor-pointer"
+              className="lg:hidden h-7 w-7"
               aria-label="Cerrar"
             >
               <span className="material-symbols-outlined text-[17px]">close</span>
-            </button>
+            </Button>
           )}
         </div>
 
         {/* Expand button — visible only when collapsed (desktop) */}
         {isCollapsed && (
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={toggleCollapse}
-            className="hidden lg:flex absolute left-1/2 -translate-x-1/2 top-[68px] items-center justify-center w-7 h-7 rounded-sm text-text-faint hover:text-text hover:bg-[var(--color-hover)] transition-colors duration-fast cursor-pointer"
+            className="hidden lg:inline-flex absolute left-1/2 -translate-x-1/2 top-[68px] h-7 w-7"
             aria-label="Expandir"
             title="Expandir"
+            aria-controls="sidebar-nav"
           >
             <span className="material-symbols-outlined text-[17px]">{ICONS.MENU}</span>
-          </button>
+          </Button>
         )}
 
         {/* ── Navigation ── */}
         <nav
+          id="sidebar-nav"
           className="flex-1 overflow-y-auto px-2 py-2"
           style={isCollapsed ? { paddingTop: '36px' } : undefined}
         >
@@ -375,14 +437,10 @@ const Sidebar: React.FC<SidebarProps> = ({
         {/* ── User card ── */}
         {user && (
           <div className="p-2 flex-shrink-0 border-t border-border">
-            <button
-              type="button"
-              className={[
-                'w-full flex items-center gap-2.5 p-1.5 rounded-md',
-                'transition-colors duration-fast cursor-pointer',
-                'hover:bg-[var(--color-hover)]',
-                isCollapsed ? 'justify-center' : '',
-              ].join(' ')}
+            <Button
+              variant="ghost"
+              fullWidth
+              className={`h-auto justify-start gap-2.5 p-1.5 ${isCollapsed ? 'justify-center' : ''}`}
               title={isCollapsed ? user.username : undefined}
             >
               {user.avatar ? (
@@ -392,30 +450,24 @@ const Sidebar: React.FC<SidebarProps> = ({
                   className="w-7 h-7 rounded-full flex-shrink-0 object-cover ring-1 ring-border"
                 />
               ) : (
-                <div
-                  className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-[11px] font-semibold text-white"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%)',
-                  }}
-                >
+                <span className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center text-[11px] font-semibold text-primary-fg bg-gradient-to-br from-primary to-primary-hover">
                   {user.username.charAt(0).toUpperCase()}
-                </div>
+                </span>
               )}
               {!isCollapsed && (
                 <>
-                  <div className="min-w-0 flex-1 text-left">
-                    <p className="text-[13px] font-medium truncate text-text">
+                  <span className="min-w-0 flex-1 text-left">
+                    <span className="block text-[13px] font-medium truncate text-fg">
                       {user.username}
-                    </p>
-                    <p className="text-[11px] truncate text-text-muted">{user.role}</p>
-                  </div>
-                  <span className="material-symbols-outlined text-[15px] text-text-faint flex-shrink-0">
+                    </span>
+                    <span className="block text-[11px] truncate text-fg-muted">{user.role}</span>
+                  </span>
+                  <span className="material-symbols-outlined text-[15px] text-fg-subtle flex-shrink-0">
                     unfold_more
                   </span>
                 </>
               )}
-            </button>
+            </Button>
           </div>
         )}
       </aside>

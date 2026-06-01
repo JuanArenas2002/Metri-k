@@ -9,7 +9,7 @@
  * ========================================================================== */
 
 :root,
-[data-theme="light"] {
+.light {
   /* ── BACKGROUNDS ──────────────────────────────────────────────────── */
   --color-bg:                  #fafaf9;     /* canvas — warm off-white   */
   --color-bg-soft:             #f4f4f5;     /* sunken sections           */
@@ -63,19 +63,19 @@
      Higher in dark mode because low alpha on dark bg disappears.        */
   --ghost-opacity:             0.07;
 
-  /* ── CHART PALETTE ────────────────────────────────────────────────── */
-  --chart-1:          #6366f1;   /* indigo  */
-  --chart-2:          #10b981;   /* emerald */
-  --chart-3:          #f59e0b;   /* amber   */
-  --chart-4:          #f43f5e;   /* rose    */
-  --chart-5:          #0ea5e9;   /* sky     */
-  --chart-6:          #8b5cf6;   /* violet  */
-  --chart-7:          #14b8a6;   /* teal    */
-  --chart-8:          #71717a;   /* zinc    */
-  --chart-grid:       #e7e5e4;
-  --chart-axis:       #71717a;
-  --chart-tooltip-bg: #0a0a0a;
-  --chart-tooltip-fg: #fafafa;
+  /* ── CHART PALETTE · mapeada a tokens oficiales metrik (teal/coral/amber) ─ */
+  --chart-1:          var(--metrik-teal-500);
+  --chart-2:          var(--metrik-coral-500);
+  --chart-3:          var(--metrik-amber-500);
+  --chart-4:          var(--metrik-teal-700);
+  --chart-5:          var(--metrik-coral-700);
+  --chart-6:          var(--metrik-teal-300);
+  --chart-7:          var(--metrik-coral-300);
+  --chart-8:          var(--metrik-slate-500);
+  --chart-grid:       var(--metrik-border);
+  --chart-axis:       var(--metrik-fg-muted);
+  --chart-tooltip-bg: var(--metrik-fg);
+  --chart-tooltip-fg: var(--metrik-surface);
 
   color-scheme: light;
 }
@@ -83,7 +83,7 @@
 /* ────────────────────────────────────────────────────────────────────────
  * DARK THEME
  * ──────────────────────────────────────────────────────────────────── */
-[data-theme="dark"] {
+.dark {
   /* Surface hierarchy (low → high elevation):
    *   bg          canvas (deepest)
    *   surface     elevated cards (one step up)
@@ -136,18 +136,19 @@
   /* Dark mode needs more alpha for ghosts to remain visible on near-black bg */
   --ghost-opacity:             0.14;
 
-  --chart-1:          #818cf8;
-  --chart-2:          #34d399;
-  --chart-3:          #fbbf24;
-  --chart-4:          #fb7185;
-  --chart-5:          #38bdf8;
-  --chart-6:          #a78bfa;
-  --chart-7:          #2dd4bf;
-  --chart-8:          #a1a1aa;
-  --chart-grid:       #262626;
-  --chart-axis:       #71717a;
-  --chart-tooltip-bg: #fafafa;
-  --chart-tooltip-fg: #0a0a0a;
+  /* Chart palette → tokens metrik (auto-adaptan a dark vía .dark de metrik) */
+  --chart-1:          var(--metrik-teal-500);
+  --chart-2:          var(--metrik-coral-500);
+  --chart-3:          var(--metrik-amber-500);
+  --chart-4:          var(--metrik-teal-700);
+  --chart-5:          var(--metrik-coral-700);
+  --chart-6:          var(--metrik-teal-300);
+  --chart-7:          var(--metrik-coral-300);
+  --chart-8:          var(--metrik-slate-500);
+  --chart-grid:       var(--metrik-border);
+  --chart-axis:       var(--metrik-fg-muted);
+  --chart-tooltip-bg: var(--metrik-fg);
+  --chart-tooltip-fg: var(--metrik-surface);
 
   color-scheme: dark;
 }

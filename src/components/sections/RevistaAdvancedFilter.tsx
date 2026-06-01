@@ -4,7 +4,27 @@ import {
   FiFilter, FiX, FiChevronDown, FiDownload,
 } from 'react-icons/fi';
 import ReactCountryFlag from 'react-country-flag';
-import openAccessLogo  from '../../assets/open-access.svg';
+import {
+  Card,
+  Button,
+  Badge,
+  Input,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  RadioGroup,
+  RadioGroupItem,
+  Label,
+  Slider,
+  Skeleton,
+  EmptyState,
+  Alert,
+  toast,
+  type BadgeProps,
+} from '@juanarenas31/metrik-ui';
+import openAccessLogo from '../../assets/open-access.svg';
 import closedAccessLogo from '../../assets/closed-access.svg';
 import RevistaDetail from './RevistaDetail';
 import { ClasificacionTematica } from './ClasificacionTematica';
@@ -17,13 +37,33 @@ import type { FiltroState, Cuartil } from '../../hooks/useRevistaFiltro';
 import type { RevistaFiltroItem } from '../../types';
 import { getCountryISO2 } from '../../utils/paisISO';
 
+const ALL = '__all__'; // sentinel para Radix Select
+
+type Tone = NonNullable<BadgeProps['tone']>;
+
+// Cuartil → tono semántico oficial.
+const CUARTIL_TONE: Record<string, Tone> = { Q1: 'success', Q2: 'primary', Q3: 'warning', Q4: 'danger' };
+function cuartilTone(q: string): Tone {
+  return CUARTIL_TONE[q.toUpperCase()] ?? 'neutral';
+}
+
+// Clases token para el toggle de cuartil (color con significado de dominio).
+const CUARTIL_TOGGLE: Record<string, string> = {
+  Q1: 'bg-success/10 text-success border-success/40',
+  Q2: 'bg-primary/10 text-primary border-primary/40',
+  Q3: 'bg-warning/10 text-warning border-warning/40',
+  Q4: 'bg-danger/10 text-danger border-danger/40',
+};
+
 type ChipDef = {
   key: string;
   label: string;
   value: string;
-  color?: { bg: string; color: string };
+  tone?: Tone;
   remove: (prev: FiltroState) => FiltroState;
 };
+
+const sectionLabel = 'block text-2xs font-bold uppercase tracking-wider text-fg-muted mb-1.5';
 
 function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -38,7 +78,7 @@ function HighlightMatch({ text, query }: { text: string; query: string }) {
   return (
     <>
       {text.slice(0, idx)}
-      <mark style={{ background: 'rgba(59,130,246,0.18)', color: '#1E3A8A', fontWeight: 700, borderRadius: 3, padding: '0 1px' }}>
+      <mark className="bg-primary/20 text-primary font-bold rounded-sm px-px">
         {text.slice(idx, idx + query.length)}
       </mark>
       {text.slice(idx + query.length)}
@@ -50,62 +90,8 @@ function getPaisIso2(revista: RevistaFiltroItem): string | null {
   return getCountryISO2(revista.pais, revista.pais_iso2);
 }
 
-// ── Range slider styles ───────────────────────────────────────────────────────
-const RANGE_STYLES = `
-  .rv-range {
-    -webkit-appearance: none; appearance: none;
-    position: absolute; width: 100%; height: 4px;
-    background: transparent; pointer-events: none;
-    top: 50%; transform: translateY(-50%); margin: 0; padding: 0; outline: none;
-  }
-  .rv-range::-webkit-slider-thumb {
-    -webkit-appearance: none; appearance: none;
-    width: 16px; height: 16px; border-radius: 50%;
-    background: white; border: 2.5px solid #3B82F6;
-    box-shadow: 0 1px 6px rgba(59,130,246,0.35);
-    pointer-events: all; cursor: pointer;
-    transition: transform 0.1s;
-  }
-  .rv-range::-webkit-slider-thumb:hover { transform: scale(1.15); }
-  .rv-range::-moz-range-thumb {
-    width: 16px; height: 16px; border-radius: 50%;
-    background: white; border: 2.5px solid #3B82F6;
-    box-shadow: 0 1px 6px rgba(59,130,246,0.35);
-    pointer-events: all; cursor: pointer;
-  }
-  @keyframes rv-spin { to { transform: rotate(360deg); } }
-  @keyframes rv-toast-in {
-    from { opacity: 0; transform: translateY(8px); }
-    to   { opacity: 1; transform: translateY(0); }
-  }
-`;
-
-
-
-const INPUT_STYLE: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.9)',
-  border: '1.5px solid rgba(203,213,225,0.6)',
-  color: '#0F172A',
-  borderRadius: 8,
-  padding: '6px 10px',
-  fontSize: 13,
-  width: '100%',
-  outline: 'none',
-  boxSizing: 'border-box',
-};
-
-const SECTION_LABEL: React.CSSProperties = {
-  fontSize: 10,
-  fontWeight: 700,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-  color: '#94A3B8',
-  display: 'block',
-  marginBottom: 6,
-};
-
-// ── Dual range slider ─────────────────────────────────────────────────────────
-function RangeSlider({
+// ── Dual range slider (metrik Slider) ──────────────────────────────────────────
+function RangeField({
   min, max, valueMin, valueMax, step = 1,
   onChangeMin, onChangeMax, formatLabel,
 }: {
@@ -116,51 +102,27 @@ function RangeSlider({
   onChangeMax: (v: number) => void;
   formatLabel?: (v: number) => string;
 }) {
-  const fmt   = formatLabel ?? String;
-  const range = max - min || 1;
-  const pMin  = ((valueMin - min) / range) * 100;
-  const pMax  = ((valueMax - min) / range) * 100;
-
+  const fmt = formatLabel ?? String;
   return (
     <div>
-      {/* Current values */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ fontSize: 12, fontWeight: 600, color: '#1E40AF' }}>{fmt(valueMin)}</span>
-        <span style={{ fontSize: 12, fontWeight: 600, color: '#1E40AF' }}>{fmt(valueMax)}</span>
+      <div className="flex justify-between mb-2.5">
+        <span className="text-xs font-semibold text-primary">{fmt(valueMin)}</span>
+        <span className="text-xs font-semibold text-primary">{fmt(valueMax)}</span>
       </div>
-
-      {/* Track + thumbs */}
-      <div style={{ position: 'relative', height: 24 }}>
-        {/* Filled track */}
-        <div style={{
-          position: 'absolute', top: '50%', transform: 'translateY(-50%)',
-          left: 0, right: 0, height: 4, borderRadius: 2, pointerEvents: 'none',
-          background: `linear-gradient(to right,
-            #E2E8F0 ${pMin}%,
-            #3B82F6 ${pMin}%,
-            #3B82F6 ${pMax}%,
-            #E2E8F0 ${pMax}%)`,
-        }} />
-        {/* Min thumb */}
-        <input
-          type="range" className="rv-range"
-          min={min} max={max} step={step} value={valueMin}
-          style={{ zIndex: valueMin >= valueMax - (range * 0.05) ? 5 : 3 }}
-          onChange={e => { const v = +e.target.value; if (v <= valueMax) onChangeMin(v); }}
-        />
-        {/* Max thumb */}
-        <input
-          type="range" className="rv-range"
-          min={min} max={max} step={step} value={valueMax}
-          style={{ zIndex: 4 }}
-          onChange={e => { const v = +e.target.value; if (v >= valueMin) onChangeMax(v); }}
-        />
-      </div>
-
-      {/* Extremes labels */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4 }}>
-        <span style={{ fontSize: 10, color: '#94A3B8' }}>{fmt(min)}</span>
-        <span style={{ fontSize: 10, color: '#94A3B8' }}>{fmt(max)}</span>
+      <Slider
+        min={min}
+        max={max}
+        step={step}
+        value={[valueMin, valueMax]}
+        onValueChange={(vals) => {
+          const [a, b] = vals as number[];
+          if (a !== valueMin) onChangeMin(a);
+          if (b !== valueMax) onChangeMax(b);
+        }}
+      />
+      <div className="flex justify-between mt-1.5">
+        <span className="text-2xs text-fg-muted">{fmt(min)}</span>
+        <span className="text-2xs text-fg-muted">{fmt(max)}</span>
       </div>
     </div>
   );
@@ -173,153 +135,113 @@ function getIssn(r: RevistaFiltroItem): string | null {
   return raw;
 }
 
-const QUARTIL_COLORS: Record<string, { bg: string; color: string }> = {
-  Q1: { bg: 'rgba(5,150,105,0.12)',  color: '#065F46' },
-  Q2: { bg: 'rgba(59,130,246,0.12)', color: '#1E40AF' },
-  Q3: { bg: 'rgba(245,158,11,0.12)', color: '#92400E' },
-  Q4: { bg: 'rgba(239,68,68,0.10)',  color: '#991B1B' },
-};
-
 function QuartilBadge({ cuartil, anio }: { cuartil: string; anio: number | null }) {
-  const q = cuartil.toUpperCase();
-  const colors = QUARTIL_COLORS[q] ?? { bg: 'rgba(100,116,139,0.1)', color: '#475569' };
   return (
-    <div style={{ textAlign: 'center' }}>
-      <div style={{
-        fontSize: 13, fontWeight: 800, letterSpacing: '-0.01em',
-        background: colors.bg, color: colors.color,
-        borderRadius: 6, padding: '3px 10px', lineHeight: 1.3,
-      }}>
-        {q}
-      </div>
-      {anio && <div style={{ fontSize: 9, color: '#94A3B8', marginTop: 2 }}>{anio}</div>}
+    <div className="text-center">
+      <Badge tone={cuartilTone(cuartil)} size="sm" className="font-extrabold">
+        {cuartil.toUpperCase()}
+      </Badge>
+      {anio && <div className="text-2xs text-fg-muted mt-0.5">{anio}</div>}
     </div>
   );
 }
 
 // ── Result card ───────────────────────────────────────────────────────────────
 function ResultCard({ revista, onClick, filtroAplicado }: { revista: RevistaFiltroItem; onClick: () => void; filtroAplicado: FiltroState }) {
-  const issn    = getIssn(revista);
-  const areas   = Array.isArray(revista.areas_tematicas) ? revista.areas_tematicas : [];
-  const iso2    = getPaisIso2(revista);
+  const issn = getIssn(revista);
+  const areas = Array.isArray(revista.areas_tematicas) ? revista.areas_tematicas : [];
+  const iso2 = getPaisIso2(revista);
 
   const filtroTags: { label: string; value: string }[] = [];
   if (filtroAplicado.frecuencia) filtroTags.push({ label: 'Frecuencia', value: capitalize(filtroAplicado.frecuencia) });
-  if (revista.apc_usd != null)   filtroTags.push({ label: 'APC', value: `$${revista.apc_usd.toLocaleString()}` });
+  if (revista.apc_usd != null) filtroTags.push({ label: 'APC', value: `$${revista.apc_usd.toLocaleString()}` });
 
   return (
-    <div
+    <Card
       onClick={issn ? onClick : undefined}
-      style={{
-        background: issn ? 'rgba(255,255,255,0.9)' : 'rgba(248,250,252,0.8)',
-        border: '1.5px solid rgba(203,213,225,0.5)',
-        borderRadius: 14, padding: '14px 16px',
-        boxShadow: '0 1px 4px rgba(15,23,42,0.04)',
-        opacity: issn ? 1 : 0.75,
-        cursor: issn ? 'pointer' : 'default',
-        transition: 'border-color 0.15s, box-shadow 0.15s',
-      }}
-      onMouseEnter={e => {
-        if (!issn) return;
-        const el = e.currentTarget as HTMLElement;
-        el.style.borderColor = 'rgba(59,130,246,0.4)';
-        el.style.boxShadow   = '0 4px 12px rgba(30,64,175,0.1)';
-      }}
-      onMouseLeave={e => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.borderColor = 'rgba(203,213,225,0.5)';
-        el.style.boxShadow   = '0 1px 4px rgba(15,23,42,0.04)';
-      }}
+      className={`p-0 overflow-hidden transition-shadow ${
+        issn ? 'cursor-pointer hover:border-primary/40 hover:shadow-md' : 'opacity-75 cursor-default'
+      }`}
     >
-      <div style={{ display: 'flex', gap: 12, alignItems: 'stretch' }}>
-
+      <div className="flex gap-3 items-stretch">
         {/* ── Left: main content ── */}
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="flex-1 min-w-0 p-3.5">
           {/* Title */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
-            <span style={{ fontWeight: 600, fontSize: 13, color: '#1E3A8A', lineHeight: 1.35 }}>
-              {revista.titulo}
-            </span>
-            {revista.open_access === true  && <img src={openAccessLogo}   alt="Open Access" title="Open Access" style={{ width: 16, height: 16, flexShrink: 0, display: 'block' }} />}
-            {revista.open_access === false && <img src={closedAccessLogo} alt="Cerrado"     title="Cerrado"     style={{ width: 16, height: 16, flexShrink: 0, display: 'block' }} />}
+          <div className="flex items-center gap-1.5 flex-wrap mb-2">
+            <span className="font-semibold text-[13px] text-fg leading-snug">{revista.titulo}</span>
+            {revista.open_access === true && (
+              <img src={openAccessLogo} alt="Open Access" title="Open Access" style={{ width: 16, height: 16, flexShrink: 0, display: 'block' }} />
+            )}
+            {revista.open_access === false && (
+              <img src={closedAccessLogo} alt="Cerrado" title="Cerrado" style={{ width: 16, height: 16, flexShrink: 0, display: 'block' }} />
+            )}
           </div>
 
           {/* Metadata */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: areas.length || revista.cobertura_periodos?.length ? 8 : 0 }}>
-            {issn && <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#64748B' }}>ISSN {issn}</span>}
+          <div className={`flex flex-wrap items-center gap-1.5 ${areas.length || revista.cobertura_periodos?.length ? 'mb-2' : ''}`}>
+            {issn && <span className="text-xs font-mono text-fg-muted">ISSN {issn}</span>}
             {revista.tipo && (
-              <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, background: 'rgba(30,64,175,0.07)', color: '#1E40AF' }}>
+              <Badge tone="primary" size="sm" className="rounded-full">
                 {revista.tipo}
-              </span>
+              </Badge>
             )}
-            {filtroTags.map(t => (
-              <span key={t.label} style={{ fontSize: 11, color: '#475569', background: 'rgba(100,116,139,0.08)', borderRadius: 6, padding: '2px 7px' }}>
-                <span style={{ color: '#94A3B8' }}>{t.label}:</span> {t.value}
-              </span>
+            {filtroTags.map((t) => (
+              <Badge key={t.label} tone="neutral" size="sm">
+                <span className="text-fg-muted">{t.label}:</span>&nbsp;{t.value}
+              </Badge>
             ))}
             {(revista.match_count ?? 0) > 0 && (
-              <span style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: 'rgba(245,158,11,0.12)', color: '#D97706' }}>
+              <Badge tone="warning" size="sm" className="rounded-full font-bold">
                 {revista.match_count} área{revista.match_count !== 1 ? 's' : ''}
-              </span>
+              </Badge>
             )}
             {!issn && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#94A3B8', background: 'rgba(148,163,184,0.1)', borderRadius: 6, padding: '2px 8px' }}>
-                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                Sin ISSN · sin métricas disponibles
-              </span>
+              <Badge tone="neutral" size="sm" className="gap-1">
+                <FiX size={11} /> Sin ISSN · sin métricas disponibles
+              </Badge>
             )}
           </div>
 
           {revista.cobertura_periodos && revista.cobertura_periodos.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: areas.length ? 4 : 0 }}>
-              <span style={{ fontSize: 11, color: '#94A3B8', alignSelf: 'center' }}>Cobertura:</span>
+            <div className={`flex flex-wrap gap-1 ${areas.length ? 'mb-1' : ''}`}>
+              <span className="text-xs text-fg-muted self-center">Cobertura:</span>
               {revista.cobertura_periodos.map((p, i) => (
-                <span key={i} style={{ fontSize: 11, color: '#475569', background: 'rgba(100,116,139,0.08)', borderRadius: 6, padding: '2px 7px' }}>
+                <Badge key={i} tone="neutral" size="sm">
                   {p.inicio} – {p.fin ?? 'presente'}
-                </span>
+                </Badge>
               ))}
             </div>
           )}
 
           {areas.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-              {areas.slice(0, 5).map(a => (
-                <span key={a} style={{ padding: '2px 8px', borderRadius: 999, fontSize: 11, background: 'rgba(59,130,246,0.07)', color: '#1E40AF' }}>
+            <div className="flex flex-wrap gap-1">
+              {areas.slice(0, 5).map((a) => (
+                <Badge key={a} tone="primary" size="sm" className="rounded-full">
                   {a}
-                </span>
+                </Badge>
               ))}
-              {areas.length > 5 && <span style={{ fontSize: 11, color: '#94A3B8' }}>+{areas.length - 5}</span>}
+              {areas.length > 5 && <span className="text-xs text-fg-muted self-center">+{areas.length - 5}</span>}
             </div>
           )}
         </div>
 
         {/* ── Right: flag + metrics panel ── */}
-        <div style={{
-          flexShrink: 0, display: 'flex', flexDirection: 'column',
-          alignItems: 'center', justifyContent: 'center',
-          gap: 8, minWidth: 80,
-          margin: '-14px -16px -14px 0',
-          padding: '14px 14px',
-          borderLeft: '1px solid rgba(203,213,225,0.5)',
-          background: 'rgba(248,250,252,0.6)',
-          borderRadius: '0 12px 12px 0',
-        }}>
+        <div className="flex-shrink-0 flex flex-col items-center justify-center gap-2 min-w-[80px] px-3.5 py-3.5 border-l border-border bg-surface-muted/60">
           {iso2 && (
-            <ReactCountryFlag countryCode={iso2} svg title={revista.pais} style={{ width: 32, height: 24, borderRadius: 3, display: 'block', boxShadow: '0 0 0 1px rgba(0,0,0,0.12)' }} />
+            <ReactCountryFlag countryCode={iso2} svg title={revista.pais} className="block rounded-sm ring-1 ring-border" style={{ width: 32, height: 24 }} />
           )}
           {revista.ultima_metrica?.cuartil && (
             <QuartilBadge cuartil={revista.ultima_metrica.cuartil} anio={revista.ultima_metrica.anio} />
           )}
           {revista.ultima_metrica?.sjr != null && (
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: 9, color: '#94A3B8', fontWeight: 600, letterSpacing: '0.06em', textTransform: 'uppercase' }}>SJR</div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: '#334155' }}>{revista.ultima_metrica.sjr.toFixed(3)}</div>
+            <div className="text-center">
+              <div className="text-2xs text-fg-muted font-semibold uppercase tracking-wider">SJR</div>
+              <div className="text-xs font-bold text-fg">{revista.ultima_metrica.sjr.toFixed(3)}</div>
             </div>
           )}
         </div>
-
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -337,21 +259,17 @@ export default function RevistaAdvancedFilter() {
     exportarExcel, exportando, exportError, exportSlow, exportFiltrosIgnorados,
   } = useRevistaFiltro();
 
-  // Auto-hide del toast de error de export
-  const [exportToastVisible, setExportToastVisible] = useState(false);
+  // Toast de error de export → sonner
   useEffect(() => {
-    if (!exportError) { setExportToastVisible(false); return; }
-    setExportToastVisible(true);
-    const t = setTimeout(() => setExportToastVisible(false), 4000);
-    return () => clearTimeout(t);
+    if (exportError) toast.error('No se pudo generar el Excel, intenta de nuevo.');
   }, [exportError]);
 
-  const [selectedIssn,   setSelectedIssn]   = useState<string | null>(null);
+  const [selectedIssn, setSelectedIssn] = useState<string | null>(null);
   const [panelColapsado, setPanelColapsado] = useState(false);
-  const [editorialOpen,  setEditorialOpen]  = useState(false);
-  const [editorialHl,    setEditorialHl]    = useState(0);
+  const [editorialOpen, setEditorialOpen] = useState(false);
+  const [editorialHl, setEditorialHl] = useState(0);
   const editorialInputRef = useRef<HTMLInputElement | null>(null);
-  const editorialListRef  = useRef<HTMLDivElement | null>(null);
+  const editorialListRef = useRef<HTMLDivElement | null>(null);
 
   const editorialQueryTrim = filtro.editorial.trim();
 
@@ -366,64 +284,59 @@ export default function RevistaAdvancedFilter() {
   }, [editorialHl, editorialOpen]);
 
   function toggleClasificacionBroad(id: number) {
-    setFiltro(prev => ({
+    setFiltro((prev) => ({
       ...prev,
       clasificacion: {
         ...prev.clasificacion,
         broadIds: prev.clasificacion.broadIds.includes(id)
-          ? prev.clasificacion.broadIds.filter(x => x !== id)
+          ? prev.clasificacion.broadIds.filter((x) => x !== id)
           : [...prev.clasificacion.broadIds, id],
       },
     }));
   }
 
   function toggleClasificacionSubject(id: number) {
-    setFiltro(prev => ({
+    setFiltro((prev) => ({
       ...prev,
       clasificacion: {
         ...prev.clasificacion,
         subjectIds: prev.clasificacion.subjectIds.includes(id)
-          ? prev.clasificacion.subjectIds.filter(x => x !== id)
+          ? prev.clasificacion.subjectIds.filter((x) => x !== id)
           : [...prev.clasificacion.subjectIds, id],
       },
     }));
   }
 
   function toggleClasificacionAsjc(code: string) {
-    setFiltro(prev => ({
+    setFiltro((prev) => ({
       ...prev,
       clasificacion: {
         ...prev.clasificacion,
         asjcCodes: prev.clasificacion.asjcCodes.includes(code)
-          ? prev.clasificacion.asjcCodes.filter(x => x !== code)
+          ? prev.clasificacion.asjcCodes.filter((x) => x !== code)
           : [...prev.clasificacion.asjcCodes, code],
       },
     }));
   }
 
   function limpiarClasificacion() {
-    setFiltro(prev => ({
+    setFiltro((prev) => ({
       ...prev,
       clasificacion: { broadIds: [], subjectIds: [], asjcCodes: [] },
     }));
   }
 
-
   function toggleCuartil(q: Cuartil) {
-    setFiltro(prev => ({
+    setFiltro((prev) => ({
       ...prev,
-      cuartil: prev.cuartil.includes(q)
-        ? prev.cuartil.filter(c => c !== q)
-        : [...prev.cuartil, q],
+      cuartil: prev.cuartil.includes(q) ? prev.cuartil.filter((c) => c !== q) : [...prev.cuartil, q],
     }));
   }
 
   const coberturaActiva = filtro.cobertura_desde > COBERTURA_MIN || filtro.cobertura_hasta < COBERTURA_MAX;
-  const apcActivo       = filtro.apc_min > 0 || filtro.apc_max < APC_MAX_LIMIT;
+  const apcActivo = filtro.apc_min > 0 || filtro.apc_max < APC_MAX_LIMIT;
 
-  const cuartilesInvalidos = filtro.cuartil.filter(
-    q => !(CUARTILES_VALIDOS as readonly string[]).includes(q)
-  );
+  const cuartilesInvalidos = filtro.cuartil.filter((q) => !(CUARTILES_VALIDOS as readonly string[]).includes(q));
 
   const chips: ChipDef[] = [];
   const hasClasificacion =
@@ -433,60 +346,40 @@ export default function RevistaAdvancedFilter() {
 
   if (hasClasificacion) {
     const { asjcCodes, subjectIds, broadIds } = filtroAplicado.clasificacion;
-    let label = 'Áreas';
     let value = '';
-    if (asjcCodes.length > 0) {
-      value = `${asjcCodes.length} ASJC`;
-    } else if (subjectIds.length > 0) {
-      value = `${subjectIds.length} subjects`;
-    } else if (broadIds.length > 0) {
-      value = `${broadIds.length} broads`;
-    }
+    if (asjcCodes.length > 0) value = `${asjcCodes.length} ASJC`;
+    else if (subjectIds.length > 0) value = `${subjectIds.length} subjects`;
+    else if (broadIds.length > 0) value = `${broadIds.length} broads`;
     chips.push({
       key: 'clasificacion',
-      label,
+      label: 'Áreas',
       value,
-      remove: prev => ({ ...prev, clasificacion: { broadIds: [], subjectIds: [], asjcCodes: [] } }),
+      remove: (prev) => ({ ...prev, clasificacion: { broadIds: [], subjectIds: [], asjcCodes: [] } }),
     });
   }
   if (filtroAplicado.tipo) {
-    chips.push({
-      key: 'tipo',
-      label: 'Tipo',
-      value: capitalize(filtroAplicado.tipo),
-      remove: prev => ({ ...prev, tipo: '' }),
-    });
+    chips.push({ key: 'tipo', label: 'Tipo', value: capitalize(filtroAplicado.tipo), remove: (prev) => ({ ...prev, tipo: '' }) });
   }
   if (filtroAplicado.open_access !== null) {
     chips.push({
       key: 'oa',
       label: 'Acceso',
       value: filtroAplicado.open_access ? 'Open Access' : 'Cerrado',
-      remove: prev => ({ ...prev, open_access: null }),
+      remove: (prev) => ({ ...prev, open_access: null }),
     });
   }
   if (filtroAplicado.frecuencia) {
-    chips.push({
-      key: 'frec',
-      label: 'Frecuencia',
-      value: capitalize(filtroAplicado.frecuencia),
-      remove: prev => ({ ...prev, frecuencia: '' }),
-    });
+    chips.push({ key: 'frec', label: 'Frecuencia', value: capitalize(filtroAplicado.frecuencia), remove: (prev) => ({ ...prev, frecuencia: '' }) });
   }
   if (filtroAplicado.pais) {
-    chips.push({
-      key: 'pais',
-      label: 'País',
-      value: filtroAplicado.pais,
-      remove: prev => ({ ...prev, pais: '' }),
-    });
+    chips.push({ key: 'pais', label: 'País', value: filtroAplicado.pais, remove: (prev) => ({ ...prev, pais: '' }) });
   }
   if (filtroAplicado.cobertura_desde > COBERTURA_MIN || filtroAplicado.cobertura_hasta < COBERTURA_MAX) {
     chips.push({
       key: 'cob',
       label: 'Cobertura',
       value: `${filtroAplicado.cobertura_desde}–${filtroAplicado.cobertura_hasta}`,
-      remove: prev => ({ ...prev, cobertura_desde: COBERTURA_MIN, cobertura_hasta: COBERTURA_MAX }),
+      remove: (prev) => ({ ...prev, cobertura_desde: COBERTURA_MIN, cobertura_hasta: COBERTURA_MAX }),
     });
   }
   if (filtroAplicado.apc_min > 0 || filtroAplicado.apc_max < APC_MAX_LIMIT) {
@@ -494,7 +387,7 @@ export default function RevistaAdvancedFilter() {
       key: 'apc',
       label: 'APC',
       value: `$${filtroAplicado.apc_min.toLocaleString()}–$${filtroAplicado.apc_max.toLocaleString()}`,
-      remove: prev => ({ ...prev, apc_min: 0, apc_max: APC_MAX_LIMIT }),
+      remove: (prev) => ({ ...prev, apc_min: 0, apc_max: APC_MAX_LIMIT }),
     });
   }
   for (const q of filtroAplicado.cuartil) {
@@ -502,25 +395,20 @@ export default function RevistaAdvancedFilter() {
       key: `cuartil-${q}`,
       label: 'Cuartil',
       value: q,
-      color: QUARTIL_COLORS[q],
-      remove: prev => ({ ...prev, cuartil: prev.cuartil.filter(c => c !== q) }),
+      tone: cuartilTone(q),
+      remove: (prev) => ({ ...prev, cuartil: prev.cuartil.filter((c) => c !== q) }),
     });
   }
   if (filtroAplicado.editorial.trim()) {
-    chips.push({
-      key: 'editorial',
-      label: 'Editorial',
-      value: `"${filtroAplicado.editorial.trim()}"`,
-      remove: prev => ({ ...prev, editorial: '' }),
-    });
+    chips.push({ key: 'editorial', label: 'Editorial', value: `"${filtroAplicado.editorial.trim()}"`, remove: (prev) => ({ ...prev, editorial: '' }) });
   }
   for (const id of filtroAplicado.qsBroadIds) {
-    const area = qsBroadAreasDisponibles.find(a => a.id === id);
+    const area = qsBroadAreasDisponibles.find((a) => a.id === id);
     chips.push({
       key: `qs-broad-${id}`,
       label: 'QS',
       value: area?.nombre ?? `#${id}`,
-      remove: prev => ({ ...prev, qsBroadIds: prev.qsBroadIds.filter(x => x !== id) }),
+      remove: (prev) => ({ ...prev, qsBroadIds: prev.qsBroadIds.filter((x) => x !== id) }),
     });
   }
 
@@ -542,20 +430,18 @@ export default function RevistaAdvancedFilter() {
     filtro.qsBroadIds.length > 0,
   ].filter(Boolean).length;
 
-  const pagina       = Math.floor(offset / limit) + 1;
+  const pagina = Math.floor(offset / limit) + 1;
   const totalPaginas = Math.max(1, Math.ceil(total / limit));
+
+  const oaValue = filtro.open_access === null ? 'all' : filtro.open_access ? 'true' : 'false';
 
   // ── Detail view ──────────────────────────────────────────────────────────────
   if (selectedIssn) {
     return (
       <div className="space-y-4">
-        <style>{RANGE_STYLES}</style>
-        <button
-          onClick={() => setSelectedIssn(null)}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#3B82F6', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
-        >
-          <FiArrowLeft size={14} /> Volver a resultados
-        </button>
+        <Button variant="ghost" size="sm" onClick={() => setSelectedIssn(null)} leftIcon={<FiArrowLeft size={14} />}>
+          Volver a resultados
+        </Button>
         <RevistaDetail issn={selectedIssn} />
       </div>
     );
@@ -563,611 +449,489 @@ export default function RevistaAdvancedFilter() {
 
   // ── Main layout ──────────────────────────────────────────────────────────────
   return (
-    <>
-      <style>{RANGE_STYLES}</style>
-
-      {/* Export error toast (fixed, bottom-right) */}
-      {exportToastVisible && exportError && (
-        <div
-          role="alert"
-          style={{
-            position: 'fixed', bottom: 24, right: 24, zIndex: 9999,
-            background: 'rgba(220,38,38,0.10)',
-            border: '1px solid rgba(220,38,38,0.30)',
-            color: '#B91C1C',
-            borderRadius: 10, padding: '10px 14px',
-            fontSize: 13, fontWeight: 500,
-            boxShadow: '0 8px 20px rgba(15,23,42,0.15)',
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            maxWidth: 360,
-            animation: 'rv-toast-in 0.2s ease both',
-          }}
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-          <span>No se pudo generar el Excel, intenta de nuevo.</span>
-          <button
-            type="button"
-            onClick={() => setExportToastVisible(false)}
-            aria-label="Cerrar"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#B91C1C', padding: 2, display: 'inline-flex' }}
-          >
-            <FiX size={13} />
-          </button>
-        </div>
-      )}
-
-      <div style={{ display: 'flex', gap: 18, alignItems: 'flex-start' }}>
-
-        {/* ── Filter panel ──────────────────────────────────────────────── */}
-        <div style={{ width: panelColapsado ? 40 : 272, flexShrink: 0, transition: 'width 0.2s ease', overflow: 'hidden', position: 'sticky', top: 16, alignSelf: 'flex-start' }}>
-          <div style={{
-            background: 'rgba(255,255,255,0.9)',
-            border: '1.5px solid rgba(203,213,225,0.5)',
-            borderRadius: 16,
-            boxShadow: '0 2px 8px rgba(15,23,42,0.06)',
-            padding: panelColapsado ? '12px 8px' : 16,
-            maxHeight: 'calc(100vh - 32px)',
-            overflowY: 'auto',
-          }}>
-
-            {panelColapsado ? (
-              <button
-                onClick={() => setPanelColapsado(false)}
-                title="Expandir filtros"
-                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, width: '100%' }}
-              >
-                <FiFilter size={15} style={{ color: '#3B82F6' }} />
-                {activoCount > 0 && (
-                  <span style={{ width: 16, height: 16, borderRadius: '50%', background: '#3B82F6', color: 'white', fontSize: 10, fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    {activoCount}
-                  </span>
-                )}
-              </button>
-            ) : (
-              <>
-                {/* Header */}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <FiFilter size={13} style={{ color: '#3B82F6' }} />
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#1E3A8A' }}>Filtros</span>
-                    {activoCount > 0 && (
-                      <span style={{ width: 16, height: 16, borderRadius: '50%', background: '#3B82F6', color: 'white', fontSize: 10, fontWeight: 700, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                        {activoCount}
-                      </span>
-                    )}
-                  </div>
-                  <button onClick={() => setPanelColapsado(true)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94A3B8', padding: 2 }}>
-                    <FiChevronLeft size={14} />
-                  </button>
-                </div>
-
-                {/* Áreas */}
-                {/* Clasificación Temática (QS Broad / Subject / ASJC) */}
-                <ClasificacionTematica
-                  seleccion={filtro.clasificacion}
-                  onToggleBroad={toggleClasificacionBroad}
-                  onToggleSubject={toggleClasificacionSubject}
-                  onToggleAsjc={toggleClasificacionAsjc}
-                  onLimpiar={limpiarClasificacion}
-                />
-
-                {/* Tipo */}
-                <div style={{ marginBottom: 14 }}>
-                  <span style={SECTION_LABEL}>Tipo de publicación</span>
-                  <select
-                    value={filtro.tipo}
-                    onChange={e => setFiltro(prev => ({ ...prev, tipo: e.target.value }))}
-                    style={{ ...INPUT_STYLE, cursor: 'pointer' }}
-                  >
-                    <option value="">Todos los tipos</option>
-                    {tiposDisponibles.map(t => (
-                      <option key={t} value={t}>{capitalize(t)}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Open Access */}
-                <div style={{ marginBottom: 14 }}>
-                  <span style={SECTION_LABEL}>Acceso</span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {([
-                      { label: 'Todos',               value: null  },
-                      { label: 'Solo Open Access',    value: true  },
-                      { label: 'Solo acceso cerrado', value: false },
-                    ] as { label: string; value: boolean | null }[]).map(opt => (
-                      <label key={String(opt.value)} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#475569', cursor: 'pointer' }}>
-                        <input
-                          type="radio" name="oa_filtro"
-                          checked={filtro.open_access === opt.value}
-                          onChange={() => setFiltro(prev => ({ ...prev, open_access: opt.value }))}
-                          style={{ accentColor: '#3B82F6' }}
-                        />
-                        {opt.label}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Frecuencia */}
-                <div style={{ marginBottom: 14 }}>
-                  <span style={SECTION_LABEL}>Frecuencia</span>
-                  <select
-                    value={filtro.frecuencia}
-                    onChange={e => setFiltro(prev => ({ ...prev, frecuencia: e.target.value }))}
-                    style={{ ...INPUT_STYLE, cursor: 'pointer' }}
-                  >
-                    <option value="">Todas</option>
-                    {frecuenciasDisponibles.map((f: string) => <option key={f} value={f}>{f}</option>)}
-                  </select>
-                </div>
-
-                {/* País */}
-                <div style={{ marginBottom: 14 }}>
-                  <span style={SECTION_LABEL}>País</span>
-                  <select
-                    value={filtro.pais}
-                    onChange={e => setFiltro(prev => ({ ...prev, pais: e.target.value }))}
-                    style={{ ...INPUT_STYLE, cursor: 'pointer' }}
-                  >
-                    <option value="">Todos</option>
-                    {paisesDisponibles.map((p: string) => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-
-                {/* Cuartil */}
-                <div style={{ marginBottom: 14 }}>
-                  <span style={SECTION_LABEL}>
-                    Cuartil{filtro.cuartil.length > 0 && (
-                      <span style={{ marginLeft: 4, color: '#3B82F6' }}>({filtro.cuartil.length})</span>
-                    )}
-                  </span>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {(cuartilesDisponibles.length > 0 ? cuartilesDisponibles : (CUARTILES_VALIDOS as readonly Cuartil[])).map(q => {
-                      const active = filtro.cuartil.includes(q);
-                      const colors = QUARTIL_COLORS[q] ?? { bg: 'rgba(100,116,139,0.1)', color: '#475569' };
-                      return (
-                        <button
-                          key={q}
-                          type="button"
-                          onClick={() => toggleCuartil(q)}
-                          style={{
-                            fontSize: 12, fontWeight: 700,
-                            padding: '4px 10px', borderRadius: 6,
-                            cursor: 'pointer',
-                            background: active ? colors.bg : 'rgba(255,255,255,0.9)',
-                            color: active ? colors.color : '#64748B',
-                            border: `1.5px solid ${active ? colors.color : 'rgba(203,213,225,0.6)'}`,
-                          }}
-                        >
-                          {q}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  {cuartilesInvalidos.length > 0 && (
-                    <p style={{ fontSize: 11, color: '#DC2626', marginTop: 4 }}>
-                      Cuartil inválido: {cuartilesInvalidos.join(', ')}
-                    </p>
-                  )}
-                </div>
-
-                {/* Editorial */}
-                <div style={{ marginBottom: 14, position: 'relative' }}>
-                  <span style={SECTION_LABEL}>
-                    Editorial
-                    {editorialLoading && (
-                      <span style={{ marginLeft: 6, color: '#94A3B8', fontWeight: 500, textTransform: 'none', letterSpacing: 0 }}>
-                        buscando…
-                      </span>
-                    )}
-                  </span>
-                  <div style={{ position: 'relative' }}>
-                    <FiSearch size={11} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8', pointerEvents: 'none' }} />
-                    <input
-                      ref={editorialInputRef}
-                      type="text"
-                      placeholder="Empieza a escribir..."
-                      value={filtro.editorial}
-                      role="combobox"
-                      aria-expanded={editorialOpen}
-                      aria-controls="editorial-listbox"
-                      aria-autocomplete="list"
-                      aria-busy={editorialLoading}
-                      onChange={e => {
-                        const value = e.target.value;
-                        setFiltro(prev => ({ ...prev, editorial: value }));
-                        setEditorialOpen(true);
-                        buscarEditoriales(value);
-                      }}
-                      onFocus={() => {
-                        setEditorialOpen(true);
-                        if (editorialSugerencias.length === 0 && !editorialLoading) {
-                          buscarEditoriales(filtro.editorial, { immediate: true });
-                        }
-                      }}
-                      onBlur={() => setTimeout(() => setEditorialOpen(false), 150)}
-                      onKeyDown={e => {
-                        if (!editorialOpen) {
-                          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                            setEditorialOpen(true);
-                            e.preventDefault();
-                          }
-                          return;
-                        }
-                        if (e.key === 'ArrowDown') {
-                          e.preventDefault();
-                          setEditorialHl(i => Math.min(editorialSugerencias.length - 1, i + 1));
-                        } else if (e.key === 'ArrowUp') {
-                          e.preventDefault();
-                          setEditorialHl(i => Math.max(0, i - 1));
-                        } else if (e.key === 'Enter') {
-                          const pick = editorialSugerencias[editorialHl];
-                          if (pick) {
-                            e.preventDefault();
-                            setFiltro(prev => ({ ...prev, editorial: pick }));
-                            setEditorialOpen(false);
-                          }
-                        } else if (e.key === 'Escape') {
-                          setEditorialOpen(false);
-                        }
-                      }}
-                      style={{ ...INPUT_STYLE, paddingLeft: 26, paddingRight: filtro.editorial ? 50 : 26 }}
-                    />
-                    {filtro.editorial && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setFiltro(prev => ({ ...prev, editorial: '' }));
-                          buscarEditoriales('', { immediate: true });
-                          editorialInputRef.current?.focus();
-                        }}
-                        title="Limpiar"
-                        aria-label="Limpiar editorial"
-                        style={{
-                          position: 'absolute', right: 22, top: '50%', transform: 'translateY(-50%)',
-                          background: 'none', border: 'none', cursor: 'pointer',
-                          color: '#94A3B8', padding: 2, display: 'inline-flex',
-                        }}
-                      >
-                        <FiX size={12} />
-                      </button>
-                    )}
-                    <FiChevronDown
-                      size={12}
-                      style={{
-                        position: 'absolute', right: 8, top: '50%',
-                        transform: `translateY(-50%) rotate(${editorialOpen ? 180 : 0}deg)`,
-                        transition: 'transform 0.15s', color: '#94A3B8', pointerEvents: 'none',
-                      }}
-                    />
-                  </div>
-
-                  {editorialOpen && (
-                    <div
-                      id="editorial-listbox"
-                      role="listbox"
-                      ref={editorialListRef}
-                      style={{
-                        position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 20,
-                        marginTop: 4, maxHeight: 240, overflowY: 'auto',
-                        background: 'white',
-                        border: '1.5px solid rgba(203,213,225,0.6)',
-                        borderRadius: 10,
-                        boxShadow: '0 6px 16px rgba(15,23,42,0.10)',
-                      }}
-                    >
-                      {editorialError ? (
-                        <div style={{ fontSize: 12, color: '#DC2626', padding: '10px 12px' }}>
-                          {editorialError}{' '}
-                          <button
-                            type="button"
-                            onMouseDown={() => buscarEditoriales(filtro.editorial, { immediate: true })}
-                            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#3B82F6', textDecoration: 'underline', fontSize: 12 }}
-                          >
-                            reintentar
-                          </button>
-                        </div>
-                      ) : editorialLoading && editorialSugerencias.length === 0 ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, padding: 8 }}>
-                          {Array.from({ length: 4 }).map((_, i) => (
-                            <div key={i} className="animate-pulse" style={{ height: 18, borderRadius: 4, background: 'rgba(203,213,225,0.4)' }} />
-                          ))}
-                        </div>
-                      ) : editorialSugerencias.length === 0 ? (
-                        <div style={{ fontSize: 12, color: '#94A3B8', padding: '10px 12px', fontStyle: 'italic' }}>
-                          {editorialQueryTrim
-                            ? <>Sin coincidencias — se enviará <strong style={{ color: '#475569' }}>"{editorialQueryTrim}"</strong> como búsqueda libre</>
-                            : 'Sin sugerencias'}
-                        </div>
-                      ) : (
-                        editorialSugerencias.map((ed, idx) => {
-                          const active = idx === editorialHl;
-                          return (
-                            <div
-                              key={ed}
-                              data-idx={idx}
-                              role="option"
-                              aria-selected={active}
-                              onMouseDown={() => { setFiltro(prev => ({ ...prev, editorial: ed })); setEditorialOpen(false); }}
-                              onMouseEnter={() => setEditorialHl(idx)}
-                              style={{
-                                fontSize: 12, color: active ? '#1E3A8A' : '#334155',
-                                padding: '6px 12px', cursor: 'pointer',
-                                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                                background: active ? 'rgba(59,130,246,0.10)' : 'transparent',
-                                borderLeft: active ? '2px solid #3B82F6' : '2px solid transparent',
-                              }}
-                            >
-                              <HighlightMatch text={ed} query={editorialQueryTrim} />
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {/* Cobertura range */}
-                <div style={{ marginBottom: 20 }}>
-                  <span style={SECTION_LABEL}>Cobertura (año)</span>
-                  <RangeSlider
-                    min={COBERTURA_MIN} max={COBERTURA_MAX}
-                    valueMin={filtro.cobertura_desde}
-                    valueMax={filtro.cobertura_hasta}
-                    onChangeMin={v => setFiltro(prev => ({ ...prev, cobertura_desde: v }))}
-                    onChangeMax={v => setFiltro(prev => ({ ...prev, cobertura_hasta: v }))}
-                  />
-                </div>
-
-                {/* APC range */}
-                <div style={{ marginBottom: 20 }}>
-                  <span style={SECTION_LABEL}>APC (USD)</span>
-                  <RangeSlider
-                    min={0} max={APC_MAX_LIMIT}
-                    step={50}
-                    valueMin={filtro.apc_min}
-                    valueMax={filtro.apc_max}
-                    formatLabel={v => `$${v.toLocaleString()}`}
-                    onChangeMin={v => setFiltro(prev => ({ ...prev, apc_min: v }))}
-                    onChangeMax={v => setFiltro(prev => ({ ...prev, apc_max: v }))}
-                  />
-                </div>
-
-                {/* Actions */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <button
-                    onClick={aplicarFiltros}
-                    disabled={loading || cuartilesInvalidos.length > 0}
-                    style={{
-                      width: '100%', padding: '8px 0', borderRadius: 10,
-                      fontSize: 13, fontWeight: 600,
-                      background: 'linear-gradient(135deg, #1E40AF 0%, #3B82F6 100%)',
-                      color: 'white', border: 'none',
-                      cursor: (loading || cuartilesInvalidos.length > 0) ? 'not-allowed' : 'pointer',
-                      opacity: (loading || cuartilesInvalidos.length > 0) ? 0.7 : 1,
-                    }}
-                  >
-                    {loading ? 'Buscando...' : 'Buscar'}
-                  </button>
-                  {activoCount > 0 && (
-                    <button
-                      onClick={limpiarFiltros}
-                      style={{ width: '100%', padding: '6px 0', borderRadius: 10, fontSize: 12, background: 'rgba(100,116,139,0.08)', color: '#64748B', border: 'none', cursor: 'pointer' }}
-                    >
-                      Limpiar filtros
-                    </button>
-                  )}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* ── Results panel ──────────────────────────────────────────────── */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {error && (
-            <div style={{ borderRadius: 10, padding: '10px 14px', fontSize: 13, marginBottom: 12, background: 'rgba(220,38,38,0.06)', border: '1px solid rgba(220,38,38,0.15)', color: '#DC2626' }}>
-              {error}
-            </div>
-          )}
-
-          {loading && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="animate-pulse" style={{ height: 88, borderRadius: 14, background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.5)' }} />
-              ))}
-            </div>
-          )}
-
-          {!buscado && !loading && !error && (
-            <div style={{ borderRadius: 16, padding: '64px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.5)' }}>
-              <div style={{ width: 48, height: 48, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 12, background: 'rgba(30,64,175,0.06)', border: '1px solid rgba(30,64,175,0.10)' }}>
-                <FiFilter size={20} style={{ color: '#CBD5E1' }} />
-              </div>
-              <p style={{ fontFamily: "'Fira Code', monospace", fontWeight: 700, fontSize: 14, color: '#1E3A8A', marginBottom: 4 }}>
-                Configura tus filtros
-              </p>
-              <p style={{ fontSize: 13, color: '#94A3B8', maxWidth: 280 }}>
-                Selecciona uno o más filtros y haz clic en "Buscar" para ver resultados.
-              </p>
-            </div>
-          )}
-
-          {!loading && buscado && chips.length > 0 && (
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginBottom: 10 }}>
-              <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: '#94A3B8', marginRight: 2 }}>
-                Filtros activos:
-              </span>
-              {chips.map(chip => {
-                const bg = chip.color?.bg ?? 'rgba(59,130,246,0.08)';
-                const col = chip.color?.color ?? '#1E40AF';
-                return (
-                  <span
-                    key={chip.key}
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', gap: 4,
-                      background: bg, color: col,
-                      borderRadius: 999, padding: '3px 4px 3px 10px',
-                      fontSize: 12, fontWeight: 600,
-                      border: `1px solid ${col}22`,
-                    }}
-                  >
-                    <span style={{ fontSize: 10, fontWeight: 700, opacity: 0.7, marginRight: 2, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                      {chip.label}:
-                    </span>
-                    {chip.value}
-                    <button
-                      type="button"
-                      onClick={() => setFiltroYAplicar(chip.remove)}
-                      aria-label={`Quitar filtro ${chip.label}`}
-                      title="Quitar filtro"
-                      style={{
-                        display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-                        width: 18, height: 18, borderRadius: '50%',
-                        background: 'rgba(255,255,255,0.5)',
-                        border: 'none', cursor: 'pointer',
-                        color: col, padding: 0, marginLeft: 2,
-                      }}
-                      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.9)'; }}
-                      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.5)'; }}
-                    >
-                      <FiX size={11} />
-                    </button>
-                  </span>
-                );
-              })}
-              <button
-                type="button"
-                onClick={limpiarFiltros}
-                style={{
-                  marginLeft: 4, fontSize: 11, color: '#64748B',
-                  background: 'none', border: 'none', padding: '2px 6px',
-                  cursor: 'pointer', textDecoration: 'underline',
-                }}
-              >
-                Limpiar todo
-              </button>
-            </div>
-          )}
-
-          {!loading && buscado && (
+    <div className="flex gap-[18px] items-start">
+      {/* ── Filter panel ──────────────────────────────────────────────── */}
+      <div
+        className="flex-shrink-0 overflow-hidden sticky top-4 self-start transition-[width] duration-200"
+        style={{ width: panelColapsado ? 40 : 272 }}
+      >
+        <Card className={`max-h-[calc(100vh-32px)] overflow-y-auto ${panelColapsado ? 'p-2' : 'p-4'}`}>
+          {panelColapsado ? (
+            <button
+              onClick={() => setPanelColapsado(false)}
+              title="Expandir filtros"
+              className="flex flex-col items-center gap-2 w-full"
+            >
+              <FiFilter size={15} className="text-primary" />
+              {activoCount > 0 && (
+                <span className="w-4 h-4 rounded-full bg-primary text-primary-fg text-2xs font-bold flex items-center justify-center">
+                  {activoCount}
+                </span>
+              )}
+            </button>
+          ) : (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, gap: 10, flexWrap: 'wrap' }}>
-                <p style={{ fontSize: 13, color: '#475569' }}>
-                  <span style={{ fontWeight: 600, color: '#1E3A8A' }}>
-                    {total.toLocaleString()}{resultados.length >= limit ? '+' : ''}
-                  </span>
-                  {' '}revista{total !== 1 ? 's' : ''} encontrada{total !== 1 ? 's' : ''}
-                </p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  {totalPaginas > 1 && (
-                    <p style={{ fontSize: 12, color: '#94A3B8' }}>Página {pagina} de {totalPaginas}</p>
+              {/* Header */}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-1.5">
+                  <FiFilter size={13} className="text-primary" />
+                  <span className="text-[13px] font-bold text-fg">Filtros</span>
+                  {activoCount > 0 && (
+                    <span className="w-4 h-4 rounded-full bg-primary text-primary-fg text-2xs font-bold inline-flex items-center justify-center">
+                      {activoCount}
+                    </span>
                   )}
-                  <button
-                    type="button"
-                    onClick={exportarExcel}
-                    disabled={chips.length === 0 || exportando}
-                    title={
-                      chips.length === 0
-                        ? 'Aplica al menos un filtro para exportar'
-                        : exportFiltrosIgnorados.length > 0
-                          ? `Algunos filtros se omitirán: ${exportFiltrosIgnorados.join(', ')}`
-                          : 'Exportar resultados a Excel (.xlsx)'
-                    }
-                    style={{
-                      display: 'inline-flex', alignItems: 'center', gap: 6,
-                      padding: '6px 12px', borderRadius: 8,
-                      fontSize: 12, fontWeight: 600,
-                      background: (chips.length === 0 || exportando) ? 'rgba(203,213,225,0.4)' : 'linear-gradient(135deg, #047857 0%, #10B981 100%)',
-                      color: (chips.length === 0 || exportando) ? '#94A3B8' : 'white',
-                      border: 'none',
-                      cursor: (chips.length === 0 || exportando) ? 'not-allowed' : 'pointer',
-                      boxShadow: (chips.length === 0 || exportando) ? 'none' : '0 2px 8px rgba(5,150,105,0.25)',
-                    }}
-                  >
-                    {exportando ? (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          style={{
-                            width: 12, height: 12, borderRadius: '50%',
-                            border: '2px solid rgba(255,255,255,0.4)',
-                            borderTopColor: 'white',
-                            display: 'inline-block',
-                            animation: 'rv-spin 0.7s linear infinite',
-                          }}
-                        />
-                        Generando archivo…
-                      </>
-                    ) : (
-                      <>
-                        <FiDownload size={13} />
-                        Exportar a Excel
-                      </>
-                    )}
-                  </button>
                 </div>
+                <Button variant="ghost" size="icon" onClick={() => setPanelColapsado(true)}>
+                  <FiChevronLeft size={14} />
+                </Button>
               </div>
 
-              {exportando && exportSlow && (
-                <p style={{ fontSize: 11, color: '#92400E', background: 'rgba(245,158,11,0.10)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, padding: '6px 10px', marginBottom: 10 }}>
-                  Esto puede tardar unos segundos…
-                </p>
-              )}
+              {/* Clasificación Temática */}
+              <ClasificacionTematica
+                seleccion={filtro.clasificacion}
+                onToggleBroad={toggleClasificacionBroad}
+                onToggleSubject={toggleClasificacionSubject}
+                onToggleAsjc={toggleClasificacionAsjc}
+                onLimpiar={limpiarClasificacion}
+              />
 
-              {!exportando && exportFiltrosIgnorados.length > 0 && chips.length > 0 && (
-                <p style={{ fontSize: 11, color: '#64748B', marginBottom: 10 }}>
-                  <strong style={{ color: '#475569' }}>Nota:</strong>{' '}
-                  el Excel no aplicará: {exportFiltrosIgnorados.join(', ')}.
-                </p>
-              )}
+              {/* Tipo */}
+              <div className="mb-3.5">
+                <span className={sectionLabel}>Tipo de publicación</span>
+                <Select value={filtro.tipo || ALL} onValueChange={(v) => setFiltro((prev) => ({ ...prev, tipo: v === ALL ? '' : v }))}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Todos los tipos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>Todos los tipos</SelectItem>
+                    {tiposDisponibles.map((t) => (
+                      <SelectItem key={t} value={t}>
+                        {capitalize(t)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-              {resultados.length === 0 ? (
-                <div style={{ borderRadius: 16, padding: '48px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.5)' }}>
-                  <p style={{ fontWeight: 600, fontSize: 13, color: '#475569', marginBottom: 4 }}>Sin resultados</p>
-                  <p style={{ fontSize: 12, color: '#94A3B8' }}>Prueba ajustando los filtros.</p>
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  {resultados.map((r, i) => {
-                    const issn = getIssn(r);
+              {/* Open Access */}
+              <div className="mb-3.5">
+                <span className={sectionLabel}>Acceso</span>
+                <RadioGroup
+                  value={oaValue}
+                  onValueChange={(v) =>
+                    setFiltro((prev) => ({ ...prev, open_access: v === 'all' ? null : v === 'true' }))
+                  }
+                  className="flex flex-col gap-2"
+                >
+                  {[
+                    { label: 'Todos', value: 'all' },
+                    { label: 'Solo Open Access', value: 'true' },
+                    { label: 'Solo acceso cerrado', value: 'false' },
+                  ].map((opt) => (
+                    <div key={opt.value} className="flex items-center gap-2">
+                      <RadioGroupItem value={opt.value} id={`oa-${opt.value}`} />
+                      <Label htmlFor={`oa-${opt.value}`} className="text-xs text-fg-muted cursor-pointer">
+                        {opt.label}
+                      </Label>
+                    </div>
+                  ))}
+                </RadioGroup>
+              </div>
+
+              {/* Frecuencia */}
+              <div className="mb-3.5">
+                <span className={sectionLabel}>Frecuencia</span>
+                <Select value={filtro.frecuencia || ALL} onValueChange={(v) => setFiltro((prev) => ({ ...prev, frecuencia: v === ALL ? '' : v }))}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Todas" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>Todas</SelectItem>
+                    {frecuenciasDisponibles.map((f: string) => (
+                      <SelectItem key={f} value={f}>
+                        {f}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* País */}
+              <div className="mb-3.5">
+                <span className={sectionLabel}>País</span>
+                <Select value={filtro.pais || ALL} onValueChange={(v) => setFiltro((prev) => ({ ...prev, pais: v === ALL ? '' : v }))}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Todos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL}>Todos</SelectItem>
+                    {paisesDisponibles.map((p: string) => (
+                      <SelectItem key={p} value={p}>
+                        {p}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {/* Cuartil */}
+              <div className="mb-3.5">
+                <span className={sectionLabel}>
+                  Cuartil
+                  {filtro.cuartil.length > 0 && <span className="ml-1 text-primary normal-case">({filtro.cuartil.length})</span>}
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(cuartilesDisponibles.length > 0 ? cuartilesDisponibles : (CUARTILES_VALIDOS as readonly Cuartil[])).map((q) => {
+                    const active = filtro.cuartil.includes(q);
                     return (
-                      <ResultCard
-                        key={issn ? `issn-${issn}` : `idx-${i}`}
-                        revista={r}
-                        onClick={() => issn && setSelectedIssn(issn)}
-                        filtroAplicado={filtroAplicado}
-                      />
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => toggleCuartil(q)}
+                        className={`text-xs font-bold px-2.5 py-1 rounded-md border transition-colors ${
+                          active ? CUARTIL_TOGGLE[q.toUpperCase()] ?? 'bg-surface-muted text-fg border-border' : 'bg-surface text-fg-muted border-border hover:border-fg-muted/40'
+                        }`}
+                      >
+                        {q}
+                      </button>
                     );
                   })}
                 </div>
-              )}
+                {cuartilesInvalidos.length > 0 && (
+                  <p className="text-xs text-danger mt-1">Cuartil inválido: {cuartilesInvalidos.join(', ')}</p>
+                )}
+              </div>
 
-              {(offset > 0 || resultados.length >= limit) && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 20 }}>
-                  {offset > 0 && (
+              {/* Editorial */}
+              <div className="mb-3.5 relative">
+                <span className={sectionLabel}>
+                  Editorial
+                  {editorialLoading && <span className="ml-1.5 text-fg-muted font-medium normal-case tracking-normal">buscando…</span>}
+                </span>
+                <div className="relative">
+                  <FiSearch size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
+                  <Input
+                    ref={editorialInputRef}
+                    type="text"
+                    size="sm"
+                    placeholder="Empieza a escribir..."
+                    value={filtro.editorial}
+                    role="combobox"
+                    aria-expanded={editorialOpen}
+                    aria-controls="editorial-listbox"
+                    aria-autocomplete="list"
+                    aria-busy={editorialLoading}
+                    className={`pl-7 ${filtro.editorial ? 'pr-12' : 'pr-7'}`}
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      setFiltro((prev) => ({ ...prev, editorial: value }));
+                      setEditorialOpen(true);
+                      buscarEditoriales(value);
+                    }}
+                    onFocus={() => {
+                      setEditorialOpen(true);
+                      if (editorialSugerencias.length === 0 && !editorialLoading) {
+                        buscarEditoriales(filtro.editorial, { immediate: true });
+                      }
+                    }}
+                    onBlur={() => setTimeout(() => setEditorialOpen(false), 150)}
+                    onKeyDown={(e) => {
+                      if (!editorialOpen) {
+                        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                          setEditorialOpen(true);
+                          e.preventDefault();
+                        }
+                        return;
+                      }
+                      if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        setEditorialHl((i) => Math.min(editorialSugerencias.length - 1, i + 1));
+                      } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        setEditorialHl((i) => Math.max(0, i - 1));
+                      } else if (e.key === 'Enter') {
+                        const pick = editorialSugerencias[editorialHl];
+                        if (pick) {
+                          e.preventDefault();
+                          setFiltro((prev) => ({ ...prev, editorial: pick }));
+                          setEditorialOpen(false);
+                        }
+                      } else if (e.key === 'Escape') {
+                        setEditorialOpen(false);
+                      }
+                    }}
+                  />
+                  {filtro.editorial && (
                     <button
-                      onClick={() => irPagina(Math.max(0, offset - limit))}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 14px', borderRadius: 8, fontSize: 13, background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.6)', color: '#1E40AF', cursor: 'pointer' }}
+                      type="button"
+                      onClick={() => {
+                        setFiltro((prev) => ({ ...prev, editorial: '' }));
+                        buscarEditoriales('', { immediate: true });
+                        editorialInputRef.current?.focus();
+                      }}
+                      title="Limpiar"
+                      aria-label="Limpiar editorial"
+                      className="absolute right-6 top-1/2 -translate-y-1/2 text-fg-muted p-0.5 inline-flex"
                     >
-                      <FiChevronLeft size={14} /> Anterior
+                      <FiX size={12} />
                     </button>
                   )}
-                  <span style={{ fontSize: 12, color: '#94A3B8' }}>Página {pagina}</span>
-                  {resultados.length >= limit && (
-                    <button
-                      onClick={() => irPagina(offset + limit)}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 14px', borderRadius: 8, fontSize: 13, background: 'rgba(255,255,255,0.9)', border: '1.5px solid rgba(203,213,225,0.6)', color: '#1E40AF', cursor: 'pointer' }}
-                    >
-                      Siguiente <FiChevronRight size={14} />
-                    </button>
-                  )}
+                  <FiChevronDown
+                    size={12}
+                    className="absolute right-2 top-1/2 text-fg-muted pointer-events-none transition-transform"
+                    style={{ transform: `translateY(-50%) rotate(${editorialOpen ? 180 : 0}deg)` }}
+                  />
                 </div>
-              )}
+
+                {editorialOpen && (
+                  <div
+                    id="editorial-listbox"
+                    role="listbox"
+                    ref={editorialListRef}
+                    className="absolute top-full left-0 right-0 z-dropdown mt-1 max-h-60 overflow-y-auto bg-surface border border-border rounded-lg shadow-lg"
+                  >
+                    {editorialError ? (
+                      <div className="text-xs text-danger px-3 py-2.5">
+                        {editorialError}{' '}
+                        <button
+                          type="button"
+                          onMouseDown={() => buscarEditoriales(filtro.editorial, { immediate: true })}
+                          className="text-primary underline"
+                        >
+                          reintentar
+                        </button>
+                      </div>
+                    ) : editorialLoading && editorialSugerencias.length === 0 ? (
+                      <div className="flex flex-col gap-1 p-2">
+                        {Array.from({ length: 4 }).map((_, i) => (
+                          <Skeleton key={i} className="h-[18px] rounded" />
+                        ))}
+                      </div>
+                    ) : editorialSugerencias.length === 0 ? (
+                      <div className="text-xs text-fg-muted px-3 py-2.5 italic">
+                        {editorialQueryTrim ? (
+                          <>
+                            Sin coincidencias — se enviará <strong className="text-fg">"{editorialQueryTrim}"</strong> como búsqueda libre
+                          </>
+                        ) : (
+                          'Sin sugerencias'
+                        )}
+                      </div>
+                    ) : (
+                      editorialSugerencias.map((ed, idx) => {
+                        const active = idx === editorialHl;
+                        return (
+                          <div
+                            key={ed}
+                            data-idx={idx}
+                            role="option"
+                            aria-selected={active}
+                            onMouseDown={() => {
+                              setFiltro((prev) => ({ ...prev, editorial: ed }));
+                              setEditorialOpen(false);
+                            }}
+                            onMouseEnter={() => setEditorialHl(idx)}
+                            className={`text-xs px-3 py-1.5 cursor-pointer truncate border-l-2 ${
+                              active ? 'text-fg bg-primary/10 border-primary' : 'text-fg-muted border-transparent'
+                            }`}
+                          >
+                            <HighlightMatch text={ed} query={editorialQueryTrim} />
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Cobertura range */}
+              <div className="mb-5">
+                <span className={sectionLabel}>Cobertura (año)</span>
+                <RangeField
+                  min={COBERTURA_MIN}
+                  max={COBERTURA_MAX}
+                  valueMin={filtro.cobertura_desde}
+                  valueMax={filtro.cobertura_hasta}
+                  onChangeMin={(v) => setFiltro((prev) => ({ ...prev, cobertura_desde: v }))}
+                  onChangeMax={(v) => setFiltro((prev) => ({ ...prev, cobertura_hasta: v }))}
+                />
+              </div>
+
+              {/* APC range */}
+              <div className="mb-5">
+                <span className={sectionLabel}>APC (USD)</span>
+                <RangeField
+                  min={0}
+                  max={APC_MAX_LIMIT}
+                  step={50}
+                  valueMin={filtro.apc_min}
+                  valueMax={filtro.apc_max}
+                  formatLabel={(v) => `$${v.toLocaleString()}`}
+                  onChangeMin={(v) => setFiltro((prev) => ({ ...prev, apc_min: v }))}
+                  onChangeMax={(v) => setFiltro((prev) => ({ ...prev, apc_max: v }))}
+                />
+              </div>
+
+              {/* Actions */}
+              <div className="flex flex-col gap-2">
+                <Button
+                  variant="primary"
+                  fullWidth
+                  onClick={aplicarFiltros}
+                  disabled={loading || cuartilesInvalidos.length > 0}
+                  loading={loading}
+                >
+                  {loading ? 'Buscando...' : 'Buscar'}
+                </Button>
+                {activoCount > 0 && (
+                  <Button variant="ghost" size="sm" fullWidth onClick={limpiarFiltros}>
+                    Limpiar filtros
+                  </Button>
+                )}
+              </div>
             </>
           )}
-        </div>
+        </Card>
       </div>
-    </>
+
+      {/* ── Results panel ──────────────────────────────────────────────── */}
+      <div className="flex-1 min-w-0">
+        {error && (
+          <Alert tone="danger" className="mb-3">
+            {error}
+          </Alert>
+        )}
+
+        {loading && (
+          <div className="flex flex-col gap-2.5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-[88px] rounded-2xl" />
+            ))}
+          </div>
+        )}
+
+        {!buscado && !loading && !error && (
+          <Card>
+            <EmptyState
+              icon={<FiFilter size={20} />}
+              title="Configura tus filtros"
+              description='Selecciona uno o más filtros y haz clic en "Buscar" para ver resultados.'
+              className="py-16"
+            />
+          </Card>
+        )}
+
+        {!loading && buscado && chips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+            <span className="text-2xs font-bold uppercase tracking-wider text-fg-muted mr-0.5">Filtros activos:</span>
+            {chips.map((chip) => (
+              <Badge key={chip.key} tone={chip.tone ?? 'primary'} className="gap-1 rounded-full pr-1">
+                <span className="text-2xs font-bold uppercase tracking-wide opacity-70">{chip.label}:</span>
+                {chip.value}
+                <button
+                  type="button"
+                  onClick={() => setFiltroYAplicar(chip.remove)}
+                  aria-label={`Quitar filtro ${chip.label}`}
+                  title="Quitar filtro"
+                  className="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-fg/10 ml-0.5"
+                >
+                  <FiX size={11} />
+                </button>
+              </Badge>
+            ))}
+            <Button variant="link" size="sm" onClick={limpiarFiltros} className="ml-1">
+              Limpiar todo
+            </Button>
+          </div>
+        )}
+
+        {!loading && buscado && (
+          <>
+            <div className="flex items-center justify-between mb-2.5 gap-2.5 flex-wrap">
+              <p className="text-[13px] text-fg-muted">
+                <span className="font-semibold text-fg">
+                  {total.toLocaleString()}
+                  {resultados.length >= limit ? '+' : ''}
+                </span>{' '}
+                revista{total !== 1 ? 's' : ''} encontrada{total !== 1 ? 's' : ''}
+              </p>
+              <div className="flex items-center gap-2.5">
+                {totalPaginas > 1 && (
+                  <p className="text-xs text-fg-muted">
+                    Página {pagina} de {totalPaginas}
+                  </p>
+                )}
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={exportarExcel}
+                  disabled={chips.length === 0 || exportando}
+                  loading={exportando}
+                  leftIcon={!exportando ? <FiDownload size={13} /> : undefined}
+                  title={
+                    chips.length === 0
+                      ? 'Aplica al menos un filtro para exportar'
+                      : exportFiltrosIgnorados.length > 0
+                      ? `Algunos filtros se omitirán: ${exportFiltrosIgnorados.join(', ')}`
+                      : 'Exportar resultados a Excel (.xlsx)'
+                  }
+                >
+                  {exportando ? 'Generando archivo…' : 'Exportar a Excel'}
+                </Button>
+              </div>
+            </div>
+
+            {exportando && exportSlow && (
+              <Alert tone="warning" className="mb-2.5 text-xs py-1.5">
+                Esto puede tardar unos segundos…
+              </Alert>
+            )}
+
+            {!exportando && exportFiltrosIgnorados.length > 0 && chips.length > 0 && (
+              <p className="text-xs text-fg-muted mb-2.5">
+                <strong className="text-fg">Nota:</strong> el Excel no aplicará: {exportFiltrosIgnorados.join(', ')}.
+              </p>
+            )}
+
+            {resultados.length === 0 ? (
+              <Card>
+                <EmptyState title="Sin resultados" description="Prueba ajustando los filtros." className="py-12" />
+              </Card>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                {resultados.map((r, i) => {
+                  const issn = getIssn(r);
+                  return (
+                    <ResultCard
+                      key={issn ? `issn-${issn}` : `idx-${i}`}
+                      revista={r}
+                      onClick={() => issn && setSelectedIssn(issn)}
+                      filtroAplicado={filtroAplicado}
+                    />
+                  );
+                })}
+              </div>
+            )}
+
+            {(offset > 0 || resultados.length >= limit) && (
+              <div className="flex items-center justify-center gap-3 mt-5">
+                {offset > 0 && (
+                  <Button variant="outline" size="sm" onClick={() => irPagina(Math.max(0, offset - limit))} leftIcon={<FiChevronLeft size={14} />}>
+                    Anterior
+                  </Button>
+                )}
+                <span className="text-xs text-fg-muted">Página {pagina}</span>
+                {resultados.length >= limit && (
+                  <Button variant="outline" size="sm" onClick={() => irPagina(offset + limit)} rightIcon={<FiChevronRight size={14} />}>
+                    Siguiente
+                  </Button>
+                )}
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }

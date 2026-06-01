@@ -1,30 +1,19 @@
 import { useMemo, useState } from 'react';
 import { FiSearch, FiChevronDown } from 'react-icons/fi';
+import {
+  Collapsible,
+  CollapsibleTrigger,
+  CollapsibleContent,
+  Checkbox,
+  Input,
+  Button,
+  Badge,
+} from '@juanarenas31/metrik-ui';
 import { useClasificacionQsAsjc } from '../../hooks/useClasificacionQsAsjc';
 import { useCascadaFiltrada } from '../../hooks/useCascadaFiltrada';
-import type { ClasificacionSeleccion, QsBroadArea, QsSubject, AsjcCode } from '../../types';
+import type { ClasificacionSeleccion } from '../../types';
 
-const SECTION_LABEL: React.CSSProperties = {
-  fontSize: 10,
-  fontWeight: 700,
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-  color: '#94A3B8',
-  display: 'block',
-  marginBottom: 6,
-};
-
-const INPUT_STYLE: React.CSSProperties = {
-  background: 'rgba(255,255,255,0.9)',
-  border: '1.5px solid rgba(203,213,225,0.6)',
-  color: '#0F172A',
-  borderRadius: 8,
-  padding: '6px 10px',
-  fontSize: 13,
-  width: '100%',
-  outline: 'none',
-  boxSizing: 'border-box',
-};
+const sectionLabel = 'block text-2xs font-bold uppercase tracking-wider text-fg-muted mb-1.5';
 
 interface ClasificacionTematicaProps {
   seleccion: ClasificacionSeleccion;
@@ -32,6 +21,55 @@ interface ClasificacionTematicaProps {
   onToggleSubject: (id: number) => void;
   onToggleAsjc: (code: string) => void;
   onLimpiar: () => void;
+}
+
+// ── Fila de checkbox reutilizable ──────────────────────────────────────────────
+function CheckRow({
+  id,
+  checked,
+  onToggle,
+  children,
+}: {
+  id: string;
+  checked: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      htmlFor={id}
+      className={`flex items-center gap-2 text-xs cursor-pointer px-1.5 py-1 rounded-md transition-colors ${
+        checked ? 'text-primary bg-primary/5' : 'text-fg-muted hover:bg-surface-muted'
+      }`}
+    >
+      <Checkbox id={id} checked={checked} onCheckedChange={onToggle} className="flex-shrink-0" />
+      <span className="truncate">{children}</span>
+    </label>
+  );
+}
+
+// ── Header de sección colapsable ───────────────────────────────────────────────
+function SectionTrigger({
+  title,
+  count,
+  disabled,
+}: {
+  title: string;
+  count: number;
+  disabled?: boolean;
+}) {
+  return (
+    <CollapsibleTrigger
+      disabled={disabled}
+      className="group flex items-center justify-between w-full px-2.5 py-2 rounded-lg border border-border text-xs font-semibold text-fg-muted transition-colors hover:border-fg-muted/40 data-[state=open]:bg-primary/5 data-[state=open]:border-primary/30 data-[state=open]:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      <span>
+        {title}
+        {count > 0 && <span className="ml-1.5 text-primary font-bold">({count})</span>}
+      </span>
+      <FiChevronDown size={14} className="flex-shrink-0 transition-transform group-data-[state=open]:rotate-180" />
+    </CollapsibleTrigger>
+  );
 }
 
 export function ClasificacionTematica({
@@ -42,409 +80,176 @@ export function ClasificacionTematica({
   onLimpiar,
 }: ClasificacionTematicaProps) {
   const { broads, subjects, asjcCodes, isLoading, error } = useClasificacionQsAsjc();
-  const [broadBusqueda, setBroadBusqueda] = useState('');
   const [subjectBusqueda, setSubjectBusqueda] = useState('');
   const [asjcBusqueda, setAsjcBusqueda] = useState('');
-  const [expandedSection, setExpandedSection] = useState<'broad' | 'subject' | 'asjc' | null>(null);
 
   const cascada = useCascadaFiltrada(seleccion, broads, subjects, asjcCodes);
 
-  // Filtrar visualmente según búsqueda (sin cambiar estado)
-  const broadsFiltrados = useMemo(
-    () => broads.filter(b => b.nombre.toLowerCase().includes(broadBusqueda.toLowerCase())),
-    [broads, broadBusqueda]
-  );
-
   const subjectsFiltrados = useMemo(
-    () =>
-      cascada.subjectsDisponibles.filter(s =>
-        s.nombre.toLowerCase().includes(subjectBusqueda.toLowerCase())
-      ),
-    [cascada.subjectsDisponibles, subjectBusqueda]
+    () => cascada.subjectsDisponibles.filter((s) => s.nombre.toLowerCase().includes(subjectBusqueda.toLowerCase())),
+    [cascada.subjectsDisponibles, subjectBusqueda],
   );
 
   const asjcFiltrados = useMemo(
     () =>
       cascada.asjcDisponibles
         .sort((a, b) => a.asjc_code.localeCompare(b.asjc_code))
-        .filter(a => a.nombre.toLowerCase().includes(asjcBusqueda.toLowerCase())),
-    [cascada.asjcDisponibles, asjcBusqueda]
+        .filter((a) => a.nombre.toLowerCase().includes(asjcBusqueda.toLowerCase())),
+    [cascada.asjcDisponibles, asjcBusqueda],
   );
 
-  const hasSeleccion = seleccion.broadIds.length > 0 || seleccion.subjectIds.length > 0 || seleccion.asjcCodes.length > 0;
+  const hasSeleccion =
+    seleccion.broadIds.length > 0 || seleccion.subjectIds.length > 0 || seleccion.asjcCodes.length > 0;
   const disabledSubjects = seleccion.broadIds.length === 0;
   const disabledAsjc = seleccion.subjectIds.length === 0;
 
   if (isLoading) {
     return (
-      <div style={{ marginBottom: 20 }}>
-        <span style={SECTION_LABEL}>Clasificación temática</span>
-        <p style={{ fontSize: 12, color: '#94A3B8' }}>Cargando categorías...</p>
+      <div className="mb-5">
+        <span className={sectionLabel}>Clasificación temática</span>
+        <p className="text-xs text-fg-muted">Cargando categorías...</p>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div style={{ marginBottom: 20 }}>
-        <span style={SECTION_LABEL}>Clasificación temática</span>
-        <p style={{ fontSize: 12, color: '#DC2626' }}>
-          Error al cargar: {error}
-        </p>
+      <div className="mb-5">
+        <span className={sectionLabel}>Clasificación temática</span>
+        <p className="text-xs text-danger">Error al cargar: {error}</p>
       </div>
     );
   }
 
-  // Estilos para los botones de dropdown
-  const DROPDOWN_HEADER: React.CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    padding: '8px 10px',
-    background: 'none',
-    border: '1.5px solid rgba(203,213,225,0.4)',
-    borderRadius: 8,
-    fontSize: 12,
-    fontWeight: 600,
-    color: '#475569',
-    cursor: 'pointer',
-    transition: 'all 0.2s ease',
-  };
-
-  const DROPDOWN_HEADER_EXPANDED: React.CSSProperties = {
-    ...DROPDOWN_HEADER,
-    background: 'rgba(59,130,246,0.05)',
-    borderColor: 'rgba(59,130,246,0.3)',
-    color: '#1E40AF',
-  };
-
-  const SECTION_CONTAINER: React.CSSProperties = {
-    marginBottom: 8,
-  };
-
-  const DROPDOWN_CONTENT: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 4,
-    maxHeight: 280,
-    overflowY: 'auto',
-    marginTop: 8,
-    paddingLeft: 4,
-  };
-
-  const toggleSection = (section: 'broad' | 'subject' | 'asjc') => {
-    setExpandedSection(expandedSection === section ? null : section);
-  };
+  const seleccionResumen =
+    seleccion.asjcCodes.length > 0
+      ? `${seleccion.asjcCodes.length} ASJC`
+      : seleccion.subjectIds.length > 0
+      ? `${seleccion.subjectIds.length} subjects`
+      : `${seleccion.broadIds.length} broads`;
 
   return (
-    <div style={{ marginBottom: 20 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-        <span style={SECTION_LABEL}>
+    <div className="mb-5">
+      <div className="flex items-center justify-between mb-3">
+        <span className={`${sectionLabel} mb-0`}>
           Clasificación temática
-          {hasSeleccion && (
-            <span style={{ marginLeft: 4, color: '#3B82F6' }}>
-              ({seleccion.asjcCodes.length > 0
-                ? `${seleccion.asjcCodes.length} ASJC`
-                : seleccion.subjectIds.length > 0
-                  ? `${seleccion.subjectIds.length} subjects`
-                  : `${seleccion.broadIds.length} broads`})
-            </span>
-          )}
+          {hasSeleccion && <span className="ml-1 text-primary normal-case">({seleccionResumen})</span>}
         </span>
         {hasSeleccion && (
-          <button
-            onClick={onLimpiar}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: 11,
-              color: '#94A3B8',
-              cursor: 'pointer',
-              textDecoration: 'underline',
-              padding: 0,
-            }}
-          >
+          <Button variant="link" size="sm" onClick={onLimpiar} className="h-auto p-0 text-fg-muted">
             Limpiar
-          </button>
+          </Button>
         )}
       </div>
 
-      {/* QS Broad Faculty Area */}
-      <div style={SECTION_CONTAINER}>
-        <button
-          onClick={() => toggleSection('broad')}
-          style={expandedSection === 'broad' ? DROPDOWN_HEADER_EXPANDED : DROPDOWN_HEADER}
-          onMouseEnter={(e) => {
-            if (expandedSection !== 'broad') {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(203,213,225,0.6)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (expandedSection !== 'broad') {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(203,213,225,0.4)';
-            }
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-            <span>
-              QS Broad
-              {seleccion.broadIds.length > 0 && (
-                <span style={{ marginLeft: 6, color: '#3B82F6', fontWeight: 700 }}>
-                  ({seleccion.broadIds.length})
-                </span>
-              )}
-            </span>
-            <FiChevronDown
-              size={14}
-              style={{
-                transform: expandedSection === 'broad' ? 'rotate(180deg)' : 'rotate(0deg)',
-                transition: 'transform 0.2s ease',
-                flexShrink: 0,
-              }}
-            />
-          </div>
-        </button>
-
-        {expandedSection === 'broad' && (
-          <div style={DROPDOWN_CONTENT}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {broadsFiltrados.length === 0 ? (
-                <span style={{ fontSize: 11, color: '#94A3B8', padding: '4px 6px' }}>Sin resultados</span>
+      <div className="flex flex-col gap-2">
+        {/* QS Broad */}
+        <Collapsible>
+          <SectionTrigger title="QS Broad" count={seleccion.broadIds.length} />
+          <CollapsibleContent className="pl-1 pt-2">
+            <div className="flex flex-col gap-1.5 max-h-[280px] overflow-y-auto">
+              {broads.length === 0 ? (
+                <span className="text-xs text-fg-muted px-1.5 py-1">Sin resultados</span>
               ) : (
-                broadsFiltrados.map(broad => {
-                  const checked = seleccion.broadIds.includes(broad.id);
-                  return (
-                    <label
-                      key={broad.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        fontSize: 11,
-                        cursor: 'pointer',
-                        padding: '4px 6px',
-                        borderRadius: 6,
-                        color: checked ? '#1E40AF' : '#475569',
-                        background: checked ? 'rgba(59,130,246,0.06)' : 'transparent',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => onToggleBroad(broad.id)}
-                        style={{ accentColor: '#3B82F6', flexShrink: 0 }}
-                      />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {broad.nombre}
-                      </span>
-                    </label>
-                  );
-                })
+                broads.map((broad) => (
+                  <CheckRow
+                    key={broad.id}
+                    id={`broad-${broad.id}`}
+                    checked={seleccion.broadIds.includes(broad.id)}
+                    onToggle={() => onToggleBroad(broad.id)}
+                  >
+                    {broad.nombre}
+                  </CheckRow>
+                ))
               )}
             </div>
-          </div>
-        )}
-      </div>
+          </CollapsibleContent>
+        </Collapsible>
 
-      {/* QS Subject Area */}
-      <div style={SECTION_CONTAINER}>
-        <button
-          onClick={() => !disabledSubjects && toggleSection('subject')}
-          style={{
-            ...(expandedSection === 'subject' ? DROPDOWN_HEADER_EXPANDED : DROPDOWN_HEADER),
-            opacity: disabledSubjects ? 0.5 : 1,
-            cursor: disabledSubjects ? 'not-allowed' : 'pointer',
-          }}
-          onMouseEnter={(e) => {
-            if (!disabledSubjects && expandedSection !== 'subject') {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(203,213,225,0.6)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!disabledSubjects && expandedSection !== 'subject') {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(203,213,225,0.4)';
-            }
-          }}
-          disabled={disabledSubjects}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-            <span>
-              QS Subject
-              {seleccion.subjectIds.length > 0 && (
-                <span style={{ marginLeft: 6, color: '#3B82F6', fontWeight: 700 }}>
-                  ({seleccion.subjectIds.length})
-                </span>
+        {/* QS Subject */}
+        <div>
+          <Collapsible disabled={disabledSubjects}>
+            <SectionTrigger title="QS Subject" count={seleccion.subjectIds.length} disabled={disabledSubjects} />
+            <CollapsibleContent className="pl-1 pt-2">
+              {cascada.subjectsDisponibles.length > 8 && (
+                <div className="relative mb-2">
+                  <FiSearch size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
+                  <Input
+                    type="text"
+                    size="sm"
+                    placeholder="Buscar..."
+                    value={subjectBusqueda}
+                    onChange={(e) => setSubjectBusqueda(e.target.value)}
+                    className="pl-7 text-xs"
+                  />
+                </div>
               )}
-            </span>
-            <FiChevronDown
-              size={14}
-              style={{
-                transform: expandedSection === 'subject' ? 'rotate(180deg)' : 'rotate(0deg)',
-                transition: 'transform 0.2s ease',
-                flexShrink: 0,
-              }}
-            />
-          </div>
-        </button>
-
-        {expandedSection === 'subject' && !disabledSubjects && (
-          <div style={DROPDOWN_CONTENT}>
-            {cascada.subjectsDisponibles.length > 8 && (
-              <div style={{ position: 'relative', marginBottom: 4 }}>
-                <FiSearch size={11} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                <input
-                  type="text"
-                  placeholder="Buscar..."
-                  value={subjectBusqueda}
-                  onChange={e => setSubjectBusqueda(e.target.value)}
-                  style={{ ...INPUT_STYLE, paddingLeft: 26, fontSize: 11 }}
-                />
-              </div>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {subjectsFiltrados.length === 0 ? (
-                <span style={{ fontSize: 11, color: '#94A3B8', padding: '4px 6px' }}>Sin resultados</span>
-              ) : (
-                subjectsFiltrados.map(subject => {
-                  const checked = seleccion.subjectIds.includes(subject.id);
-                  return (
-                    <label
+              <div className="flex flex-col gap-1 max-h-[280px] overflow-y-auto">
+                {subjectsFiltrados.length === 0 ? (
+                  <span className="text-xs text-fg-muted px-1.5 py-1">Sin resultados</span>
+                ) : (
+                  subjectsFiltrados.map((subject) => (
+                    <CheckRow
                       key={subject.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        fontSize: 11,
-                        cursor: 'pointer',
-                        padding: '4px 6px',
-                        borderRadius: 6,
-                        color: checked ? '#1E40AF' : '#475569',
-                        background: checked ? 'rgba(59,130,246,0.06)' : 'transparent',
-                      }}
+                      id={`subject-${subject.id}`}
+                      checked={seleccion.subjectIds.includes(subject.id)}
+                      onToggle={() => onToggleSubject(subject.id)}
                     >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => onToggleSubject(subject.id)}
-                        style={{ accentColor: '#3B82F6', flexShrink: 0 }}
-                      />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {subject.nombre}
-                      </span>
-                    </label>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        )}
-
-        {disabledSubjects && expandedSection !== 'subject' && (
-          <p style={{ fontSize: 10, color: '#94A3B8', marginTop: 6, fontStyle: 'italic', padding: '0 6px' }}>
-            Selecciona QS Broad para desbloquear
-          </p>
-        )}
-      </div>
-
-      {/* ASJC Subject Area */}
-      <div style={SECTION_CONTAINER}>
-        <button
-          onClick={() => !disabledAsjc && toggleSection('asjc')}
-          style={{
-            ...(expandedSection === 'asjc' ? DROPDOWN_HEADER_EXPANDED : DROPDOWN_HEADER),
-            opacity: disabledAsjc ? 0.5 : 1,
-            cursor: disabledAsjc ? 'not-allowed' : 'pointer',
-          }}
-          onMouseEnter={(e) => {
-            if (!disabledAsjc && expandedSection !== 'asjc') {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(203,213,225,0.6)';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!disabledAsjc && expandedSection !== 'asjc') {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = 'rgba(203,213,225,0.4)';
-            }
-          }}
-          disabled={disabledAsjc}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-            <span>
-              ASJC Subject
-              {seleccion.asjcCodes.length > 0 && (
-                <span style={{ marginLeft: 6, color: '#3B82F6', fontWeight: 700 }}>
-                  ({seleccion.asjcCodes.length})
-                </span>
-              )}
-            </span>
-            <FiChevronDown
-              size={14}
-              style={{
-                transform: expandedSection === 'asjc' ? 'rotate(180deg)' : 'rotate(0deg)',
-                transition: 'transform 0.2s ease',
-                flexShrink: 0,
-              }}
-            />
-          </div>
-        </button>
-
-        {expandedSection === 'asjc' && !disabledAsjc && (
-          <div style={DROPDOWN_CONTENT}>
-            {cascada.asjcDisponibles.length > 8 && (
-              <div style={{ position: 'relative', marginBottom: 4 }}>
-                <FiSearch size={11} style={{ position: 'absolute', left: 8, top: '50%', transform: 'translateY(-50%)', color: '#94A3B8' }} />
-                <input
-                  type="text"
-                  placeholder="Buscar..."
-                  value={asjcBusqueda}
-                  onChange={e => setAsjcBusqueda(e.target.value)}
-                  style={{ ...INPUT_STYLE, paddingLeft: 26, fontSize: 11 }}
-                />
+                      {subject.nombre}
+                    </CheckRow>
+                  ))
+                )}
               </div>
-            )}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {asjcFiltrados.length === 0 ? (
-                <span style={{ fontSize: 11, color: '#94A3B8', padding: '4px 6px' }}>Sin resultados</span>
-              ) : (
-                asjcFiltrados.map(asjc => {
-                  const checked = seleccion.asjcCodes.includes(asjc.asjc_code);
-                  return (
-                    <label
-                      key={asjc.asjc_code}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        fontSize: 11,
-                        cursor: 'pointer',
-                        padding: '4px 6px',
-                        borderRadius: 6,
-                        color: checked ? '#1E40AF' : '#475569',
-                        background: checked ? 'rgba(59,130,246,0.06)' : 'transparent',
-                      }}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => onToggleAsjc(asjc.asjc_code)}
-                        style={{ accentColor: '#3B82F6', flexShrink: 0 }}
-                      />
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: 10 }}>
-                        <strong>{asjc.asjc_code}</strong> {asjc.nombre}
-                      </span>
-                    </label>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        )}
+            </CollapsibleContent>
+          </Collapsible>
+          {disabledSubjects && (
+            <p className="text-2xs text-fg-muted mt-1.5 italic px-1.5">Selecciona QS Broad para desbloquear</p>
+          )}
+        </div>
 
-        {disabledAsjc && expandedSection !== 'asjc' && (
-          <p style={{ fontSize: 10, color: '#94A3B8', marginTop: 6, fontStyle: 'italic', padding: '0 6px' }}>
-            Selecciona QS Subject para desbloquear
-          </p>
-        )}
+        {/* ASJC Subject */}
+        <div>
+          <Collapsible disabled={disabledAsjc}>
+            <SectionTrigger title="ASJC Subject" count={seleccion.asjcCodes.length} disabled={disabledAsjc} />
+            <CollapsibleContent className="pl-1 pt-2">
+              {cascada.asjcDisponibles.length > 8 && (
+                <div className="relative mb-2">
+                  <FiSearch size={11} className="absolute left-2 top-1/2 -translate-y-1/2 text-fg-muted pointer-events-none" />
+                  <Input
+                    type="text"
+                    size="sm"
+                    placeholder="Buscar..."
+                    value={asjcBusqueda}
+                    onChange={(e) => setAsjcBusqueda(e.target.value)}
+                    className="pl-7 text-xs"
+                  />
+                </div>
+              )}
+              <div className="flex flex-col gap-1 max-h-[280px] overflow-y-auto">
+                {asjcFiltrados.length === 0 ? (
+                  <span className="text-xs text-fg-muted px-1.5 py-1">Sin resultados</span>
+                ) : (
+                  asjcFiltrados.map((asjc) => (
+                    <CheckRow
+                      key={asjc.asjc_code}
+                      id={`asjc-${asjc.asjc_code}`}
+                      checked={seleccion.asjcCodes.includes(asjc.asjc_code)}
+                      onToggle={() => onToggleAsjc(asjc.asjc_code)}
+                    >
+                      <Badge tone="neutral" size="sm" className="mr-1 font-mono">
+                        {asjc.asjc_code}
+                      </Badge>
+                      {asjc.nombre}
+                    </CheckRow>
+                  ))
+                )}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+          {disabledAsjc && (
+            <p className="text-2xs text-fg-muted mt-1.5 italic px-1.5">Selecciona QS Subject para desbloquear</p>
+          )}
+        </div>
       </div>
     </div>
   );

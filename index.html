@@ -16,9 +16,13 @@
           var saved = localStorage.getItem('metrik-theme');
           var system = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
           var theme = saved === 'light' || saved === 'dark' ? saved : system;
-          document.documentElement.setAttribute('data-theme', theme);
+          var root = document.documentElement;
+          root.setAttribute('data-theme', theme);
+          root.classList.toggle('dark', theme === 'dark');
+          root.classList.toggle('light', theme === 'light');
         } catch (e) {
           document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.classList.add('light');
         }
       })();
     </script>

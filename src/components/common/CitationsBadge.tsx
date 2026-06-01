@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from '@juanarenas31/metrik-ui';
 
 const SOURCE_LABELS: Record<string, string> = {
   openalex: 'OpenAlex',
@@ -28,48 +28,29 @@ export default function CitationsBadge({
   citations_by_source,
   breakdown = false,
 }: CitationsBadgeProps) {
-  const [open, setOpen] = useState(false);
-  const popoverRef = useRef<HTMLDivElement>(null);
   const sources = getActiveSources(citations_by_source);
-
-  // Close popover on outside click / Esc
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (!popoverRef.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
 
   // No citations
   if (citation_count === 0 && sources.length === 0) {
-    return <span className="text-sm text-text-faint">—</span>;
+    return <span className="text-sm text-fg-subtle">—</span>;
   }
 
   // Breakdown — detail pages
   if (breakdown) {
     return (
       <div>
-        <p
-          className="text-base font-semibold text-text tabular-nums"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
+        <p className="text-base font-semibold text-fg tabular-nums">
           {citation_count.toLocaleString()}
         </p>
         {sources.length > 0 && (
           <ul className="mt-1.5 flex flex-col gap-0.5">
             {sources.map(([src, count]) => (
-              <li key={src} className="text-xs text-text-muted flex items-center justify-between gap-3">
+              <li
+                key={src}
+                className="text-xs text-fg-muted flex items-center justify-between gap-3"
+              >
                 <span>{SOURCE_LABELS[src] ?? src}</span>
-                <span className="font-medium text-text tabular-nums font-mono text-[11.5px]">
+                <span className="font-medium text-fg tabular-nums font-mono text-[11.5px]">
                   {count.toLocaleString()}
                 </span>
               </li>
@@ -80,7 +61,6 @@ export default function CitationsBadge({
     );
   }
 
-  // Compact list/table cell
   const tooltipText =
     sources.length > 1
       ? sources.map(([s, n]) => `${SOURCE_LABELS[s] ?? s}: ${n}`).join(' · ')
@@ -89,11 +69,7 @@ export default function CitationsBadge({
   // Single source or none — no popover
   if (sources.length <= 1 || !tooltipText) {
     return (
-      <span
-        className="text-sm font-semibold text-text tabular-nums"
-        title={tooltipText}
-        style={{ fontFamily: 'var(--font-display)' }}
-      >
+      <span className="text-sm font-semibold text-fg tabular-nums" title={tooltipText}>
         {citation_count.toLocaleString()}
       </span>
     );
@@ -101,52 +77,33 @@ export default function CitationsBadge({
 
   // Multi-source — popover trigger
   return (
-    <div ref={popoverRef} className="relative inline-flex items-center">
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          setOpen((v) => !v);
-        }}
-        className={[
-          'text-sm font-semibold tabular-nums',
-          'underline decoration-dotted decoration-text-faint underline-offset-4',
-          'transition-colors duration-fast',
-          'text-text hover:text-accent hover:decoration-accent',
-          'focus:outline-none focus:text-accent',
-        ].join(' ')}
-        style={{ fontFamily: 'var(--font-display)' }}
+    <Popover>
+      <PopoverTrigger
+        onClick={(e) => e.stopPropagation()}
+        className="text-sm font-semibold tabular-nums underline decoration-dotted decoration-fg-subtle underline-offset-4 transition-colors duration-fast text-fg hover:text-primary hover:decoration-primary focus:outline-none focus-visible:text-primary"
         title={tooltipText}
-        aria-expanded={open}
       >
         {citation_count.toLocaleString()}
-      </button>
-      {open && (
-        <div
-          role="dialog"
-          className="absolute top-full mt-2 left-1/2 -translate-x-1/2 z-overlay min-w-[180px] card p-2.5 shadow-lg animate-fade-up"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <p className="text-2xs uppercase tracking-uppercase text-text-faint font-medium mb-1.5 px-1">
-            Fuentes
-          </p>
-          <ul className="flex flex-col gap-0.5">
-            {sources.map(([src, count]) => (
-              <li
-                key={src}
-                className="flex items-center justify-between gap-4 px-1 py-1 text-xs"
-              >
-                <span className="text-text-soft whitespace-nowrap">
-                  {SOURCE_LABELS[src] ?? src}
-                </span>
-                <span className="font-medium text-text tabular-nums font-mono">
-                  {count.toLocaleString()}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
+      </PopoverTrigger>
+      <PopoverContent
+        align="center"
+        className="min-w-[180px] w-auto p-2.5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="text-[11px] uppercase tracking-widest text-fg-subtle font-medium mb-1.5 px-1">
+          Fuentes
+        </p>
+        <ul className="flex flex-col gap-0.5">
+          {sources.map(([src, count]) => (
+            <li key={src} className="flex items-center justify-between gap-4 px-1 py-1 text-xs">
+              <span className="text-fg-muted whitespace-nowrap">{SOURCE_LABELS[src] ?? src}</span>
+              <span className="font-medium text-fg tabular-nums font-mono">
+                {count.toLocaleString()}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </PopoverContent>
+    </Popover>
   );
 }

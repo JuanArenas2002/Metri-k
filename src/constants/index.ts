@@ -52,28 +52,51 @@ export const ICONS = {
 
 // Navigation Menu Items
 export const SIDEBAR_ITEMS = [
-  { id: 'groups',      label: 'Grupos',          icon: ICONS.GROUP,        href: '/grupos',          children: [] },
-  { id: 'researchers', label: 'Investigadores',   icon: ICONS.PERSON_SEARCH,href: '/investigadores',   children: [] },
+  // Menú principal
   {
-    id: 'products', label: 'Productos', icon: ICONS.INVENTORY, href: '/productos',
+    id: 'groups',
+    label: 'Grupos',
+    icon: ICONS.GROUP,
+    href: '/grupos',
+    section: 'menu',
+    children: [
+      { id: 'groups-overview', label: 'Relacion Empresarial', icon: ICONS.PEOPLE, href: '/grupos/resumen' },
+      { id: 'groups-graph', label: 'Grafo de relaciones', icon: ICONS.LINK, href: '/grupos/grafo' },
+      { id: 'groups-by-city', label: 'Por ciudad', icon: ICONS.LOCATION_CITY, href: '/grupos/ciudades' },
+      { id: 'groups-by-category', label: 'Por clasificación', icon: ICONS.SCHOOL, href: '/grupos/clasificacion' },
+    ],
+  },
+  { id: 'researchers', label: 'Investigadores', icon: ICONS.PERSON_SEARCH, href: '/investigadores', section: 'menu', children: [] },
+  {
+    id: 'products',
+    label: 'Productos',
+    icon: ICONS.INVENTORY,
+    href: '/productos',
+    section: 'menu',
     children: [
       { id: 'duplicados', label: 'Duplicados', icon: 'content_copy', href: '/productos/duplicados' },
       { id: 'revision', label: 'Revisión Manual', icon: ICONS.RATE_REVIEW, href: '/productos/revision' },
     ],
   },
-  { id: 'journals',    label: 'Revistas',         icon: ICONS.MENU_BOOK,    href: '/revistas',         children: [] },
+  { id: 'journals', label: 'Revistas', icon: ICONS.MENU_BOOK, href: '/revistas', section: 'menu', children: [] },
+
+  // Herramientas / sección secundaria
   {
-    id: 'calidad', label: 'Calidad de Datos', icon: 'health_and_safety', href: '/calidad',
+    id: 'calidad',
+    label: 'Calidad de Datos',
+    icon: 'health_and_safety',
+    href: '/calidad',
+    section: 'tools',
     children: [
-      { id: 'calidad-conflictos', label: 'Conflictos de campos', icon: 'warning_amber',  href: '/calidad/conflictos' },
-      { id: 'calidad-duplicados', label: 'Duplicados',           icon: 'content_copy',   href: '/calidad/duplicados' },
-      { id: 'calidad-huerfanos',  label: 'Huérfanos',            icon: 'link_off',        href: '/calidad/huerfanos' },
+      { id: 'calidad-conflictos', label: 'Conflictos de campos', icon: 'warning_amber', href: '/calidad/conflictos' },
+      { id: 'calidad-duplicados', label: 'Duplicados', icon: 'content_copy', href: '/calidad/duplicados' },
+      { id: 'calidad-huerfanos', label: 'Huérfanos', icon: 'link_off', href: '/calidad/huerfanos' },
     ],
   },
-  { id: 'formats',     label: 'Formatos',         icon: ICONS.DESCRIPTION,  href: '/formatos',         children: [] },
-  { id: 'search',      label: 'Consulta',         icon: ICONS.SEARCH,       href: '/consulta',         children: [] },
-  { id: 'stats',       label: 'Estadísticas',     icon: ICONS.BAR_CHART,    href: '/estadisticas',     children: [] },
-  { id: 'procedures',  label: 'Procedimientos',   icon: ICONS.SETTINGS,     href: '/procedimientos',   children: [] },
+  { id: 'formats', label: 'Formatos', icon: ICONS.DESCRIPTION, href: '/formatos', section: 'tools', children: [] },
+  { id: 'search', label: 'Consulta', icon: ICONS.SEARCH, href: '/consulta', section: 'tools', children: [] },
+  { id: 'stats', label: 'Estadísticas', icon: ICONS.BAR_CHART, href: '/estadisticas', section: 'tools', children: [] },
+  { id: 'procedures', label: 'Procedimientos', icon: ICONS.SETTINGS, href: '/procedimientos', section: 'tools', children: [] },
 ] as const;
 
 // ODS Data

@@ -2,6 +2,7 @@
 
 interface ImportMetaEnv {
   readonly VITE_API_BASE_URL: string;
+  readonly VITE_GRUPLAC_BASE_URL: string;
   readonly VITE_API_TIMEOUT: string;
   readonly VITE_AUTH_ENDPOINT: string;
   readonly VITE_REFRESH_TOKEN_ENDPOINT: string;

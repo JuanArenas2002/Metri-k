@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Button, Input, useTheme } from '@juanarenas31/metrik-ui';
 import { ICONS } from '../../constants';
-import { useTheme } from '../../hooks/useTheme';
 
 interface HeaderProps {
   title: string;
@@ -12,19 +12,20 @@ interface HeaderProps {
 /* ── Theme Toggle ───────────────────────────────────────────────────── */
 
 const ThemeToggle: React.FC = () => {
-  const { theme, toggle } = useTheme();
-  const isDark = theme === 'dark';
+  const { resolvedTheme, toggleTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   return (
-    <button
-      onClick={toggle}
-      className="btn btn-ghost btn-icon"
+    <Button
+      variant="ghost"
+      size="icon"
+      onClick={toggleTheme}
       aria-label={isDark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       title={isDark ? 'Modo claro' : 'Modo oscuro'}
     >
       <span className="material-symbols-outlined text-[18px]">
         {isDark ? 'light_mode' : 'dark_mode'}
       </span>
-    </button>
+    </Button>
   );
 };
 
@@ -75,62 +76,48 @@ const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvata
   return (
     <header
       ref={headerRef}
-      className="sticky top-0 z-header w-full bg-surface-overlay border-b border-border backdrop-blur-md backdrop-saturate-150"
+      className="sticky top-0 z-sticky w-full h-14 bg-surface/80 border-b border-border backdrop-blur-md backdrop-saturate-150"
     >
-      <div
-        className="flex items-center gap-2 sm:gap-3 mx-auto max-w-content"
-        style={{
-          paddingInline: 'var(--layout-content-pad)',
-          height: 'var(--layout-header-h)',
-        }}
-      >
+      <div className="flex h-full items-center gap-2 sm:gap-3 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         {/* Mobile hamburger */}
-        <button
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={onMenuClick}
-          className="btn btn-ghost btn-icon lg:hidden"
+          className="lg:hidden"
           aria-label="Abrir menú"
         >
           <span className="material-symbols-outlined text-[20px]">{ICONS.MENU}</span>
-        </button>
+        </Button>
 
         {/* Title */}
         <div className="flex-1 min-w-0 flex items-center gap-2.5">
-          <h1
-            className="text-[15px] font-semibold tracking-tight text-text truncate"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            {title}
-          </h1>
+          <h1 className="text-[15px] font-semibold tracking-tight text-fg truncate">{title}</h1>
         </div>
 
         {/* Search — Cmd+K style */}
         <div
-          className={`relative hidden md:flex items-center transition-[width] duration-base ease-out-soft ${
+          className={`relative hidden md:flex items-center transition-[width] duration-base ease-metrik ${
             searchFocused ? 'w-72 lg:w-96' : 'w-56 lg:w-72'
           }`}
         >
           <span
-            className={`material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] pointer-events-none transition-colors duration-fast ${
-              searchFocused ? 'text-text' : 'text-text-faint'
+            className={`material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] pointer-events-none z-10 transition-colors duration-fast ${
+              searchFocused ? 'text-fg' : 'text-fg-subtle'
             }`}
           >
             {ICONS.SEARCH}
           </span>
-          <input
+          <Input
             ref={searchInputRef}
             type="text"
+            size="sm"
             placeholder="Buscar…"
             value={searchQuery}
             onChange={handleSearchChange}
             onFocus={() => setSearchFocused(true)}
             onBlur={() => setSearchFocused(false)}
-            className={[
-              'w-full pl-8 pr-14 py-1.5 text-sm outline-none',
-              'bg-bg-soft text-text placeholder:text-text-faint',
-              'border border-border rounded-md',
-              'transition-colors duration-fast',
-              'focus:bg-surface focus:border-accent focus:shadow-focus',
-            ].join(' ')}
+            className="w-full pl-8 pr-14"
           />
           {/* kbd hint */}
           {!searchFocused && !searchQuery && (
@@ -144,58 +131,44 @@ const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvata
         {/* Right cluster */}
         <div className="flex items-center gap-1 flex-shrink-0">
           {/* Mobile search button */}
-          <button
-            className="btn btn-ghost btn-icon md:hidden"
-            aria-label="Buscar"
-          >
+          <Button variant="ghost" size="icon" className="md:hidden" aria-label="Buscar">
             <span className="material-symbols-outlined text-[18px]">{ICONS.SEARCH}</span>
-          </button>
+          </Button>
 
           <ThemeToggle />
 
           {/* Notifications */}
-          <button
-            className="btn btn-ghost btn-icon relative"
-            aria-label="Notificaciones"
-          >
-            <span className="material-symbols-outlined text-[18px]">
-              {ICONS.NOTIFICATIONS}
-            </span>
+          <Button variant="ghost" size="icon" className="relative" aria-label="Notificaciones">
+            <span className="material-symbols-outlined text-[18px]">{ICONS.NOTIFICATIONS}</span>
             {hasNotification && (
               <span
                 aria-hidden
-                className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full pulse-dot bg-accent"
+                className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full pulse-dot bg-primary"
               />
             )}
-          </button>
+          </Button>
 
           {/* Help */}
-          <button className="btn btn-ghost btn-icon hidden sm:inline-flex" aria-label="Ayuda">
+          <Button variant="ghost" size="icon" className="hidden sm:inline-flex" aria-label="Ayuda">
             <span className="material-symbols-outlined text-[18px]">{ICONS.HELP}</span>
-          </button>
+          </Button>
 
           {/* Avatar */}
-          <button className="btn btn-ghost flex items-center gap-2 pl-1 pr-2 py-1 ml-1">
-            <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border">
+          <Button variant="ghost" className="flex items-center gap-2 pl-1 pr-2 ml-1">
+            <span className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border">
               {userAvatar ? (
                 <img src={userAvatar} alt="Perfil" className="w-full h-full object-cover" />
               ) : (
-                <div
-                  className="w-full h-full flex items-center justify-center text-[10.5px] font-semibold text-white"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%)',
-                  }}
-                >
+                <span className="w-full h-full flex items-center justify-center text-[10.5px] font-semibold text-primary-fg bg-gradient-to-br from-primary to-primary-hover">
                   U
-                </div>
+                </span>
               )}
-            </div>
-            <span className="hidden lg:inline text-[13px] text-text-soft">Mi cuenta</span>
-            <span className="hidden lg:inline material-symbols-outlined text-[14px] text-text-faint">
+            </span>
+            <span className="hidden lg:inline text-[13px] text-fg-muted">Mi cuenta</span>
+            <span className="hidden lg:inline material-symbols-outlined text-[14px] text-fg-subtle">
               keyboard_arrow_down
             </span>
-          </button>
+          </Button>
         </div>
       </div>
     </header>

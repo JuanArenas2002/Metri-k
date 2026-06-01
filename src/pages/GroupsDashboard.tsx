@@ -1,9 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import {
+  Breadcrumb,
+  BreadcrumbList,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  Card,
+  Stack,
+  Skeleton,
+} from '@juanarenas31/metrik-ui';
+import { historial } from '../services/historial';
+import TrayectoriaChart from '../components/sections/TrayectoriaChart';
+import ChartDownloadButton from '../components/sections/ChartDownloadButton';
+import type { TrayectoriaPunto } from '../types/historial';
 import GroupHeaderSection from '../components/sections/GroupHeaderSection';
 import MetricsSection from '../components/sections/MetricsSection';
 import BarChart from '../components/sections/BarChart';
-import LineChart from '../components/sections/LineChart';
 import ODSSection from '../components/sections/ODSSection';
 import Badge from '../components/common/Badge';
 import { useDashboardData } from '../hooks/useDashboardData';
@@ -150,7 +164,6 @@ const GroupsDashboard: React.FC = () => {
     kpiMetrics,
     secondaryMetrics,
     productionData,
-    trajectoryData,
     odsData,
     groupsList,
     isLoading,
@@ -167,6 +180,11 @@ const GroupsDashboard: React.FC = () => {
 
   const [search, setSearch] = useState('');
 
+  // Trayectoria histórica del grupo (Minciencias)
+  const [trayectoria, setTrayectoria] = useState<TrayectoriaPunto[]>([]);
+  const [isLoadingTray, setIsLoadingTray] = useState(false);
+  const trayectoriaChartRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (cod) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -174,6 +192,32 @@ const GroupsDashboard: React.FC = () => {
       fetchGroupsList();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cod]);
+
+  useEffect(() => {
+    if (!cod) return;
+    setIsLoadingTray(true);
+    let cancelled = false;
+    (async () => {
+      let data: TrayectoriaPunto[] = [];
+      // El URL param puede ser cod_minciencias o nro_gruplac; pruebo en ese orden.
+      try {
+        data = await historial.getTrayectoriaByCod(cod);
+      } catch {
+        try {
+          data = await historial.getTrayectoriaByNroGruplac(cod);
+        } catch {
+          data = [];
+        }
+      }
+      if (!cancelled) {
+        setTrayectoria(data);
+        setIsLoadingTray(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [cod]);
 
   const handleGroupSelect = (groupCod: string) => {
@@ -204,16 +248,23 @@ const GroupsDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Top bar: back + group selector */}
+      {/* Top bar: breadcrumb + group selector */}
       <div className="flex items-center justify-between gap-2">
-        <button
-          onClick={() => navigate('/grupos')}
-          className="btn btn-ghost text-xs"
-          aria-label="Volver al listado"
-        >
-          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-          <span className="hidden sm:inline">Volver</span>
-        </button>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/grupos">Panorama</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="max-w-[40ch] truncate">
+                {group?.name ?? 'Detalle del grupo'}
+              </BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
 
         {groupsList.length > 1 && (
           <GroupSelector
@@ -240,12 +291,27 @@ const GroupsDashboard: React.FC = () => {
           data={productionData}
           isLoading={isLoading}
         />
-        <LineChart
-          title="Trayectoria Histórica"
-          subtitle="Evolución por categoría Colciencias"
-          data={trajectoryData}
-          isLoading={isLoading}
-        />
+        <Card className="p-5">
+          <Stack direction="row" align="center" justify="between" className="mb-4">
+            <div>
+              <h3 className="text-sm font-semibold text-fg">Historial por grupo</h3>
+              <p className="text-xs text-fg-muted mt-0.5">
+                Trayectoria de clasificación a lo largo de las convocatorias
+              </p>
+            </div>
+            <ChartDownloadButton
+              targetRef={trayectoriaChartRef}
+              filename={`trayectoria-grupo-${cod ?? 'detalle'}`}
+            />
+          </Stack>
+          {isLoadingTray ? (
+            <Skeleton className="h-[280px] w-full" />
+          ) : (
+            <div ref={trayectoriaChartRef}>
+              <TrayectoriaChart points={trayectoria} />
+            </div>
+          )}
+        </Card>
       </section>
 
       <ODSSection

@@ -1,71 +1,66 @@
 import type { Config } from 'tailwindcss';
+import metrikPreset from '@juanarenas31/metrik-ui/tailwind-preset';
 import forms from '@tailwindcss/forms';
 import containerQueries from '@tailwindcss/container-queries';
 
 /**
- * Tailwind config — mapped 1:1 to CSS variables in src/styles/tokens.css.
+ * Tailwind config — Metrik UI preset is the source of truth for the semantic
+ * design tokens (fg / surface / primary / accent / danger …).
  *
- * Theme switching is handled by [data-theme] attribute on <html>, so every
- * token automatically swaps between light and dark — no `dark:` prefixes needed.
+ * The local `theme.extend` below is a temporary migration bridge: it keeps the
+ * app's legacy token classes (text / surface-soft / accent-* / chart-* …) and
+ * spacing/typography scales alive so un-migrated screens keep rendering while
+ * components are moved to Metrik UI. Remove it once migration is complete.
  */
 const config: Config = {
-  content: ['./index.html', './src/**/*.{ts,tsx,js,jsx}'],
+  presets: [metrikPreset],
+  content: [
+    './index.html',
+    './src/**/*.{ts,tsx,js,jsx}',
+    './node_modules/@juanarenas31/metrik-ui/dist/**/*.js',
+  ],
   theme: {
     extend: {
       colors: {
-        // Backgrounds
-        bg:                'var(--color-bg)',
-        'bg-soft':         'var(--color-bg-soft)',
-        surface:           'var(--color-surface)',
-        'surface-soft':    'var(--color-surface-soft)',
-        'surface-overlay': 'var(--color-surface-overlay)',
+        // ── Migration bridge ──────────────────────────────────────────────
+        // Shared semantic keys (bg, surface, surface-muted, border,
+        // border-strong, accent, success, danger, warning, ring, fg…) are
+        // intentionally NOT defined here so the Metrik UI preset wins and the
+        // whole app uses the official palette. Only legacy-exclusive class
+        // names survive, remapped onto Metrik tokens, so un-migrated screens
+        // keep rendering until they are converted.
+        'bg-soft':           'var(--metrik-surface-muted)',
+        'surface-soft':      'var(--metrik-surface-muted)',
+        'surface-overlay':   'var(--metrik-surface)',
 
-        // Text
-        text:              'var(--color-text)',
-        'text-soft':       'var(--color-text-soft)',
-        'text-muted':      'var(--color-text-muted)',
-        'text-faint':      'var(--color-text-faint)',
-        'text-on-accent':  'var(--color-text-on-accent)',
+        text:                'var(--metrik-fg)',
+        'text-soft':         'var(--metrik-fg-muted)',
+        'text-muted':        'var(--metrik-fg-muted)',
+        'text-faint':        'var(--metrik-fg-subtle)',
+        'text-on-accent':    'var(--metrik-primary-fg)',
 
-        // Borders
-        border:            'var(--color-border)',
-        'border-strong':   'var(--color-border-strong)',
-        'border-subtle':   'var(--color-border-subtle)',
+        'border-subtle':     'var(--metrik-border)',
 
-        // Accent
-        accent:            'var(--color-accent)',
-        'accent-hover':    'var(--color-accent-hover)',
-        'accent-active':   'var(--color-accent-active)',
-        'accent-soft':     'var(--color-accent-soft)',
-        'accent-soft-hover':'var(--color-accent-soft-hover)',
-        'accent-fg':       'var(--color-accent-fg)',
+        'accent-active':     'var(--metrik-accent-hover)',
+        'accent-soft-hover': 'var(--metrik-accent-soft)',
 
-        // Semantic
-        success:           'var(--color-success)',
-        'success-soft':    'var(--color-success-soft)',
-        'success-fg':      'var(--color-success-fg)',
+        'success-fg':        'var(--metrik-success)',
+        'warning-fg':        'var(--metrik-warning)',
+        'danger-fg':         'var(--metrik-danger)',
 
-        warning:           'var(--color-warning)',
-        'warning-soft':    'var(--color-warning-soft)',
-        'warning-fg':      'var(--color-warning-fg)',
+        info:                'var(--metrik-primary)',
+        'info-soft':         'var(--metrik-primary-soft)',
+        'info-fg':           'var(--metrik-primary)',
 
-        danger:            'var(--color-danger)',
-        'danger-soft':     'var(--color-danger-soft)',
-        'danger-fg':       'var(--color-danger-fg)',
-
-        info:              'var(--color-info)',
-        'info-soft':       'var(--color-info-soft)',
-        'info-fg':         'var(--color-info-fg)',
-
-        // Charts (also accessible via data-* in components)
-        'chart-1':         'var(--chart-1)',
-        'chart-2':         'var(--chart-2)',
-        'chart-3':         'var(--chart-3)',
-        'chart-4':         'var(--chart-4)',
-        'chart-5':         'var(--chart-5)',
-        'chart-6':         'var(--chart-6)',
-        'chart-7':         'var(--chart-7)',
-        'chart-8':         'var(--chart-8)',
+        // Chart palette → mapped onto the Metrik primitive ramps.
+        'chart-1': 'var(--metrik-teal-500)',
+        'chart-2': 'var(--metrik-coral-500)',
+        'chart-3': 'var(--metrik-amber-500)',
+        'chart-4': 'var(--metrik-teal-700)',
+        'chart-5': 'var(--metrik-coral-700)',
+        'chart-6': 'var(--metrik-teal-300)',
+        'chart-7': 'var(--metrik-coral-300)',
+        'chart-8': 'var(--metrik-slate-500)',
       },
       fontFamily: {
         display: ['var(--font-display)'],

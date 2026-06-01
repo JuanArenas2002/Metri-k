@@ -1,6 +1,7 @@
 import './App.css';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { TooltipProvider, Toaster, Spinner } from '@juanarenas31/metrik-ui';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
 import MainLayout from './components/layout/MainLayout';
@@ -65,18 +66,15 @@ function App() {
     return (
       <div className="flex items-center justify-center h-screen bg-bg">
         <div className="flex flex-col items-center gap-3">
-          <div
-            className="h-7 w-7 rounded-full border-2 border-border border-t-accent animate-spin-soft"
-            aria-hidden="true"
-          />
-          <p className="text-sm text-text-muted">Cargando…</p>
+          <Spinner size="lg" />
+          <p className="text-sm text-fg-muted">Cargando…</p>
         </div>
       </div>
     );
   }
 
   return (
-    <>
+    <TooltipProvider delayDuration={200}>
       <ScrollToTop />
       <Sidebar
         user={currentUser || undefined}
@@ -98,7 +96,8 @@ function App() {
         <Outlet />
       </MainLayout>
       <BackToTopButton />
-    </>
+      <Toaster />
+    </TooltipProvider>
   );
 }
 

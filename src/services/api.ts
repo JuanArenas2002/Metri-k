@@ -106,8 +106,8 @@ axiosInstance.interceptors.response.use(
  * Axios instance for scrap_mincien (GrupLAC) service on port 8001.
  * Uses direct URL since CORS is enabled on the backend.
  */
-const grupalcAxiosInstance: AxiosInstance = axios.create({
-  baseURL: 'http://localhost:8001',
+export const grupalcAxiosInstance: AxiosInstance = axios.create({
+  baseURL: (import.meta.env.VITE_GRUPLAC_BASE_URL as string) || 'http://localhost:8001',
   timeout: API_TIMEOUT,
   headers: { 'Content-Type': 'application/json' },
 });
@@ -115,6 +115,10 @@ const grupalcAxiosInstance: AxiosInstance = axios.create({
 grupalcAxiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Deja pasar las cancelaciones (AbortController) sin convertirlas en error real.
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+      throw error;
+    }
     if (error.response) {
       throw new Error(`API Error: ${error.response.status} ${error.response.statusText || error.message}`);
     } else if (error.request) {
@@ -585,6 +589,36 @@ export const api = {
 
   async getGrupoProduccion(codGrupo: string) {
     const response = await grupalcAxiosInstance.get(`/scienti/gruplac/${codGrupo}`);
+    return response.data;
+  },
+
+  /**
+   * Grafo de relaciones institución–grupo.
+   * GET /gruplac/grafo                       (completo)
+   * GET /gruplac/grafo?institucion_id={id}   (foco institución)
+   * GET /gruplac/grafo?grupo_id={id}         (foco grupo)
+   * Si se mandan ambos, el backend prioriza institucion_id.
+   */
+  async getGrupalcGrafo(
+    foco?: { institucionId?: number; grupoId?: number },
+    signal?: AbortSignal
+  ): Promise<import('../types/grafo').GrafoResponse> {
+    const params: Record<string, number> = {};
+    if (foco?.institucionId != null) params.institucion_id = foco.institucionId;
+    else if (foco?.grupoId != null) params.grupo_id = foco.grupoId;
+    const response = await grupalcAxiosInstance.get('/gruplac/grafo', {
+      params: Object.keys(params).length ? params : undefined,
+      signal,
+    });
+    return response.data;
+  },
+
+  /**
+   * Catálogo de instituciones para el buscador del grafo.
+   * GET /gruplac/instituciones → [{ id, nombre, empresa, institucion, canonical_id }]
+   */
+  async getGrupalcInstituciones(signal?: AbortSignal) {
+    const response = await grupalcAxiosInstance.get('/gruplac/instituciones', { signal });
     return response.data;
   },
 

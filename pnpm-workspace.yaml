@@ -1,8 +1,8 @@
 allowBuilds:
-<<<<<<< HEAD
-  core-js: false
-  esbuild: false
-=======
   core-js: true
   esbuild: true
->>>>>>> c259bc70423bf77cafb35e7836449001570cfd67
+minimumReleaseAgeExclude:
+  - '@juanarenas31/metrik-ui'
+overrides:
+  react: "18.2.0"
+  react-dom: "18.2.0"

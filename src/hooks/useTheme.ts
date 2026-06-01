@@ -27,7 +27,12 @@ function resolveTheme(pref: ThemePreference): Theme {
 
 function applyTheme(theme: Theme) {
   if (typeof document === 'undefined') return;
-  document.documentElement.setAttribute('data-theme', theme);
+  const root = document.documentElement;
+  root.setAttribute('data-theme', theme);
+  // Mirror to Metrik UI's `.dark` class mechanism so library components
+  // (which key off `.dark`) switch in sync. Migration bridge.
+  root.classList.toggle('dark', theme === 'dark');
+  root.classList.toggle('light', theme === 'light');
 }
 
 /**

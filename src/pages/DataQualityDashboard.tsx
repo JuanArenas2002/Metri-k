@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Card, Button, Alert, Badge, Spinner } from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
 import type { DQDuplicatesSummary, PublicationsPaginatedResponse } from '../types';
 import {
@@ -7,20 +8,36 @@ import {
   FiCopy,
   FiLink,
   FiChevronRight,
-  FiLoader,
   FiAlertCircle,
   FiRefreshCw,
   FiShield,
 } from 'react-icons/fi';
 
+type Tone = 'warning' | 'danger' | 'primary';
+
+const TONE_SOFT: Record<Tone, string> = {
+  warning: 'bg-warning-soft',
+  danger: 'bg-danger-soft',
+  primary: 'bg-primary-soft',
+};
+const TONE_TEXT: Record<Tone, string> = {
+  warning: 'text-warning',
+  danger: 'text-danger',
+  primary: 'text-primary',
+};
+
 // ── Sub-components ────────────────────────────────────────────────────────────
 
-const ConfidenceBadge: React.FC<{ label: string; count: number; color: string }> = ({
-  label, count, color,
-}) => (
+const ConfidenceBadge: React.FC<{
+  label: string;
+  count: number;
+  tone: 'danger' | 'warning' | 'primary';
+}> = ({ label, count, tone }) => (
   <div className="flex items-center justify-between py-1.5">
-    <span className="text-xs text-slate-500">{label}</span>
-    <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${color}`}>{count}</span>
+    <span className="text-xs text-fg-muted">{label}</span>
+    <Badge tone={tone} size="sm">
+      {count}
+    </Badge>
   </div>
 );
 
@@ -30,74 +47,79 @@ interface QualityCardProps {
   count: number | null;
   loading: boolean;
   error: string | null;
-  accentBg: string;
-  accentText: string;
-  accentBorder: string;
+  tone: Tone;
   href: string;
   children?: React.ReactNode;
   onRefresh?: () => void;
 }
 
 const QualityCard: React.FC<QualityCardProps> = ({
-  icon, title, count, loading, error, accentBg, accentText, accentBorder,
-  href, children, onRefresh,
+  icon,
+  title,
+  count,
+  loading,
+  error,
+  tone,
+  href,
+  children,
+  onRefresh,
 }) => {
   const navigate = useNavigate();
   return (
-    <div className={`bg-white rounded-2xl border ${accentBorder} shadow-sm flex flex-col overflow-hidden`}>
-      <div className={`${accentBg} px-5 py-4 flex items-center justify-between`}>
+    <Card className="flex flex-col overflow-hidden p-0">
+      <div className={`${TONE_SOFT[tone]} px-5 py-4 flex items-center justify-between`}>
         <div className="flex items-center gap-3">
-          <div className={`${accentText} opacity-80`}>{icon}</div>
-          <span className={`text-sm font-bold ${accentText}`}>{title}</span>
+          <span className={TONE_TEXT[tone]}>{icon}</span>
+          <span className={`text-sm font-bold ${TONE_TEXT[tone]}`}>{title}</span>
         </div>
         {onRefresh && (
-          <button
+          <Button
+            variant="ghost"
+            size="icon"
             onClick={onRefresh}
             disabled={loading}
-            className={`p-1.5 rounded-lg hover:bg-black/10 transition-colors ${accentText} disabled:opacity-40`}
             title="Actualizar"
+            className={`h-8 w-8 ${TONE_TEXT[tone]}`}
           >
             <FiRefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-          </button>
+          </Button>
         )}
       </div>
 
       <div className="px-5 py-4 flex-1">
         {error ? (
-          <div className="flex items-center gap-2 text-red-500 text-xs">
+          <div className="flex items-center gap-2 text-danger text-xs">
             <FiAlertCircle size={13} />
             <span className="font-mono truncate">{error}</span>
           </div>
         ) : loading ? (
-          <div className="flex items-center gap-2 text-slate-400 text-sm">
-            <FiLoader size={16} className="animate-spin" />
+          <div className="flex items-center gap-2 text-fg-muted text-sm">
+            <Spinner size="sm" />
             <span>Cargando...</span>
           </div>
         ) : (
           <>
-            <p className={`text-4xl font-extrabold ${accentText} leading-none mb-1`}>
+            <p className={`text-4xl font-extrabold ${TONE_TEXT[tone]} leading-none mb-1 tabular-nums`}>
               {count ?? '—'}
             </p>
             {children && (
-              <div className="mt-3 border-t border-slate-100 pt-3 space-y-0.5">
-                {children}
-              </div>
+              <div className="mt-3 border-t border-border pt-3 space-y-0.5">{children}</div>
             )}
           </>
         )}
       </div>
 
       <div className="px-5 pb-4">
-        <button
+        <Button
+          variant="outline"
+          fullWidth
           onClick={() => navigate(href)}
-          className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold border ${accentBorder} ${accentText} hover:${accentBg} transition-colors`}
-          style={{ background: 'transparent' }}
+          rightIcon={<FiChevronRight size={14} />}
         >
           Administrar
-          <FiChevronRight size={14} />
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 };
 
@@ -173,39 +195,51 @@ export default function DataQualityDashboard() {
     loadConflicts();
   }, []);
 
+  const quickLinks = [
+    {
+      href: '/calidad/conflictos',
+      label: 'Revisar conflictos de campos',
+      sub: 'Ver publicaciones con valores contradictorios entre fuentes',
+      icon: <FiAlertTriangle size={15} className="text-warning" />,
+    },
+    {
+      href: '/calidad/duplicados',
+      label: 'Gestionar duplicados',
+      sub: 'Fusionar o descartar pares de publicaciones duplicadas',
+      icon: <FiCopy size={15} className="text-danger" />,
+    },
+    {
+      href: '/calidad/huerfanos',
+      label: 'Resolver huérfanos',
+      sub: 'Enriquecer o rechazar publicaciones sin registros fuente',
+      icon: <FiLink size={15} className="text-primary" />,
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Page header */}
       <div className="flex items-center gap-3">
-        <div
-          className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ background: 'linear-gradient(135deg, #0F766E 0%, #115E59 100%)' }}
-        >
-          <FiShield size={20} color="#fff" />
+        <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-primary to-primary-hover text-primary-fg">
+          <FiShield size={20} />
         </div>
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Calidad de Datos
-          </h1>
-          <p className="text-sm text-slate-500 mt-0.5">
+          <h1 className="text-2xl font-extrabold text-fg tracking-tight">Calidad de Datos</h1>
+          <p className="text-sm text-fg-muted mt-0.5">
             Revisión y resolución de problemas en publicaciones canónicas
           </p>
         </div>
       </div>
 
       {/* Info banner */}
-      <div className="bg-teal-50 border border-teal-200 rounded-xl px-4 py-3 flex items-start gap-3">
-        <FiAlertTriangle size={15} className="text-teal-600 flex-shrink-0 mt-0.5" />
-        <p className="text-sm text-teal-700">
-          Las métricas se calculan al cargar la página. Los conflictos de campos muestran un estimado
-          basado en las primeras 200 publicaciones; para un análisis completo usa la vista de
-          conflictos.
-        </p>
-      </div>
+      <Alert tone="info" icon={<FiAlertTriangle size={15} />}>
+        Las métricas se calculan al cargar la página. Los conflictos de campos muestran un estimado
+        basado en las primeras 200 publicaciones; para un análisis completo usa la vista de
+        conflictos.
+      </Alert>
 
       {/* Cards grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-
         {/* Conflictos de campos */}
         <QualityCard
           icon={<FiAlertTriangle size={18} />}
@@ -213,18 +247,14 @@ export default function DataQualityDashboard() {
           count={conflictsCount}
           loading={conflictsLoading}
           error={conflictsError}
-          accentBg="bg-amber-50"
-          accentText="text-amber-700"
-          accentBorder="border-amber-200"
+          tone="warning"
           href="/calidad/conflictos"
           onRefresh={loadConflicts}
         >
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-fg-subtle">
             Valores contradictorios entre fuentes (DOI, open access)
           </p>
-          <p className="text-[11px] text-amber-600 mt-1">
-            Estimado de primeras 200 publicaciones
-          </p>
+          <p className="text-[11px] text-warning mt-1">Estimado de primeras 200 publicaciones</p>
         </QualityCard>
 
         {/* Duplicados */}
@@ -234,9 +264,7 @@ export default function DataQualityDashboard() {
           count={duplicates?.total_pairs ?? null}
           loading={duplicatesLoading}
           error={duplicatesError}
-          accentBg="bg-red-50"
-          accentText="text-red-700"
-          accentBorder="border-red-200"
+          tone="danger"
           href="/calidad/duplicados"
           onRefresh={loadDuplicates}
         >
@@ -245,28 +273,28 @@ export default function DataQualityDashboard() {
               <ConfidenceBadge
                 label="Alta confianza (≥95%)"
                 count={duplicates.high_confidence}
-                color="bg-red-100 text-red-700"
+                tone="danger"
               />
               <ConfidenceBadge
                 label="Media confianza (85–95%)"
                 count={duplicates.medium_confidence}
-                color="bg-amber-100 text-amber-700"
+                tone="warning"
               />
               <ConfidenceBadge
                 label="Baja confianza (80–85%)"
                 count={duplicates.low_confidence}
-                color="bg-yellow-100 text-yellow-700"
+                tone="warning"
               />
               <ConfidenceBadge
                 label="Mismo DOI, diferente ID"
                 count={duplicates.same_doi_different_id}
-                color="bg-rose-100 text-rose-700"
+                tone="danger"
               />
               {duplicates.translation_matches != null && (
                 <ConfidenceBadge
                   label="Coincidencia por traducción"
                   count={duplicates.translation_matches}
-                  color="bg-blue-100 text-blue-700"
+                  tone="primary"
                 />
               )}
             </>
@@ -280,66 +308,46 @@ export default function DataQualityDashboard() {
           count={orphansTotal}
           loading={orphansLoading}
           error={orphansError}
-          accentBg="bg-violet-50"
-          accentText="text-violet-700"
-          accentBorder="border-violet-200"
+          tone="primary"
           href="/calidad/huerfanos"
           onRefresh={loadOrphans}
         >
-          <p className="text-[11px] text-slate-400">
+          <p className="text-[11px] text-fg-subtle">
             Publicaciones canónicas sin registros fuente vinculados
           </p>
-          <p className="text-[11px] text-violet-600 mt-1">
-            Pueden enriquecerse desde OpenAlex / Scopus
-          </p>
+          <p className="text-[11px] text-primary mt-1">Pueden enriquecerse desde OpenAlex / Scopus</p>
         </QualityCard>
       </div>
 
       {/* Quick links */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm">
-        <div className="px-5 py-3 border-b border-slate-100">
-          <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+      <Card className="p-0">
+        <div className="px-5 py-3 border-b border-border">
+          <p className="text-xs font-bold text-fg-muted uppercase tracking-wider">
             Acciones rápidas
           </p>
         </div>
-        <div className="divide-y divide-slate-100">
-          {[
-            {
-              href: '/calidad/conflictos',
-              label: 'Revisar conflictos de campos',
-              sub: 'Ver publicaciones con valores contradictorios entre fuentes',
-              icon: <FiAlertTriangle size={15} className="text-amber-500" />,
-            },
-            {
-              href: '/calidad/duplicados',
-              label: 'Gestionar duplicados',
-              sub: 'Fusionar o descartar pares de publicaciones duplicadas',
-              icon: <FiCopy size={15} className="text-red-500" />,
-            },
-            {
-              href: '/calidad/huerfanos',
-              label: 'Resolver huérfanos',
-              sub: 'Enriquecer o rechazar publicaciones sin registros fuente',
-              icon: <FiLink size={15} className="text-violet-500" />,
-            },
-          ].map((item) => (
+        <div className="divide-y divide-border">
+          {quickLinks.map((item) => (
             <a
               key={item.href}
               href={item.href}
-              className="flex items-center gap-4 px-5 py-3.5 hover:bg-slate-50 transition-colors group"
+              className="flex items-center gap-4 px-5 py-3.5 hover:bg-surface-muted transition-colors group"
             >
-              <div className="flex-shrink-0">{item.icon}</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-700 group-hover:text-slate-900 transition-colors">
+              <span className="flex-shrink-0">{item.icon}</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm font-semibold text-fg-muted group-hover:text-fg transition-colors">
                   {item.label}
-                </p>
-                <p className="text-xs text-slate-400 mt-0.5">{item.sub}</p>
-              </div>
-              <FiChevronRight size={15} className="text-slate-300 group-hover:text-slate-500 transition-colors flex-shrink-0" />
+                </span>
+                <span className="block text-xs text-fg-subtle mt-0.5">{item.sub}</span>
+              </span>
+              <FiChevronRight
+                size={15}
+                className="text-fg-subtle group-hover:text-fg-muted transition-colors flex-shrink-0"
+              />
             </a>
           ))}
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

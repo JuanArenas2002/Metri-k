@@ -17,3 +17,5 @@ export { useRevistaByIssn } from './useRevistaByIssn';
 export { useRevistaSearch } from './useRevistaSearch';
 export { useClasificacionQsAsjc } from './useClasificacionQsAsjc';
 export { useCascadaFiltrada, type CascadaDerivada } from './useCascadaFiltrada';
+export { useGrafoRelaciones } from './useGrafoRelaciones';
+export { useInstitucionesCatalogo, useGruposCatalogo } from './useGrafoCatalogos';

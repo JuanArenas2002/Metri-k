@@ -6,6 +6,7 @@
  * regardless of import order — editorial overrides live inside @layer base.
  * ========================================================================== */
 
+@import '@juanarenas31/metrik-ui/styles.css';
 @import './styles/tokens.css';
 @import './styles/base.css';
 
