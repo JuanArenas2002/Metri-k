@@ -39,6 +39,7 @@ export interface ResearchGroup {
   researchLines: string[];
   website?: string;
   email?: string;
+  interinstitucional: boolean;
 }
 
 // Researcher Types

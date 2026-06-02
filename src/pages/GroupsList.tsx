@@ -26,6 +26,7 @@ interface GrupoItem {
   clasificacion: string | null;
   ciudad: string | null;
   lider: string | null;
+  interinstitucional: boolean;
 }
 
 type BadgeTone = 'primary' | 'success' | 'accent' | 'warning' | 'neutral';
@@ -187,6 +188,19 @@ const GroupsList: React.FC = () => {
         ),
       },
       {
+        accessorKey: 'interinstitucional',
+        header: 'Interinst.',
+        cell: ({ row }) => (
+          <CellLink to={hrefFor(row.original)}>
+            {row.original.interinstitucional ? (
+              <Badge tone="primary" size="sm">Sí</Badge>
+            ) : (
+              <span className="text-fg-subtle">—</span>
+            )}
+          </CellLink>
+        ),
+      },
+      {
         id: 'acciones',
         header: '',
         enableSorting: false,
@@ -205,13 +219,14 @@ const GroupsList: React.FC = () => {
   );
 
   const downloadCSV = () => {
-    const headers = ['Categoría', 'Nombre', 'Código', 'Líder', 'Ciudad'];
+    const headers = ['Categoría', 'Nombre', 'Código', 'Líder', 'Ciudad', 'Interinstitucional'];
     const csvRows = rows.map((g) => [
       g.clasificacion ?? '',
       g.nombre,
       g.cod_minciencias ?? g.nro_gruplac,
       g.lider ?? '',
       g.ciudad ?? '',
+      g.interinstitucional ? 'Sí' : 'No',
     ]);
     const csv = [headers, ...csvRows]
       .map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))

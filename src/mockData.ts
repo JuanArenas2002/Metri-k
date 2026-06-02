@@ -32,6 +32,7 @@ export const mockResearchGroup: ResearchGroup = {
     'Trasplante Renal',
     'Enfermedades Glomerulares',
   ],
+  interinstitucional: false,
 };
 
 // ============================================================================

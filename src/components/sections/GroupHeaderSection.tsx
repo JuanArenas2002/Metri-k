@@ -341,6 +341,12 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                     </InfoRow>
                   )}
 
+                  <InfoRow icon="hub" label="Interinstitucional">
+                    <MetrikBadge tone={group.interinstitucional ? 'primary' : 'neutral'} size="sm">
+                      {group.interinstitucional ? 'Sí' : 'No'}
+                    </MetrikBadge>
+                  </InfoRow>
+
                   <InfoRow icon={ICONS.LOCATION}>
                     <span className="text-text">{group.location}</span>
                   </InfoRow>

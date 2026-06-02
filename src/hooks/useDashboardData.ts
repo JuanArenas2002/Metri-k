@@ -44,6 +44,7 @@ function adaptGroup(raw: Raw): ResearchGroup {
     researchLines,
     website: raw.pagina_web ? str(raw.pagina_web) : undefined,
     email:   raw.email      ? str(raw.email)      : undefined,
+    interinstitucional: raw.interinstitucional === true,
   };
 }
 
