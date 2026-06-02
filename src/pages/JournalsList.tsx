@@ -67,12 +67,6 @@ export default function JournalsList() {
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem>
-            <BreadcrumbLink asChild>
-              <Link to="/">Inicio</Link>
-            </BreadcrumbLink>
-          </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
             <BreadcrumbPage>Revistas</BreadcrumbPage>
           </BreadcrumbItem>
         </BreadcrumbList>

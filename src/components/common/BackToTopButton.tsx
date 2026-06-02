@@ -35,7 +35,7 @@ export default function BackToTopButton({
       aria-label={label}
       title={label}
       className={[
-        'group fixed bottom-5 z-overlay rounded-full shadow-md hover:shadow-lg',
+        'group fixed bottom-16 z-overlay rounded-full shadow-md hover:shadow-lg',
         'transition-all duration-base ease-metrik hover:-translate-y-0.5',
         position === 'bottom-left' ? 'left-5' : 'right-5',
         visible

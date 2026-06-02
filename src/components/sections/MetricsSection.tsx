@@ -21,15 +21,10 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
 }) => {
   if (isLoading) {
     return (
-      <section className="space-y-5">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-44 lg:h-48 rounded-xl border border-border shimmer" />
-          ))}
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
+      <section>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-24 md:h-28 rounded-xl border border-border shimmer" />
+            <div key={i} className="h-36 rounded-xl border border-border shimmer" />
           ))}
         </div>
       </section>
@@ -37,9 +32,9 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
   }
 
   return (
-    <section className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5">
-        {kpiMetrics.slice(0, 3).map((metric) => (
+    <section>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        {kpiMetrics.map((metric) => (
           <MetricCard
             key={metric.id}
             label={metric.label}
@@ -51,20 +46,6 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
           />
         ))}
       </div>
-
-      {secondaryMetrics.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 md:gap-4">
-          {secondaryMetrics.map((metric) => (
-            <MetricCard
-              key={metric.id}
-              label={metric.label}
-              value={metric.value}
-              icon={metric.icon}
-              variant="small"
-            />
-          ))}
-        </div>
-      )}
     </section>
   );
 };

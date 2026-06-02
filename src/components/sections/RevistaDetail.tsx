@@ -340,7 +340,7 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
                       </Badge>
                     )}
                     {data.frecuencia && (
-                      <Badge tone="accent" size="sm" className="rounded-full">
+                      <Badge tone="primary" size="sm" className="rounded-full">
                         {data.frecuencia}
                       </Badge>
                     )}
@@ -404,7 +404,7 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
                 ? data.areas_tematicas
                 : (data.areas_tematicas as string).split(',').map((a) => a.trim())
               ).map((area, i) => (
-                <Badge key={i} tone="accent" size="sm" className="rounded-full">
+                <Badge key={i} tone="primary" size="sm" className="rounded-full">
                   {area}
                 </Badge>
               ))}

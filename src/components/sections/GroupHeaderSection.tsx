@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
 import Badge from '../common/Badge';
+import { Badge as MetrikBadge } from '@juanarenas31/metrik-ui';
 import Drawer from '../ui/Drawer';
 import { ICONS } from '../../constants';
 import type { ResearchGroup, Researcher } from '../../types';
+
+type BadgeTone = 'primary' | 'success' | 'accent' | 'warning' | 'neutral';
+const CAT_TONE: Record<string, BadgeTone> = {
+  A1: 'primary',
+  A:  'success',
+  B:  'accent',
+  C:  'warning',
+  D:  'neutral',
+};
 
 interface GroupHeaderSectionProps {
   group?: ResearchGroup;
@@ -30,7 +40,7 @@ function InstitutionList({ raw }: { raw: string }) {
       {items.length > 3 && (
         <button
           onClick={() => setExpanded((e) => !e)}
-          className="text-xs font-medium text-accent hover:text-accent-hover transition-colors duration-fast mt-1"
+          className="text-xs font-medium text-[var(--metrik-teal-500)] hover:opacity-80 transition-opacity duration-fast mt-1"
         >
           {expanded ? 'Ver menos' : `+${items.length - 3} más`}
         </button>
@@ -44,8 +54,8 @@ const InfoRow: React.FC<{ icon: string; label?: string; children: React.ReactNod
   label,
   children,
 }) => (
-  <div className="flex items-start gap-2.5">
-    <span className="material-symbols-outlined text-[18px] flex-shrink-0 leading-snug text-text-faint mt-0.5">
+  <div className="flex items-center gap-2.5">
+    <span className="material-symbols-outlined text-[18px] leading-none flex-shrink-0 text-text-faint">
       {icon}
     </span>
     <div className="text-sm text-text-soft min-w-0">
@@ -152,7 +162,7 @@ const InvestigadoresDrawerBody: React.FC<InvestigadoresDrawerBodyProps> = ({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Buscar investigador…"
-            className="w-full pl-8 pr-8 py-1.5 text-sm bg-surface border border-border rounded-md outline-none text-text placeholder:text-text-faint focus:border-accent focus:shadow-focus transition-colors duration-fast"
+            className="w-full pl-8 pr-8 py-1.5 text-sm bg-surface border border-border rounded-md outline-none text-text placeholder:text-text-faint focus:border-[var(--metrik-teal-500)] focus:shadow-focus transition-colors duration-fast"
           />
           {query && (
             <button
@@ -176,7 +186,7 @@ const InvestigadoresDrawerBody: React.FC<InvestigadoresDrawerBodyProps> = ({
                   className={[
                     'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors duration-fast',
                     isSelected
-                      ? 'bg-accent text-accent-fg'
+                      ? 'bg-[var(--metrik-teal-500)] text-white'
                       : 'bg-surface text-text-muted hover:text-text border border-border',
                   ].join(' ')}
                 >
@@ -296,86 +306,94 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                 </div>
               </div>
 
-              {/* Details grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-3 gap-x-6 mb-5">
-                <InfoRow icon={ICONS.PERSON} label="Líder">
-                  <span className="font-medium text-text">{group.leader}</span>
-                </InfoRow>
-
-                {group.category && (
-                  <InfoRow icon="grade" label="Categoría">
-                    <Badge variant="accent" text={group.category} size="md" />
+              {/* Details grid — two independent columns to avoid uneven row-height coupling */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 mb-5">
+                {/* Left column — identidad y afiliación */}
+                <div className="flex flex-col gap-3">
+                  <InfoRow icon={ICONS.PERSON} label="Líder">
+                    <span className="font-medium text-text">{group.leader}</span>
                   </InfoRow>
-                )}
 
-                {group.institution && (
-                  <InfoRow icon={ICONS.ACCOUNT_BALANCE}>
-                    <InstitutionList raw={group.institution} />
+                  {group.institution && (
+                    <InfoRow icon={ICONS.ACCOUNT_BALANCE}>
+                      <InstitutionList raw={group.institution} />
+                    </InfoRow>
+                  )}
+
+                  <InfoRow icon={ICONS.SCIENCE}>
+                    <span className="text-text">{group.center}</span>
                   </InfoRow>
-                )}
 
-                <InfoRow icon={ICONS.LOCATION}>
-                  <span className="text-text">{group.location}</span>
-                </InfoRow>
+                  {group.area && (
+                    <InfoRow icon={ICONS.MEDICAL}>
+                      <span className="text-text">{group.area.replace(/ -- /g, ' · ')}</span>
+                    </InfoRow>
+                  )}
+                </div>
 
-                <InfoRow icon={ICONS.SCIENCE}>
-                  <span className="text-text">{group.center}</span>
-                </InfoRow>
+                {/* Right column — metadata y contacto */}
+                <div className="flex flex-col gap-3 mt-3 sm:mt-0">
+                  {group.category && (
+                    <InfoRow icon="grade" label="Categoría">
+                      <MetrikBadge tone={CAT_TONE[group.category] ?? 'neutral'} size="md" className="w-8 justify-center">
+                        {group.category}
+                      </MetrikBadge>
+                    </InfoRow>
+                  )}
 
-                <InfoRow icon={ICONS.EVENT} label="Creación">
-                  <span className="font-mono text-text font-medium tabular-nums">
-                    {group.createdDate}
-                  </span>
-                </InfoRow>
-
-                {group.area && (
-                  <InfoRow icon={ICONS.MEDICAL}>
-                    <span className="text-text">{group.area.replace(/ -- /g, ' · ')}</span>
+                  <InfoRow icon={ICONS.LOCATION}>
+                    <span className="text-text">{group.location}</span>
                   </InfoRow>
-                )}
 
-                {group.website && (
-                  <InfoRow icon="language">
-                    <a
-                      href={group.website.startsWith('http') ? group.website : `https://${group.website}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-accent hover:text-accent-hover transition-colors duration-fast truncate block max-w-[240px]"
-                    >
-                      {group.website.replace(/^https?:\/\//, '')}{' '}
-                      <span className="material-symbols-outlined text-[12px] align-baseline">
-                        north_east
-                      </span>
-                    </a>
+                  <InfoRow icon={ICONS.EVENT} label="Creación">
+                    <span className="font-mono text-text font-medium tabular-nums">
+                      {group.createdDate}
+                    </span>
                   </InfoRow>
-                )}
 
-                {group.email && (
-                  <InfoRow icon="mail">
-                    <a
-                      href={`mailto:${group.email}`}
-                      className="font-medium text-accent hover:text-accent-hover transition-colors duration-fast"
-                    >
-                      {group.email}
-                    </a>
-                  </InfoRow>
-                )}
+                  {group.website && (
+                    <InfoRow icon="language">
+                      <a
+                        href={group.website.startsWith('http') ? group.website : `https://${group.website}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-[var(--metrik-teal-500)] hover:opacity-80 transition-opacity duration-fast truncate block max-w-[240px]"
+                      >
+                        {group.website.replace(/^https?:\/\//, '')}{' '}
+                        <span className="material-symbols-outlined text-[12px] align-baseline">
+                          north_east
+                        </span>
+                      </a>
+                    </InfoRow>
+                  )}
 
-                {group.groupLACUrl && (
-                  <InfoRow icon={ICONS.OPEN_IN_NEW}>
-                    <a
-                      href={group.groupLACUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-medium text-accent hover:text-accent-hover transition-colors duration-fast"
-                    >
-                      Ver en GrupLAC{' '}
-                      <span className="material-symbols-outlined text-[12px] align-baseline">
-                        north_east
-                      </span>
-                    </a>
-                  </InfoRow>
-                )}
+                  {group.email && (
+                    <InfoRow icon="mail">
+                      <a
+                        href={`mailto:${group.email}`}
+                        className="font-medium text-[var(--metrik-teal-500)] hover:opacity-80 transition-opacity duration-fast"
+                      >
+                        {group.email}
+                      </a>
+                    </InfoRow>
+                  )}
+
+                  {group.groupLACUrl && (
+                    <InfoRow icon={ICONS.OPEN_IN_NEW}>
+                      <a
+                        href={group.groupLACUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-[var(--metrik-teal-500)] hover:opacity-80 transition-opacity duration-fast"
+                      >
+                        Ver en GrupLAC{' '}
+                        <span className="material-symbols-outlined text-[12px] align-baseline">
+                          north_east
+                        </span>
+                      </a>
+                    </InfoRow>
+                  )}
+                </div>
               </div>
 
               {/* Research lines */}
@@ -406,7 +424,7 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                 </p>
                 <button
                   onClick={() => setShowModal(true)}
-                  className="text-2xs font-semibold text-accent hover:text-accent-hover transition-colors duration-fast inline-flex items-center gap-0.5"
+                  className="text-2xs font-semibold text-[var(--metrik-teal-500)] hover:opacity-80 transition-opacity duration-fast inline-flex items-center gap-0.5"
                 >
                   Ver todos
                   <span className="material-symbols-outlined text-[14px]">arrow_forward</span>

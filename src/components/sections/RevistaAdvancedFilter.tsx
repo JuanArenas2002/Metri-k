@@ -452,10 +452,10 @@ export default function RevistaAdvancedFilter() {
     <div className="flex gap-[18px] items-start">
       {/* ── Filter panel ──────────────────────────────────────────────── */}
       <div
-        className="flex-shrink-0 overflow-hidden sticky top-4 self-start transition-[width] duration-200"
+        className="flex-shrink-0 sticky top-4 self-start transition-[width] duration-200"
         style={{ width: panelColapsado ? 40 : 272 }}
       >
-        <Card className={`max-h-[calc(100vh-32px)] overflow-y-auto ${panelColapsado ? 'p-2' : 'p-4'}`}>
+        <Card className={`h-[calc(100vh-32px)] overflow-y-auto ${panelColapsado ? 'p-2 overflow-hidden' : 'p-4'}`}>
           {panelColapsado ? (
             <button
               onClick={() => setPanelColapsado(false)}
@@ -546,7 +546,7 @@ export default function RevistaAdvancedFilter() {
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Todas" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="select-scroll max-h-60">
                     <SelectItem value={ALL}>Todas</SelectItem>
                     {frecuenciasDisponibles.map((f: string) => (
                       <SelectItem key={f} value={f}>
@@ -564,7 +564,7 @@ export default function RevistaAdvancedFilter() {
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder="Todos" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="select-scroll max-h-60">
                     <SelectItem value={ALL}>Todos</SelectItem>
                     {paisesDisponibles.map((p: string) => (
                       <SelectItem key={p} value={p}>

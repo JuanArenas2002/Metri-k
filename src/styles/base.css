@@ -233,6 +233,20 @@
   }
 }
 
+/* ── RADIX SELECT: scrollbar nativo (pisa el style tag que inyecta Radix) ─ */
+.select-scroll [data-radix-select-viewport] {
+  scrollbar-width: thin !important;
+  -ms-overflow-style: auto !important;
+}
+.select-scroll [data-radix-select-viewport]::-webkit-scrollbar {
+  display: block !important;
+  width: 5px;
+}
+/* Oculta los botones flecha de Radix — con scrollbar nativo son redundantes */
+.select-scroll > [aria-hidden="true"] {
+  display: none !important;
+}
+
 /* ── ANIMATIONS (keyframes can't live inside @layer) ─────────────────── */
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(4px); }

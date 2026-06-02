@@ -254,15 +254,14 @@ export const useDashboardData = () => {
         : 0;
 
       setKpiMetrics([
-        { id: 'kpi-01', label: 'Investigadores', value: researchersData.length, icon: ICONS.PERSON,    period: 'Total registrados' },
-        { id: 'kpi-02', label: 'Activos',         value: activeCount,            icon: ICONS.STAR,      period: 'Estado actual' },
-        { id: 'kpi-03', label: 'Líneas',           value: groupData.researchLines.length, icon: ICONS.SCIENCE, period: 'De investigación' },
+        { id: 'kpi-01', label: 'Investigadores', value: researchersData.length,         icon: ICONS.PERSON,          period: 'Total registrados' },
+        { id: 'kpi-02', label: 'Activos',         value: activeCount,                    icon: ICONS.STAR,            period: 'Estado actual' },
+        { id: 'kpi-03', label: 'Líneas',           value: groupData.researchLines.length, icon: ICONS.SCIENCE,         period: 'De investigación' },
+        { id: 'kpi-04', label: 'Inactivos',        value: inactiveCount,                  icon: ICONS.PERSON,          period: 'Sin actividad actual' },
+        { id: 'kpi-05', label: 'Instituciones',    value: instCount,                      icon: ICONS.ACCOUNT_BALANCE, period: 'Vinculadas' },
       ]);
 
-      setSecondaryMetrics([
-        { id: 'sec-01', label: 'Inactivos',      value: inactiveCount, icon: ICONS.PERSON,          description: '' },
-        { id: 'sec-02', label: 'Instituciones',  value: instCount,     icon: ICONS.ACCOUNT_BALANCE, description: '' },
-      ]);
+      setSecondaryMetrics([]);
 
       // Publicaciones del grupo (usa cod_minciencias del grupo ya adaptado)
       if (groupData.code) {

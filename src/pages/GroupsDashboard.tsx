@@ -259,6 +259,12 @@ const GroupsDashboard: React.FC = () => {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <Link to="/grupos/lista">Grupos</Link>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
               <BreadcrumbPage className="max-w-[40ch] truncate">
                 {group?.name ?? 'Detalle del grupo'}
               </BreadcrumbPage>

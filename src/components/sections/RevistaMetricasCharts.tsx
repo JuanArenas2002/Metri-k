@@ -7,6 +7,20 @@ import type { RevistaMetricaAnual } from '../../types';
 
 const CUARTIL_NUM: Record<string, number> = { Q1: 4, Q2: 3, Q3: 2, Q4: 1 };
 
+// Colores pastel fijos estilo ranking académico (Q1 mejor → Q4 peor)
+const Q_FILL: Record<string, string> = {
+  Q1: '#d6f4ea',  // teal-100 — igual al badge success de metrik
+  Q2: '#cce3f5',
+  Q3: '#fdeaa8',
+  Q4: '#f4cccc',
+};
+const Q_TEXT: Record<string, string> = {
+  Q1: '#1ea486',  // teal-600
+  Q2: '#1e4e8c',
+  Q3: '#7c5a00',
+  Q4: '#8c2a2a',
+};
+
 /**
  * Paleta de gráficos leída directamente de los tokens oficiales `--metrik-*`
  * (teal / coral / amber). Theme-aware: re-leer en cada cambio de tema.
@@ -225,13 +239,12 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
 
   const numToQ = (n: number): string => (n === 4 ? 'Q1' : n === 3 ? 'Q2' : n === 2 ? 'Q3' : n === 1 ? 'Q4' : '');
   const empty = categorias.length === 0 || sortedYears.length === 0;
-  const chartHeight = empty ? 280 : Math.max(220, Math.min(720, categorias.length * 28 + 60));
+  const chartHeight = empty ? 280 : Math.max(200, Math.min(800, categorias.length * 38 + 80));
 
   useEChartSvg(
     ref,
     (t) => {
       if (empty) return null;
-      const col = cuartilColors(t);
       return {
         tooltip: {
           backgroundColor: t.fg,
@@ -243,50 +256,60 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
             return (
               `<div style="font-weight:bold;margin-bottom:4px">${categorias[y]}</div>` +
               `<div>Año: <strong>${sortedYears[x]}</strong></div>` +
-              `<div>Cuartil: <strong style="color:${col[q] ?? t.fgMuted}">${q}</strong></div>`
+              `<div>Cuartil: <strong style="color:${Q_FILL[q] ?? t.fgMuted}">${q}</strong></div>`
             );
           },
         },
-        grid: { top: 20, left: 10, right: 30, bottom: 20, containLabel: true },
+        grid: { top: 44, left: 10, right: 20, bottom: 24, containLabel: true },
         xAxis: {
           type: 'category',
           data: sortedYears.map(String),
-          splitArea: { show: true },
+          splitArea: { show: true, areaStyle: { color: ['rgba(255,255,255,0.4)', 'rgba(0,0,0,0.02)'] } },
           axisLabel: { color: t.fgMuted, fontSize: 11 },
           axisLine: { lineStyle: { color: t.border } },
+          axisTick: { show: false },
         },
         yAxis: {
           type: 'category',
           data: categorias,
-          splitArea: { show: true },
-          axisLabel: { color: t.fgMuted, fontSize: 11, width: 240, overflow: 'truncate' },
-          axisLine: { lineStyle: { color: t.border } },
+          splitArea: { show: true, areaStyle: { color: ['rgba(255,255,255,0.4)', 'rgba(0,0,0,0.02)'] } },
+          axisLabel: {
+            color: t.fgMuted,
+            fontSize: 11,
+            width: 160,
+            overflow: 'break',
+            align: 'right',
+            lineHeight: 16,
+            margin: 14,
+          },
+          axisLine: { show: false },
+          axisTick: { show: false },
         },
         visualMap: {
           type: 'piecewise',
-          show: false,
-          min: 1,
-          max: 4,
+          show: true,
+          orient: 'horizontal',
+          top: 6,
+          left: 'center',
+          itemGap: 20,
+          itemWidth: 10,
+          itemHeight: 10,
+          textGap: 5,
+          textStyle: { fontSize: 11, color: t.fgMuted },
           pieces: [
-            { min: 3.5, max: 4.5, label: 'Q1', color: col.Q1 },
-            { min: 2.5, max: 3.5, label: 'Q2', color: col.Q2 },
-            { min: 1.5, max: 2.5, label: 'Q3', color: col.Q3 },
-            { min: 0.5, max: 1.5, label: 'Q4', color: col.Q4 },
+            { min: 3.5, max: 4.5, label: 'Q1', color: Q_FILL.Q1 },
+            { min: 2.5, max: 3.5, label: 'Q2', color: Q_FILL.Q2 },
+            { min: 1.5, max: 2.5, label: 'Q3', color: Q_FILL.Q3 },
+            { min: 0.5, max: 1.5, label: 'Q4', color: Q_FILL.Q4 },
           ],
         },
         series: [
           {
             type: 'heatmap',
             data: points,
-            label: {
-              show: true,
-              formatter: (p: unknown) => numToQ((p as { data: [number, number, number] }).data[2]),
-              color: t.surface,
-              fontSize: 11,
-              fontWeight: 'bold',
-            },
-            itemStyle: { borderColor: t.surface, borderWidth: 2 },
-            emphasis: { itemStyle: { shadowBlur: 8, shadowColor: t.border } },
+            label: { show: false },
+            itemStyle: { borderColor: 'rgba(255,255,255,0.85)', borderWidth: 2, borderRadius: 2 },
+            emphasis: { itemStyle: { shadowBlur: 6, shadowColor: 'rgba(0,0,0,0.15)', borderWidth: 0 } },
           },
         ],
       };
@@ -308,17 +331,6 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
       }
     >
       <div ref={ref} style={{ height: chartHeight, width: '100%' }} />
-      <div className="flex items-center justify-center gap-3 pb-3 pt-1">
-        {(['Q1', 'Q2', 'Q3', 'Q4'] as const).map((q) => (
-          <Badge
-            key={q}
-            tone={q === 'Q1' ? 'success' : q === 'Q2' ? 'primary' : q === 'Q3' ? 'warning' : 'danger'}
-            size="sm"
-          >
-            {q}
-          </Badge>
-        ))}
-      </div>
     </ChartCard>
   );
 };
