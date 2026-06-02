@@ -1,6 +1,6 @@
 import './App.css';
 import { Outlet, useLocation } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { TooltipProvider, Toaster, Spinner } from '@juanarenas31/metrik-ui';
 import Sidebar from './components/layout/Sidebar';
 import Header from './components/layout/Header';
@@ -93,7 +93,15 @@ function App() {
           />
         }
       >
-        <Outlet />
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center py-24">
+              <Spinner size="lg" />
+            </div>
+          }
+        >
+          <Outlet />
+        </Suspense>
       </MainLayout>
       <BackToTopButton />
       <Toaster />

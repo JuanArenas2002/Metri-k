@@ -5,6 +5,20 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        // Vendors pesados en chunks propios: cachean aparte y no inflan el entry.
+        manualChunks: {
+          react: ['react', 'react-dom', 'react-router-dom'],
+          echarts: ['echarts'],
+          recharts: ['recharts'],
+          pdf: ['jspdf', 'html2canvas'],
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: false,

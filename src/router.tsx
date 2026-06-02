@@ -1,27 +1,30 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
+import { lazy } from 'react'
 import App from './App'
-import GroupsOverviewDashboard from './pages/GroupsOverviewDashboard'
-import GroupsDashboard from './pages/GroupsDashboard'
-import GroupsList from './pages/GroupsList'
-import GrafoRelacionesPage from './pages/GrafoRelacionesPage'
-import RelacionEmpresarialDashboard from './pages/RelacionEmpresarialDashboard'
-import HistorialConvocatoriasPage from './pages/HistorialConvocatoriasPage'
-import ResearcherProfile from './pages/ResearcherProfile'
-import ResearchersList from './pages/ResearchersList'
-import ProductsList from './pages/ProductsList'
-import PublicationDetail from './pages/PublicationDetail'
-import PublicationDuplicates from './pages/PublicationDuplicates'
-import ManualReview from './pages/ManualReview'
-import JournalsList from './pages/JournalsList'
-import FormatsList from './pages/FormatsList'
-import SearchPage from './pages/SearchPage'
-import StatisticsPage from './pages/StatisticsPage'
-import ProceduresPage from './pages/ProceduresPage'
-import NotFound from './pages/NotFound'
-import DataQualityDashboard from './pages/DataQualityDashboard'
-import FieldConflictsPage from './pages/FieldConflictsPage'
-import DQDuplicatesPage from './pages/DQDuplicatesPage'
-import OrphanPublicationsPage from './pages/OrphanPublicationsPage'
+
+// Páginas cargadas bajo demanda (cada una en su propio chunk).
+const GroupsOverviewDashboard    = lazy(() => import('./pages/GroupsOverviewDashboard'))
+const GroupsDashboard            = lazy(() => import('./pages/GroupsDashboard'))
+const GroupsList                 = lazy(() => import('./pages/GroupsList'))
+const GrafoRelacionesPage        = lazy(() => import('./pages/GrafoRelacionesPage'))
+const RelacionEmpresarialDashboard = lazy(() => import('./pages/RelacionEmpresarialDashboard'))
+const HistorialConvocatoriasPage = lazy(() => import('./pages/HistorialConvocatoriasPage'))
+const ResearcherProfile          = lazy(() => import('./pages/ResearcherProfile'))
+const ResearchersList            = lazy(() => import('./pages/ResearchersList'))
+const ProductsList               = lazy(() => import('./pages/ProductsList'))
+const PublicationDetail          = lazy(() => import('./pages/PublicationDetail'))
+const PublicationDuplicates      = lazy(() => import('./pages/PublicationDuplicates'))
+const ManualReview               = lazy(() => import('./pages/ManualReview'))
+const JournalsList               = lazy(() => import('./pages/JournalsList'))
+const FormatsList                = lazy(() => import('./pages/FormatsList'))
+const SearchPage                 = lazy(() => import('./pages/SearchPage'))
+const StatisticsPage             = lazy(() => import('./pages/StatisticsPage'))
+const ProceduresPage             = lazy(() => import('./pages/ProceduresPage'))
+const NotFound                   = lazy(() => import('./pages/NotFound'))
+const DataQualityDashboard       = lazy(() => import('./pages/DataQualityDashboard'))
+const FieldConflictsPage         = lazy(() => import('./pages/FieldConflictsPage'))
+const DQDuplicatesPage           = lazy(() => import('./pages/DQDuplicatesPage'))
+const OrphanPublicationsPage     = lazy(() => import('./pages/OrphanPublicationsPage'))
 
 export const router = createBrowserRouter([
   {
