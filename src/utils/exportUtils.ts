@@ -3,8 +3,7 @@
  * Functions for exporting charts to PNG and analysis to PDF/JSON
  */
 
-import html2canvas from 'html2canvas';
-import jsPDF from 'jspdf';
+// jspdf y html2canvas (~500 KB) se cargan dinámicamente solo al exportar.
 
 /**
  * Export a chart element as PNG
@@ -20,6 +19,7 @@ export const exportChartAsPNG = async (
       return false;
     }
 
+    const { default: html2canvas } = await import('html2canvas');
     const canvas = await html2canvas(element, {
       backgroundColor: '#ffffff',
       scale: 2,
@@ -49,6 +49,10 @@ export const exportChartsToPDF = async (
   authorName?: string
 ): Promise<boolean> => {
   try {
+    const [{ default: jsPDF }, { default: html2canvas }] = await Promise.all([
+      import('jspdf'),
+      import('html2canvas'),
+    ]);
     const pdf = new jsPDF('p', 'mm', 'a4');
     const pageWidth = pdf.internal.pageSize.getWidth();
     const pageHeight = pdf.internal.pageSize.getHeight();

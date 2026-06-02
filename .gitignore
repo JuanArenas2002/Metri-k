@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Vite config temp build artifacts
+vite.config.*.timestamp-*.mjs
