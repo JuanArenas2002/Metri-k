@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Card,
   Badge,
@@ -50,6 +51,7 @@ import {
 } from 'recharts';
 import { api } from '../services/api';
 import GroupsTable, { type GrupoItem } from '../components/sections/GroupsTable';
+import type { Centro } from '../types';
 
 type BadgeTone = 'primary' | 'success' | 'accent' | 'warning' | 'neutral';
 
@@ -122,8 +124,11 @@ function StatSkeleton() {
 /* ── Overview dashboard ──────────────────────────────────────────────── */
 
 const GroupsOverviewDashboard: React.FC = () => {
+  const navigate = useNavigate();
   const [grupos, setGrupos] = useState<GrupoItem[]>([]);
+  const [centros, setCentros] = useState<Centro[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [isLoadingCentros, setIsLoadingCentros] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [historialRows, setHistorialRows] = useState<HistorialRow[]>([]);
@@ -146,6 +151,14 @@ const GroupsOverviewDashboard: React.FC = () => {
       .then((data: GrupoItem[]) => setGrupos(Array.isArray(data) ? data : []))
       .catch(() => setError('No se pudo cargar la información de los grupos'))
       .finally(() => setIsLoading(false));
+  }, []);
+
+  useEffect(() => {
+    api
+      .listCentros()
+      .then((data) => setCentros(Array.isArray(data) ? data : []))
+      .catch(() => setCentros([]))
+      .finally(() => setIsLoadingCentros(false));
   }, []);
 
   useEffect(() => {
@@ -302,43 +315,52 @@ const GroupsOverviewDashboard: React.FC = () => {
     }));
   }, [grupos]);
 
-  const cityData = useMemo(() => {
-    const counts = grupos.reduce<Record<string, number>>((acc, g) => {
-      if (g.ciudad) acc[g.ciudad] = (acc[g.ciudad] ?? 0) + 1;
-      return acc;
-    }, {});
-    return Object.entries(counts)
-      .map(([city, count]) => ({ city, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 8);
-  }, [grupos]);
+  const centrosData = useMemo(() => {
+    return [...centros]
+      .filter((centro) => centro.grupos_count > 0)
+      .sort((a, b) => b.grupos_count - a.grupos_count)
+      .slice(0, 8)
+      .map((centro) => ({
+        id: centro.id,
+        centro: centro.siglas ?? centro.codigo,
+        count: centro.grupos_count,
+      }));
+  }, [centros]);
 
-  const ciudadesDistintas = useMemo(
-    () => new Set(grupos.map((g) => g.ciudad).filter(Boolean)).size,
-    [grupos],
+  const centrosConGrupos = useMemo(
+    () => centros.filter((centro) => centro.grupos_count > 0).length,
+    [centros],
   );
+
+  const handleCentroChartClick = (e: unknown) => {
+    const payload = (e as { activePayload?: Array<{ payload?: { id?: number } }> } | null | undefined)
+      ?.activePayload?.[0]?.payload;
+    const centroId = payload?.id;
+    if (centroId == null) return;
+    navigate(`/grupos/centros/${centroId}`);
+  };
 
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
   const catConfig: ChartConfig = { count: { label: 'Grupos' } };
-  const cityConfig: ChartConfig = { count: { label: 'Grupos' } };
+  const centroConfig: ChartConfig = { count: { label: 'Grupos' } };
 
   // Refs para descarga PNG (uno por chart)
   const institucionalRef = useRef<HTMLDivElement>(null);
   const categoriaChartRef = useRef<HTMLDivElement>(null);
-  const ciudadesChartRef = useRef<HTMLDivElement>(null);
+  const centrosChartRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="space-y-6">
       {/* Page header */}
       <div>
         <h2 className="text-xl font-semibold tracking-tight text-fg">
-          Panorama de Grupos de Investigación
+          Panorama de Grupos por Centro
         </h2>
         <p className="text-sm mt-0.5 text-fg-muted">
           {isLoading
             ? 'Calculando métricas…'
-            : `Vista agregada de ${total} grupo${total !== 1 ? 's' : ''}`}
+            : `Vista agregada de ${total} grupo${total !== 1 ? 's' : ''} y su relación con centros`}
         </p>
       </div>
 
@@ -381,9 +403,9 @@ const GroupsOverviewDashboard: React.FC = () => {
             </Card>
 
             <StatCard
-              icon="location_city"
-              label="Ciudades"
-              value={ciudadesDistintas}
+              icon="apartment"
+              label="Centros"
+              value={centrosConGrupos}
               hint="Con al menos un grupo"
             />
           </>
@@ -540,31 +562,37 @@ const GroupsOverviewDashboard: React.FC = () => {
             )}
           </Card>
 
-          {/* Presencia por ciudad */}
+          {/* Relación por centros */}
           <Card className="p-5">
             <Stack direction="row" align="center" justify="between" className="mb-4">
               <div>
-                <h3 className="text-sm font-semibold text-fg">Principales ciudades</h3>
-                <p className="text-xs text-fg-muted mt-0.5">Top 8 por número de grupos</p>
+                <h3 className="text-sm font-semibold text-fg">Principales centros</h3>
+                <p className="text-xs text-fg-muted mt-0.5">Top 8 por número de grupos asociados</p>
               </div>
               <ChartDownloadButton
-                targetRef={ciudadesChartRef}
-                filename="top-ciudades-grupos"
+                targetRef={centrosChartRef}
+                filename="top-centros-grupos"
               />
             </Stack>
-            {isLoading ? (
+            {isLoading || isLoadingCentros ? (
               <Skeleton className="h-[300px] w-full" />
-            ) : cityData.length === 0 ? (
-              <p className="text-sm text-fg-muted py-12 text-center">Sin datos de ciudad</p>
+            ) : centrosData.length === 0 ? (
+              <p className="text-sm text-fg-muted py-12 text-center">Sin datos de centros</p>
             ) : (
-              <div ref={ciudadesChartRef}>
-              <ChartContainer config={cityConfig} className="aspect-auto h-[300px] w-full">
-                <BarChart data={cityData} layout="vertical" margin={{ top: 0, right: 32, left: 4, bottom: 0 }}>
+              <div ref={centrosChartRef}>
+              <ChartContainer config={centroConfig} className="aspect-auto h-[300px] w-full">
+                <BarChart
+                  data={centrosData}
+                  layout="vertical"
+                  margin={{ top: 0, right: 32, left: 4, bottom: 0 }}
+                  onClick={handleCentroChartClick}
+                  style={{ cursor: 'pointer' }}
+                >
                   <CartesianGrid horizontal={false} stroke="var(--metrik-border)" strokeDasharray="3 3" />
                   <XAxis type="number" allowDecimals={false} hide />
                   <YAxis
                     type="category"
-                    dataKey="city"
+                    dataKey="centro"
                     width={140}
                     tickLine={false}
                     axisLine={false}
@@ -578,6 +606,7 @@ const GroupsOverviewDashboard: React.FC = () => {
                   </Bar>
                 </BarChart>
               </ChartContainer>
+              <p className="text-xs text-fg-muted mt-2">Haz clic en un centro para abrir su detalle.</p>
               </div>
             )}
           </Card>
@@ -587,7 +616,7 @@ const GroupsOverviewDashboard: React.FC = () => {
       {/* Listado de grupos */}
       {!isLoading && total > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-fg">Listado de grupos</h3>
+          <h3 className="text-sm font-semibold text-fg">Listado de grupos por centro</h3>
           <GroupsTable grupos={grupos} pageSize={10} />
         </div>
       )}

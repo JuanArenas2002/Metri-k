@@ -62,6 +62,7 @@ export const SIDEBAR_ITEMS = [
     children: [
       { id: 'groups-overview', label: 'Relacion Empresarial', icon: ICONS.PEOPLE, href: '/grupos/resumen' },
       { id: 'groups-graph', label: 'Grafo de relaciones', icon: ICONS.LINK, href: '/grupos/grafo' },
+      { id: 'groups-centros', label: 'Centros', icon: 'apartment', href: '/grupos/centros' },
       { id: 'groups-by-city', label: 'Por ciudad', icon: ICONS.LOCATION_CITY, href: '/grupos/ciudades' },
       { id: 'groups-by-category', label: 'Por clasificación', icon: ICONS.SCHOOL, href: '/grupos/clasificacion' },
     ],

@@ -53,6 +53,55 @@ export interface HistorialCategoriaItem {
   nivel_formacion: string | null;
 }
 
+/* ── Centros ──────────────────────────────────────────────────────────── */
+
+interface CentroBase {
+  id: number;
+  codigo: string;
+  nombre: string;
+  siglas: string | null;
+  fecha_creacion: string | null;
+  director: string | null;
+  estado: string;
+}
+
+/** Centro tal como llega del listado (GET /centros). */
+export interface Centro extends CentroBase {
+  grupos_count: number;
+}
+
+/** Grupo asociado a un centro (en el detalle). */
+export interface CentroGrupo {
+  id: number;
+  nro_gruplac: string;
+  cod_minciencias: string | null;
+  nombre: string;
+  clasificacion: string | null;
+}
+
+/** Detalle del centro con sus grupos (GET /centros/{id}). */
+export interface CentroDetalle extends CentroBase {
+  grupos: CentroGrupo[];
+  grupos_count?: number;
+}
+
+/** Payload para crear/actualizar un centro (todos opcionales en update). */
+export interface CentroInput {
+  codigo?: string;
+  nombre?: string;
+  siglas?: string | null;
+  fecha_creacion?: string | null;
+  director?: string | null;
+  estado?: string;
+}
+
+export interface AsociarGruposResult {
+  existe: boolean;
+  asociados: number;
+  ids_asociados: number[];
+  no_encontrados: number[];
+}
+
 // Researcher Types
 export interface Researcher {
   id: string;

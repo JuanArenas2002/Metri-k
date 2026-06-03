@@ -72,7 +72,7 @@ const StatusDot: React.FC<{ active?: boolean }> = ({ active }) => {
       }`}
     >
       <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-success' : 'bg-fg-subtle'}`} />
-      {active ? 'Activo' : 'Inactivo'}
+      {active ? '✓' : '✗'}
     </span>
   );
 };

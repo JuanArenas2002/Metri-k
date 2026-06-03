@@ -6,6 +6,12 @@
  */
 
 import axios, { AxiosInstance } from 'axios';
+import type {
+  Centro,
+  CentroDetalle,
+  CentroInput,
+  AsociarGruposResult,
+} from '../types';
 
 /**
  * Params aceptados por GET /revistas/filtrar.
@@ -621,6 +627,47 @@ export const api = {
       `/gruplac/integrantes/${integranteId}/historial-categorias`,
     );
     return response.data as import('../types').HistorialCategoriaItem[];
+  },
+
+  // ── Centros ──────────────────────────────────────────────────────────────
+  // Nota: usan grupalcAxiosInstance (backend de grupos, port 8001).
+
+  async listCentros(): Promise<Centro[]> {
+    const response = await grupalcAxiosInstance.get('/centros');
+    return response.data;
+  },
+
+  async getCentro(id: number): Promise<CentroDetalle> {
+    const response = await grupalcAxiosInstance.get(`/centros/${id}`);
+    return response.data;
+  },
+
+  async createCentro(body: CentroInput): Promise<Centro> {
+    const response = await grupalcAxiosInstance.post('/centros', body);
+    return response.data;
+  },
+
+  async updateCentro(id: number, body: CentroInput): Promise<Centro> {
+    const response = await grupalcAxiosInstance.put(`/centros/${id}`, body);
+    return response.data;
+  },
+
+  async deleteCentro(id: number): Promise<{ eliminado: boolean; id: number }> {
+    const response = await grupalcAxiosInstance.delete(`/centros/${id}`);
+    return response.data;
+  },
+
+  /** Asocia grupos por su id INTERNO (no nro_gruplac). */
+  async asociarGruposCentro(id: number, grupoIds: number[]): Promise<AsociarGruposResult> {
+    const response = await grupalcAxiosInstance.post(`/centros/${id}/grupos`, {
+      grupo_ids: grupoIds,
+    });
+    return response.data;
+  },
+
+  async desasociarGrupoCentro(id: number, grupoId: number): Promise<{ desasociado: boolean }> {
+    const response = await grupalcAxiosInstance.delete(`/centros/${id}/grupos/${grupoId}`);
+    return response.data;
   },
 
   /**

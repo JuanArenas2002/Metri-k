@@ -33,6 +33,8 @@ const EtlDoajPage                  = lazy(() => import('./pages/EtlDoajPage'))
 const EtlOpenAlexPage              = lazy(() => import('./pages/EtlOpenAlexPage'))
 const EtlIssnPortalPage            = lazy(() => import('./pages/EtlIssnPortalPage'))
 const EtlScimagoScraperPage        = lazy(() => import('./pages/EtlScimagoScraperPage'))
+const CentrosList                  = lazy(() => import('./pages/CentrosList'))
+const CentroDetail                 = lazy(() => import('./pages/CentroDetail'))
 
 export const router = createBrowserRouter([
   {
@@ -58,6 +60,14 @@ export const router = createBrowserRouter([
       {
         path: 'grupos/grafo',
         element: <GrafoRelacionesPage />
+      },
+      {
+        path: 'grupos/centros',
+        element: <CentrosList />
+      },
+      {
+        path: 'grupos/centros/:id',
+        element: <CentroDetail />
       },
       {
         path: 'grupos/:cod',
