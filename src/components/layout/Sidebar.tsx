@@ -17,7 +17,8 @@ interface SidebarProps {
 }
 
 type SidebarItem = (typeof SIDEBAR_ITEMS)[number];
-type SidebarChild = { id: string; href: string; label: string; icon: string };
+type SidebarGrandchild = { id: string; href: string; label: string; icon: string };
+type SidebarChild = { id: string; href: string; label: string; icon: string; children?: SidebarGrandchild[] };
 
 function getChildren(item: SidebarItem): SidebarChild[] {
   return 'children' in item && Array.isArray(item.children)
@@ -26,12 +27,12 @@ function getChildren(item: SidebarItem): SidebarChild[] {
 }
 
 function hasActiveChild(item: SidebarItem, pathname: string): boolean {
-  return (
-    'children' in item &&
-    Array.isArray(item.children) &&
-    item.children.length > 0 &&
-    item.children.some((c) => pathname.startsWith(c.href))
-  );
+  if (!('children' in item) || !Array.isArray(item.children) || item.children.length === 0) return false;
+  return (item.children as SidebarChild[]).some((c) => {
+    if (pathname.startsWith(c.href)) return true;
+    if (c.children) return c.children.some((g) => pathname.startsWith(g.href));
+    return false;
+  });
 }
 
 /* ── Brand mark ─────────────────────────────────────────────────────── */
@@ -51,6 +52,141 @@ const BrandMark: React.FC<{ collapsed: boolean }> = ({ collapsed }) => (
     )}
   </div>
 );
+
+/* ── ChildItem (1st-level submenu, may have grandchildren) ──────────── */
+
+interface ChildItemProps {
+  child: SidebarChild;
+  badgeCounts?: Record<string, number>;
+}
+
+const ChildItem: React.FC<ChildItemProps> = ({ child, badgeCounts }) => {
+  const location = useLocation();
+  const grandchildren = child.children ?? [];
+  const hasGrandchildren = grandchildren.length > 0;
+  const grandchildActive = hasGrandchildren && grandchildren.some((g) => location.pathname.startsWith(g.href));
+  const [open, setOpen] = useState(grandchildActive);
+
+  useEffect(() => {
+    if (grandchildActive) setOpen(true);
+  }, [location.pathname, grandchildActive]);
+
+  const badge = badgeCounts?.[child.id] ?? 0;
+
+  const baseLink = (active: boolean) =>
+    [
+      'flex items-center gap-2.5 px-2.5 py-1.5 rounded-md',
+      'text-[13px] transition-colors duration-fast cursor-pointer',
+      active
+        ? 'bg-primary-soft text-primary font-medium'
+        : 'text-fg-muted hover:text-fg hover:bg-surface-muted',
+    ].join(' ');
+
+  if (!hasGrandchildren) {
+    return (
+      <NavLink to={child.href} end className={({ isActive }) => baseLink(isActive)}>
+        {({ isActive }) => (
+          <>
+            <span
+              className={['material-symbols-outlined text-[15px] flex-shrink-0', isActive ? 'text-primary' : 'text-fg-subtle'].join(' ')}
+              style={{ fontVariationSettings: isActive ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+            >
+              {child.icon}
+            </span>
+            <span className="truncate flex-1">{child.label}</span>
+            {badge > 0 && (
+              <span className={['flex-shrink-0 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-medium tabular-nums flex items-center justify-center border',
+                isActive ? 'bg-primary text-primary-fg border-transparent' : 'bg-surface-muted text-fg-muted border-border'].join(' ')}>
+                {badge > 99 ? '99+' : badge}
+              </span>
+            )}
+          </>
+        )}
+      </NavLink>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center gap-0.5">
+        <NavLink
+          to={child.href}
+          className={({ isActive }) => baseLink(isActive || grandchildActive) + ' flex-1 min-w-0'}
+        >
+          {({ isActive }) => {
+            const active = isActive || grandchildActive;
+            return (
+              <>
+                <span
+                  className={['material-symbols-outlined text-[15px] flex-shrink-0', active ? 'text-primary' : 'text-fg-subtle'].join(' ')}
+                  style={{ fontVariationSettings: active ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                >
+                  {child.icon}
+                </span>
+                <span className="truncate flex-1">{child.label}</span>
+              </>
+            );
+          }}
+        </NavLink>
+        <button
+          onClick={() => setOpen((v) => !v)}
+          className={[
+            'flex-shrink-0 w-5 h-5 flex items-center justify-center rounded-sm',
+            'transition-colors duration-fast cursor-pointer',
+            'text-fg-subtle hover:text-fg hover:bg-surface-muted',
+          ].join(' ')}
+          title={open ? 'Colapsar' : 'Expandir'}
+          aria-expanded={open}
+        >
+          <svg
+            width="9" height="9" viewBox="0 0 12 12" fill="none"
+            className={`transition-transform duration-base ease-metrik ${open ? 'rotate-90' : 'rotate-0'}`}
+          >
+            <path d="M4 2l4 4-4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+      </div>
+
+      <div
+        className={`overflow-hidden transition-[max-height,opacity] duration-base ease-metrik ${
+          open ? 'max-h-60 opacity-100' : 'max-h-0 opacity-0'
+        }`}
+        aria-hidden={!open}
+      >
+        <div className="mt-0.5 ml-3 pl-3 py-0.5 space-y-px border-l border-border">
+          {grandchildren.map((g) => (
+            <NavLink
+              key={g.id}
+              to={g.href}
+              end
+              className={({ isActive }) =>
+                [
+                  'flex items-center gap-2 px-2 py-1.5 rounded-md',
+                  'text-[12px] transition-colors duration-fast cursor-pointer',
+                  isActive
+                    ? 'bg-primary-soft text-primary font-medium'
+                    : 'text-fg-muted hover:text-fg hover:bg-surface-muted',
+                ].join(' ')
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <span
+                    className={['material-symbols-outlined text-[14px] flex-shrink-0', isActive ? 'text-primary' : 'text-fg-subtle'].join(' ')}
+                    style={{ fontVariationSettings: isActive ? "'FILL' 1, 'wght' 500" : "'FILL' 0, 'wght' 400" }}
+                  >
+                    {g.icon}
+                  </span>
+                  <span className="truncate flex-1">{g.label}</span>
+                </>
+              )}
+            </NavLink>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
 
 /* ── NavItem ────────────────────────────────────────────────────────── */
 
@@ -175,61 +311,14 @@ const NavItem: React.FC<NavItemProps> = ({ item, isCollapsed, badgeCounts }) => 
         <div
           id={`submenu-${item.id}`}
           className={`overflow-hidden transition-[max-height,opacity] duration-base ease-metrik ${
-            open ? 'max-h-64 opacity-100' : 'max-h-0 opacity-0'
+            open ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
           }`}
           aria-hidden={!open}
         >
           <div className="mt-0.5 ml-3.5 pl-3 py-0.5 space-y-px border-l border-border">
-            {children.map((child) => {
-              const badge = badgeCounts?.[child.id] ?? 0;
-              return (
-                <NavLink
-                  key={child.id}
-                  to={child.href}
-                  end
-                  className={({ isActive }) =>
-                    [
-                      'flex items-center gap-2.5 px-2.5 py-1.5 rounded-md',
-                      'text-[13px] transition-colors duration-fast cursor-pointer',
-                      isActive
-                        ? 'bg-primary-soft text-primary font-medium'
-                        : 'text-fg-muted hover:text-fg hover:bg-surface-muted',
-                    ].join(' ')
-                  }
-                >
-                  {({ isActive }) => (
-                    <>
-                      <span
-                        className={[
-                          'material-symbols-outlined text-[15px] flex-shrink-0',
-                          isActive ? 'text-primary' : 'text-fg-subtle',
-                        ].join(' ')}
-                        style={{
-                          fontVariationSettings: isActive
-                            ? "'FILL' 1, 'wght' 500"
-                            : "'FILL' 0, 'wght' 400",
-                        }}
-                      >
-                        {child.icon}
-                      </span>
-                      <span className="truncate flex-1">{child.label}</span>
-                      {badge > 0 && (
-                        <span
-                          className={[
-                            'flex-shrink-0 min-w-[18px] h-[16px] px-1 rounded-full text-[10px] font-medium tabular-nums flex items-center justify-center border',
-                            isActive
-                              ? 'bg-primary text-primary-fg border-transparent'
-                              : 'bg-surface-muted text-fg-muted border-border',
-                          ].join(' ')}
-                        >
-                          {badge > 99 ? '99+' : badge}
-                        </span>
-                      )}
-                    </>
-                  )}
-                </NavLink>
-              );
-            })}
+            {children.map((child) => (
+              <ChildItem key={child.id} child={child} badgeCounts={badgeCounts} />
+            ))}
           </div>
         </div>
       )}

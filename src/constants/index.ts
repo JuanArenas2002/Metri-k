@@ -96,7 +96,30 @@ export const SIDEBAR_ITEMS = [
   { id: 'formats', label: 'Formatos', icon: ICONS.DESCRIPTION, href: '/formatos', section: 'tools', children: [] },
   { id: 'search', label: 'Consulta', icon: ICONS.SEARCH, href: '/consulta', section: 'tools', children: [] },
   { id: 'stats', label: 'Estadísticas', icon: ICONS.BAR_CHART, href: '/estadisticas', section: 'tools', children: [] },
-  { id: 'procedures', label: 'Procedimientos', icon: ICONS.SETTINGS, href: '/procedimientos', section: 'tools', children: [] },
+  {
+    id: 'procedures',
+    label: 'Procedimientos',
+    icon: ICONS.SETTINGS,
+    href: '/procedimientos',
+    section: 'tools',
+    children: [
+      {
+        id: 'proc-revistas',
+        label: 'Revistas',
+        icon: ICONS.MENU_BOOK,
+        href: '/procedimientos/revistas',
+        children: [
+          { id: 'etl-scopus', label: 'Scopus', icon: 'table_chart', href: '/procedimientos/revistas/scopus' },
+          { id: 'etl-scimago', label: 'SCImago', icon: 'analytics', href: '/procedimientos/revistas/scimago' },
+          { id: 'etl-latindex', label: 'Latindex', icon: 'menu_book', href: '/procedimientos/revistas/latindex' },
+          { id: 'etl-doaj', label: 'DOAJ', icon: 'lock_open', href: '/procedimientos/revistas/doaj' },
+          { id: 'etl-openalex', label: 'OpenAlex', icon: 'hub', href: '/procedimientos/revistas/openalex' },
+          { id: 'etl-issn-portal', label: 'Portal ISSN', icon: 'numbers', href: '/procedimientos/revistas/issn-portal' },
+          { id: 'etl-scimago-scraper', label: 'SCImago Scraper', icon: 'travel_explore', href: '/procedimientos/revistas/scimago-scraper' },
+        ],
+      },
+    ],
+  },
 ] as const;
 
 // ODS Data

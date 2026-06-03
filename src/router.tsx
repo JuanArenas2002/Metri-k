@@ -3,28 +3,36 @@ import { lazy } from 'react'
 import App from './App'
 
 // Páginas cargadas bajo demanda (cada una en su propio chunk).
-const GroupsOverviewDashboard    = lazy(() => import('./pages/GroupsOverviewDashboard'))
-const GroupsDashboard            = lazy(() => import('./pages/GroupsDashboard'))
-const GroupsList                 = lazy(() => import('./pages/GroupsList'))
-const GrafoRelacionesPage        = lazy(() => import('./pages/GrafoRelacionesPage'))
+const GroupsOverviewDashboard      = lazy(() => import('./pages/GroupsOverviewDashboard'))
+const GroupsDashboard              = lazy(() => import('./pages/GroupsDashboard'))
+const GroupsList                   = lazy(() => import('./pages/GroupsList'))
+const GrafoRelacionesPage          = lazy(() => import('./pages/GrafoRelacionesPage'))
 const RelacionEmpresarialDashboard = lazy(() => import('./pages/RelacionEmpresarialDashboard'))
-const HistorialConvocatoriasPage = lazy(() => import('./pages/HistorialConvocatoriasPage'))
-const ResearcherProfile          = lazy(() => import('./pages/ResearcherProfile'))
-const ResearchersList            = lazy(() => import('./pages/ResearchersList'))
-const ProductsList               = lazy(() => import('./pages/ProductsList'))
-const PublicationDetail          = lazy(() => import('./pages/PublicationDetail'))
-const PublicationDuplicates      = lazy(() => import('./pages/PublicationDuplicates'))
-const ManualReview               = lazy(() => import('./pages/ManualReview'))
-const JournalsList               = lazy(() => import('./pages/JournalsList'))
-const FormatsList                = lazy(() => import('./pages/FormatsList'))
-const SearchPage                 = lazy(() => import('./pages/SearchPage'))
-const StatisticsPage             = lazy(() => import('./pages/StatisticsPage'))
-const ProceduresPage             = lazy(() => import('./pages/ProceduresPage'))
-const NotFound                   = lazy(() => import('./pages/NotFound'))
-const DataQualityDashboard       = lazy(() => import('./pages/DataQualityDashboard'))
-const FieldConflictsPage         = lazy(() => import('./pages/FieldConflictsPage'))
-const DQDuplicatesPage           = lazy(() => import('./pages/DQDuplicatesPage'))
-const OrphanPublicationsPage     = lazy(() => import('./pages/OrphanPublicationsPage'))
+const HistorialConvocatoriasPage   = lazy(() => import('./pages/HistorialConvocatoriasPage'))
+const ResearcherProfile            = lazy(() => import('./pages/ResearcherProfile'))
+const ResearchersList              = lazy(() => import('./pages/ResearchersList'))
+const ProductsList                 = lazy(() => import('./pages/ProductsList'))
+const PublicationDetail            = lazy(() => import('./pages/PublicationDetail'))
+const PublicationDuplicates        = lazy(() => import('./pages/PublicationDuplicates'))
+const ManualReview                 = lazy(() => import('./pages/ManualReview'))
+const JournalsList                 = lazy(() => import('./pages/JournalsList'))
+const FormatsList                  = lazy(() => import('./pages/FormatsList'))
+const SearchPage                   = lazy(() => import('./pages/SearchPage'))
+const StatisticsPage               = lazy(() => import('./pages/StatisticsPage'))
+const ProceduresPage               = lazy(() => import('./pages/ProceduresPage'))
+const NotFound                     = lazy(() => import('./pages/NotFound'))
+const DataQualityDashboard         = lazy(() => import('./pages/DataQualityDashboard'))
+const FieldConflictsPage           = lazy(() => import('./pages/FieldConflictsPage'))
+const DQDuplicatesPage             = lazy(() => import('./pages/DQDuplicatesPage'))
+const OrphanPublicationsPage       = lazy(() => import('./pages/OrphanPublicationsPage'))
+const EtlRevistasIndexPage         = lazy(() => import('./pages/EtlRevistasIndexPage'))
+const EtlScopusPage                = lazy(() => import('./pages/EtlScopusPage'))
+const EtlScimagoPage               = lazy(() => import('./pages/EtlScimagoPage'))
+const EtlLatindexPage              = lazy(() => import('./pages/EtlLatindexPage'))
+const EtlDoajPage                  = lazy(() => import('./pages/EtlDoajPage'))
+const EtlOpenAlexPage              = lazy(() => import('./pages/EtlOpenAlexPage'))
+const EtlIssnPortalPage            = lazy(() => import('./pages/EtlIssnPortalPage'))
+const EtlScimagoScraperPage        = lazy(() => import('./pages/EtlScimagoScraperPage'))
 
 export const router = createBrowserRouter([
   {
@@ -118,6 +126,38 @@ export const router = createBrowserRouter([
       {
         path: 'procedimientos',
         element: <ProceduresPage />
+      },
+      {
+        path: 'procedimientos/revistas',
+        element: <EtlRevistasIndexPage />
+      },
+      {
+        path: 'procedimientos/revistas/scopus',
+        element: <EtlScopusPage />
+      },
+      {
+        path: 'procedimientos/revistas/scimago',
+        element: <EtlScimagoPage />
+      },
+      {
+        path: 'procedimientos/revistas/latindex',
+        element: <EtlLatindexPage />
+      },
+      {
+        path: 'procedimientos/revistas/doaj',
+        element: <EtlDoajPage />
+      },
+      {
+        path: 'procedimientos/revistas/openalex',
+        element: <EtlOpenAlexPage />
+      },
+      {
+        path: 'procedimientos/revistas/issn-portal',
+        element: <EtlIssnPortalPage />
+      },
+      {
+        path: 'procedimientos/revistas/scimago-scraper',
+        element: <EtlScimagoScraperPage />
       },
       {
         path: '*',
