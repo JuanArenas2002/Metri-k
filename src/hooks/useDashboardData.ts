@@ -52,6 +52,13 @@ function adaptGroup(raw: Raw): ResearchGroup {
 function adaptResearchers(raw: unknown[]): Researcher[] {
   return raw.map((r: Raw) => {
     const periodo = Array.isArray(r.periodos) && r.periodos.length > 0 ? r.periodos[0] : null;
+    // Última categoría: lectura tolerante a varios nombres de campo / objeto anidado.
+    const catRaw =
+      r.categoria ?? r.ultima_categoria ?? r.categoria_actual ?? r.categoria_minciencias ?? null;
+    const categoria =
+      typeof catRaw === 'string'
+        ? catRaw
+        : (catRaw?.nombre ?? catRaw?.categoria ?? null);
     return {
       id:           String(r.integrante_id ?? r.id ?? ''),
       name:         String(r.nombre ?? r.name ?? ''),
@@ -60,6 +67,7 @@ function adaptResearchers(raw: unknown[]): Researcher[] {
       profileImage: r.profile_image ?? r.profileImage ?? undefined,
       active:       periodo ? (periodo.estado === true || periodo.fecha_fin === null) : undefined,
       timeActive:   periodo?.tiempo_activo ?? undefined,
+      categoria:    categoria || null,
     };
   });
 }
@@ -266,7 +274,6 @@ export const useDashboardData = () => {
       // Publicaciones del grupo (usa cod_minciencias del grupo ya adaptado)
       if (groupData.code) {
         fetchGroupPublications(groupData.code);
-        fetchProduccion(groupData.code);
       }
 
     } catch (err) {

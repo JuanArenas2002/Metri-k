@@ -612,6 +612,18 @@ export const api = {
   },
 
   /**
+   * Historial de categorías Minciencias de un integrante a lo largo de las
+   * convocatorias. GET /gruplac/integrantes/{integrante_id}/historial-categorias
+   * (404 si el integrante no tiene historial).
+   */
+  async getIntegranteHistorialCategorias(integranteId: string) {
+    const response = await grupalcAxiosInstance.get(
+      `/gruplac/integrantes/${integranteId}/historial-categorias`,
+    );
+    return response.data as import('../types').HistorialCategoriaItem[];
+  },
+
+  /**
    * Grafo de relaciones institución–grupo.
    * GET /gruplac/grafo                       (completo)
    * GET /gruplac/grafo?institucion_id={id}   (foco institución)

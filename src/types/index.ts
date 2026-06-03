@@ -44,6 +44,15 @@ export interface ResearchGroup {
   nroGruplac: string;
 }
 
+/** Un punto del historial de categorías Minciencias de un integrante. */
+export interface HistorialCategoriaItem {
+  convocatoria_numero: number;
+  convocatoria_anio: number;
+  convocatoria_nombre: string;
+  categoria: string;
+  nivel_formacion: string | null;
+}
+
 // Researcher Types
 export interface Researcher {
   id: string;
@@ -53,6 +62,8 @@ export interface Researcher {
   profileImage?: string;
   active?: boolean;
   timeActive?: string;
+  /** Última categoría Minciencias del integrante (si el backend la expone). */
+  categoria?: string | null;
 }
 
 // KPI Types

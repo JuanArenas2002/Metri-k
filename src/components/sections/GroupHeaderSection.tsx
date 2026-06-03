@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Badge, Card, Input, Skeleton } from '@juanarenas31/metrik-ui';
 import Drawer from '../ui/Drawer';
+import InvestigadorHistorialModal from './InvestigadorHistorialModal';
+import { toneDeCategoria, categoriaCorta } from '../../utils/categoriaMinciencias';
 import { ICONS } from '../../constants';
 import type { ResearchGroup, Researcher } from '../../types';
 
@@ -103,9 +105,10 @@ const ResearcherAvatar: React.FC<{ researcher: Researcher; size?: number }> = ({
 
 interface InvestigadoresDrawerBodyProps {
   researchers: Researcher[];
+  onSelect?: (r: Researcher) => void;
 }
 
-const InvestigadoresDrawerBody: React.FC<InvestigadoresDrawerBodyProps> = ({ researchers }) => {
+const InvestigadoresDrawerBody: React.FC<InvestigadoresDrawerBodyProps> = ({ researchers, onSelect }) => {
   const [query, setQuery] = useState('');
 
   const filtered = query.trim()
@@ -154,12 +157,27 @@ const InvestigadoresDrawerBody: React.FC<InvestigadoresDrawerBodyProps> = ({ res
             {filtered.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center gap-3 px-2 py-2 rounded-md hover:bg-surface-muted transition-colors cursor-pointer"
+                role="button"
+                tabIndex={0}
+                onClick={() => onSelect?.(r)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelect?.(r);
+                  }
+                }}
+                title="Ver historial de categorías"
+                className="flex items-center gap-3 px-2 py-2 rounded-md hover:bg-surface-muted transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <ResearcherAvatar researcher={r} size={36} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 min-w-0">
                     <p className="text-sm font-medium text-fg truncate">{r.name}</p>
+                    {r.categoria && (
+                      <Badge tone={toneDeCategoria(r.categoria)} size="sm" className="flex-shrink-0">
+                        {categoriaCorta(r.categoria)}
+                      </Badge>
+                    )}
                     <StatusDot active={r.active} />
                   </div>
                   <p className="text-xs text-fg-muted truncate">{r.timeActive ?? r.specialty}</p>
@@ -181,6 +199,7 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
   isLoading = false,
 }) => {
   const [showModal, setShowModal] = useState(false);
+  const [histResearcher, setHistResearcher] = useState<Researcher | null>(null);
 
   // Solo investigadores activos — se ocultan los inactivos
   const activeResearchers = researchers.filter((r) => r.active !== false);
@@ -368,12 +387,31 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                   activeResearchers.slice(0, 12).map((r) => (
                     <li
                       key={r.id}
-                      className="flex items-center gap-2.5 p-2 rounded-md hover:bg-surface transition-colors cursor-pointer border border-transparent hover:border-border"
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setHistResearcher(r)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setHistResearcher(r);
+                        }
+                      }}
+                      title="Ver historial de categorías"
+                      className="flex items-center gap-2.5 p-2 rounded-md hover:bg-surface transition-colors cursor-pointer border border-transparent hover:border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <ResearcherAvatar researcher={r} size={32} />
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <p className="text-sm font-medium text-fg truncate">{r.name}</p>
+                          {r.categoria && (
+                            <Badge
+                              tone={toneDeCategoria(r.categoria)}
+                              size="sm"
+                              className="flex-shrink-0"
+                            >
+                              {categoriaCorta(r.categoria)}
+                            </Badge>
+                          )}
                           <StatusDot active={r.active} />
                         </div>
                         <p className="text-2xs text-fg-muted truncate">{r.timeActive ?? r.specialty}</p>
@@ -407,8 +445,19 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
         width="min(440px, 100vw)"
         bodyScroll={false}
       >
-        <InvestigadoresDrawerBody researchers={activeResearchers} />
+        <InvestigadoresDrawerBody
+          researchers={activeResearchers}
+          onSelect={(r) => {
+            setShowModal(false);
+            setHistResearcher(r);
+          }}
+        />
       </Drawer>
+
+      <InvestigadorHistorialModal
+        researcher={histResearcher}
+        onClose={() => setHistResearcher(null)}
+      />
     </>
   );
 };

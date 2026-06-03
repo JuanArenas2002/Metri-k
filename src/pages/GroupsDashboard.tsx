@@ -60,9 +60,10 @@ interface GroupSelectorProps {
   groups: { id: string; name: string; code: string; category?: string }[];
   currentCod: string;
   onSelect: (cod: string) => void;
+  className?: string;
 }
 
-function GroupSelector({ groups, currentCod, onSelect }: GroupSelectorProps) {
+function GroupSelector({ groups, currentCod, onSelect, className }: GroupSelectorProps) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const ref = useRef<HTMLDivElement>(null);
@@ -90,10 +91,11 @@ function GroupSelector({ groups, currentCod, onSelect }: GroupSelectorProps) {
     : groups;
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className={`relative ${className ?? ''}`}>
       <Button
         variant="secondary"
         size="sm"
+        className="w-full sm:w-auto justify-between"
         onClick={() => {
           setOpen((o) => !o);
           setQ('');
@@ -106,11 +108,13 @@ function GroupSelector({ groups, currentCod, onSelect }: GroupSelectorProps) {
           </span>
         }
       >
-        <span className="max-w-[160px] truncate">{current?.name ?? 'Cambiar grupo'}</span>
+        <span className="truncate max-w-[120px] sm:max-w-[160px]">
+          {current?.name ?? 'Cambiar grupo'}
+        </span>
       </Button>
 
       {open && (
-        <div className="absolute top-full right-0 mt-1 z-dropdown w-72 bg-surface border border-border rounded-xl overflow-hidden shadow-lg animate-fade-in">
+        <div className="absolute top-full right-0 mt-1 z-dropdown w-72 max-w-[calc(100vw-2rem)] bg-surface border border-border rounded-xl overflow-hidden shadow-lg animate-fade-in">
           {/* Search */}
           <div className="p-2 border-b border-border">
             <div className="relative">
@@ -284,9 +288,9 @@ const GroupsDashboard: React.FC = () => {
         </Alert>
       )}
 
-      {/* Top bar: breadcrumb + group selector */}
-      <div className="flex items-center justify-between gap-2">
-        <Breadcrumb>
+      {/* Top bar: breadcrumb + acciones */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Breadcrumb className="min-w-0">
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
@@ -301,20 +305,26 @@ const GroupsDashboard: React.FC = () => {
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbPage className="max-w-[40ch] truncate">
+              <BreadcrumbPage className="max-w-[50vw] sm:max-w-[40ch] truncate">
                 {group?.name ?? 'Detalle del grupo'}
               </BreadcrumbPage>
             </BreadcrumbItem>
           </BreadcrumbList>
         </Breadcrumb>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-stretch gap-2 w-full sm:w-auto">
           {groupsList.length > 1 && (
-            <GroupSelector groups={groupsList} currentCod={cod ?? ''} onSelect={handleGroupSelect} />
+            <GroupSelector
+              groups={groupsList}
+              currentCod={cod ?? ''}
+              onSelect={handleGroupSelect}
+              className="flex-1 sm:flex-none"
+            />
           )}
           <Button
             variant="primary"
             size="sm"
+            className="flex-1 sm:flex-none whitespace-nowrap"
             onClick={handleUpdateGroup}
             disabled={updating || !group?.nroGruplac}
             loading={updating}
@@ -325,10 +335,10 @@ const GroupsDashboard: React.FC = () => {
             }
             title="Re-scrapear datos del grupo desde GrupLAC"
           >
-            <span className="hidden sm:inline">
-              {updating ? 'Actualizando… esto puede tardar hasta 1 minuto' : 'Actualizar'}
+            <span className="hidden lg:inline">
+              {updating ? 'Actualizando… (~1 min)' : 'Actualizar'}
             </span>
-            <span className="sm:hidden">{updating ? 'Actualizando…' : 'Actualizar'}</span>
+            <span className="lg:hidden">{updating ? 'Actualizando…' : 'Actualizar'}</span>
           </Button>
         </div>
       </div>
@@ -446,12 +456,12 @@ const GroupsDashboard: React.FC = () => {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredPubs.map((pub) => {
+                  filteredPubs.map((pub, idx) => {
                     const tipo = pub.categoria_minciencias?.nme_clase_pd ?? '';
                     const subtipo =
                       pub.categoria_minciencias?.nme_tipologia_pd ?? pub.publication_type ?? '';
                     return (
-                      <TableRow key={pub.id} className="group">
+                      <TableRow key={pub.id ?? `pub-${idx}`} className="group">
                         <TableCell className="w-16">
                           <span className="font-mono font-medium text-sm text-primary tabular-nums">
                             {pub.publication_year ?? '—'}

@@ -16,14 +16,13 @@ interface MetricsSectionProps {
  */
 const MetricsSection: React.FC<MetricsSectionProps> = ({
   kpiMetrics = [],
-  secondaryMetrics = [],
   isLoading = false,
 }) => {
   if (isLoading) {
     return (
       <section>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          {[1, 2, 3, 4, 5].map((i) => (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
             <div key={i} className="h-36 rounded-xl border border-border shimmer" />
           ))}
         </div>
@@ -33,7 +32,7 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
 
   return (
     <section>
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {kpiMetrics.map((metric) => (
           <MetricCard
             key={metric.id}
