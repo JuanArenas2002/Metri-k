@@ -1,5 +1,4 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
   Card,
   Badge,
@@ -19,8 +18,6 @@ import {
   SheetTitle,
   DataTable,
   Spinner,
-  buttonVariants,
-  cn,
   type ChartConfig,
   type ColumnDef,
 } from '@juanarenas31/metrik-ui';
@@ -52,18 +49,9 @@ import {
   YAxis,
 } from 'recharts';
 import { api } from '../services/api';
+import GroupsTable, { type GrupoItem } from '../components/sections/GroupsTable';
 
-interface GrupoItem {
-  id: number;
-  nro_gruplac: string;
-  cod_minciencias: string | null;
-  nombre: string;
-  clasificacion: string | null;
-  ciudad: string | null;
-  lider: string | null;
-}
-
-type BadgeTone = 'primary' | 'success' | 'accent' | 'warning' | 'neutral'| 'fg-muted';
+type BadgeTone = 'primary' | 'success' | 'accent' | 'warning' | 'neutral';
 
 const CAT_ORDER = ['A1', 'A', 'B', 'C', 'D'];
 const SIN_CAT = 'Sin clasificar';
@@ -325,10 +313,6 @@ const GroupsOverviewDashboard: React.FC = () => {
       .slice(0, 8);
   }, [grupos]);
 
-  const clasificados = useMemo(
-    () => grupos.filter((g) => !!g.clasificacion).length,
-    [grupos],
-  );
   const ciudadesDistintas = useMemo(
     () => new Set(grupos.map((g) => g.ciudad).filter(Boolean)).size,
     [grupos],
@@ -347,45 +331,61 @@ const GroupsOverviewDashboard: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page header */}
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div>
-          <h2 className="text-xl font-semibold tracking-tight text-fg">
-            Panorama de Grupos de Investigación
-          </h2>
-          <p className="text-sm mt-0.5 text-fg-muted">
-            {isLoading
-              ? 'Calculando métricas…'
-              : `Vista agregada de ${total} grupo${total !== 1 ? 's' : ''}`}
-          </p>
-        </div>
-        <Link to="/grupos/lista" className={cn(buttonVariants({ variant: 'secondary' }), 'gap-2')}>
-          <span className="material-symbols-outlined text-[16px]">table_rows</span>
-          <span className="hidden sm:inline">Ver listado</span>
-          <span className="sm:hidden">Listado</span>
-        </Link>
+      <div>
+        <h2 className="text-xl font-semibold tracking-tight text-fg">
+          Panorama de Grupos de Investigación
+        </h2>
+        <p className="text-sm mt-0.5 text-fg-muted">
+          {isLoading
+            ? 'Calculando métricas…'
+            : `Vista agregada de ${total} grupo${total !== 1 ? 's' : ''}`}
+        </p>
       </div>
 
       {error && <Alert tone="danger">{error}</Alert>}
 
-      {/* KPIs */}
-      <Grid cols={1} gap="md" className="sm:grid-cols-2 lg:grid-cols-3">
+      {/* KPIs — 3 cards en una fila; el central es el Resumen por categoría */}
+      <Grid cols={1} gap="md" className="grid-cols-3">
         {isLoading ? (
-          Array.from({ length: 4 }).map((_, i) => <StatSkeleton key={i} />)
+          Array.from({ length: 3 }).map((_, i) => <StatSkeleton key={i} />)
         ) : (
           <>
             <StatCard icon="groups" label="Total de grupos" value={total} hint="Registrados en GrupLAC" />
-            <StatCard
-              icon="workspace_premium"
-              label="Clasificados"
-              value={clasificados}
-              hint={`${pct(clasificados)}% del total`}
-            />
+
+            {/* Resumen por categoría (en lugar de "Clasificados") */}
+            <Card className="p-5">
+              <Stack direction="row" align="center" justify="between" className="mb-3">
+                <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+                  Resumen por categoría
+                </span>
+                <span className="material-symbols-outlined text-[18px] text-fg-subtle">
+                  workspace_premium
+                </span>
+              </Stack>
+              <Stack gap="sm">
+                {categoryData.map((d) => (
+                  <div key={d.key} className="flex items-center gap-2">
+                    <Badge tone={d.tone} size="sm" className="w-9 justify-center flex-shrink-0">
+                      {d.key}
+                    </Badge>
+                    <Progress value={total > 0 ? (d.count / total) * 100 : 0} className="flex-1" />
+                    <span className="text-xs font-medium tabular-nums text-fg w-6 text-right flex-shrink-0">
+                      {d.count}
+                    </span>
+                    <span className="text-[11px] tabular-nums text-fg-muted w-8 text-right flex-shrink-0">
+                      {pct(d.count)}%
+                    </span>
+                  </div>
+                ))}
+              </Stack>
+            </Card>
+
             <StatCard
               icon="location_city"
               label="Ciudades"
               value={ciudadesDistintas}
               hint="Con al menos un grupo"
-            />            
+            />
           </>
         )}
       </Grid>
@@ -584,30 +584,12 @@ const GroupsOverviewDashboard: React.FC = () => {
         </Grid>
       )}
 
-      {/* Category breakdown (legend + share) */}
+      {/* Listado de grupos */}
       {!isLoading && total > 0 && (
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-fg mb-4">Resumen por categoría</h3>
-          <Stack gap="md">
-            {categoryData.map((d) => (
-              <div key={d.key} className="flex items-center gap-3">
-                <Badge tone={d.tone} size="sm" className="w-16 justify-center flex-shrink-0">
-                  {d.key}
-                </Badge>
-                <Progress
-                  value={total > 0 ? (d.count / total) * 100 : 0}
-                  className="flex-1"
-                />
-                <span className="text-sm font-medium tabular-nums text-fg w-10 text-right flex-shrink-0">
-                  {d.count}
-                </span>
-                <span className="text-xs tabular-nums text-fg-muted w-10 text-right flex-shrink-0">
-                  {pct(d.count)}%
-                </span>
-              </div>
-            ))}
-          </Stack>
-        </Card>
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-fg">Listado de grupos</h3>
+          <GroupsTable grupos={grupos} pageSize={10} />
+        </div>
       )}
 
       {/* Sheet: resultados de la convocatoria seleccionada */}

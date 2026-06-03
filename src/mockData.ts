@@ -33,6 +33,7 @@ export const mockResearchGroup: ResearchGroup = {
     'Enfermedades Glomerulares',
   ],
   interinstitucional: false,
+  nroGruplac: '0001234567',
 };
 
 // ============================================================================

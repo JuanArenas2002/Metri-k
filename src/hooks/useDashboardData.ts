@@ -45,6 +45,7 @@ function adaptGroup(raw: Raw): ResearchGroup {
     website: raw.pagina_web ? str(raw.pagina_web) : undefined,
     email:   raw.email      ? str(raw.email)      : undefined,
     interinstitucional: raw.interinstitucional === true,
+    nroGruplac: str(raw.nro_gruplac),
   };
 }
 
@@ -248,18 +249,16 @@ export const useDashboardData = () => {
       setResearchers(researchersData);
 
       // KPIs derivados de los datos ya disponibles
-      const activeCount   = researchersData.filter(r => r.active === true).length;
-      const inactiveCount = researchersData.filter(r => r.active === false).length;
-      const instCount     = groupData.institution
+      // Solo investigadores activos (se excluyen los inactivos)
+      const activeCount = researchersData.filter(r => r.active !== false).length;
+      const instCount   = groupData.institution
         ? groupData.institution.split(' · ').filter(Boolean).length
         : 0;
 
       setKpiMetrics([
-        { id: 'kpi-01', label: 'Investigadores', value: researchersData.length,         icon: ICONS.PERSON,          period: 'Total registrados' },
-        { id: 'kpi-02', label: 'Activos',         value: activeCount,                    icon: ICONS.STAR,            period: 'Estado actual' },
-        { id: 'kpi-03', label: 'Líneas',           value: groupData.researchLines.length, icon: ICONS.SCIENCE,         period: 'De investigación' },
-        { id: 'kpi-04', label: 'Inactivos',        value: inactiveCount,                  icon: ICONS.PERSON,          period: 'Sin actividad actual' },
-        { id: 'kpi-05', label: 'Instituciones',    value: instCount,                      icon: ICONS.ACCOUNT_BALANCE, period: 'Vinculadas' },
+        { id: 'kpi-01', label: 'Investigadores', value: activeCount,                    icon: ICONS.PERSON,          period: 'Activos' },
+        { id: 'kpi-02', label: 'Líneas',          value: groupData.researchLines.length, icon: ICONS.SCIENCE,         period: 'De investigación' },
+        { id: 'kpi-03', label: 'Instituciones',   value: instCount,                      icon: ICONS.ACCOUNT_BALANCE, period: 'Vinculadas' },
       ]);
 
       setSecondaryMetrics([]);

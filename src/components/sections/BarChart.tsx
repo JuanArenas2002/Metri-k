@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Card, Button, Skeleton } from '@juanarenas31/metrik-ui';
 import { ICONS } from '../../constants';
 import type { ChartDataPoint } from '../../types';
 
@@ -12,10 +13,10 @@ interface BarChartProps {
 }
 
 /**
- * BarChart — Soft SaaS bar visualisation.
+ * BarChart — visualización de barras.
  *
- * Bars use the chart-N palette from tokens (cycling), so theming applies
- * automatically. Hover lifts the bar and reveals a value tooltip.
+ * Las barras usan la paleta chart-N (tokens metrik), por lo que el theming
+ * (incl. dark mode) aplica automáticamente. Hover eleva la barra y muestra el valor.
  */
 const BarChart: React.FC<BarChartProps> = ({
   title,
@@ -27,19 +28,16 @@ const BarChart: React.FC<BarChartProps> = ({
 }) => {
   const [hovered, setHovered] = useState<number | null>(null);
 
-  const maxValue = useMemo(
-    () => Math.max(...data.map((d) => d.value), 10),
-    [data],
-  );
+  const maxValue = useMemo(() => Math.max(...data.map((d) => d.value), 10), [data]);
   const scale = 100 / maxValue;
 
   if (isLoading) {
     return (
-      <div className="card p-5 lg:p-6">
-        <div className="h-5 w-1/2 rounded shimmer mb-2" />
-        <div className="h-3 w-1/3 rounded shimmer mb-7" />
-        <div className="h-56 rounded-lg shimmer" />
-      </div>
+      <Card className="p-5 lg:p-6">
+        <Skeleton className="h-5 w-1/2 mb-2" />
+        <Skeleton className="h-3 w-1/3 mb-7" />
+        <Skeleton className="h-56 rounded-lg" />
+      </Card>
     );
   }
 
@@ -51,37 +49,26 @@ const BarChart: React.FC<BarChartProps> = ({
     0,
   ];
 
-  const colorFor = (item: ChartDataPoint, index: number): string => {
-    if (item.gradient?.from) return item.gradient.from;
-    return `var(--chart-${(index % 8) + 1})`;
-  };
+  const colorFor = (index: number): string => `var(--chart-${(index % 8) + 1})`;
 
   return (
-    <div className="card p-5 lg:p-6">
+    <Card className="p-5 lg:p-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-5">
         <div className="min-w-0">
-          <h4
-            className="text-base font-semibold tracking-tight text-text truncate"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            {title}
-          </h4>
-          {subtitle && <p className="text-xs mt-0.5 text-text-muted truncate">{subtitle}</p>}
+          <h4 className="text-base font-semibold tracking-tight text-fg truncate">{title}</h4>
+          {subtitle && <p className="text-xs mt-0.5 text-fg-muted truncate">{subtitle}</p>}
         </div>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
+          className="flex-shrink-0"
           onClick={() => onDateRangeChange?.(dateRange)}
-          className="btn btn-secondary text-xs flex-shrink-0"
+          leftIcon={<span className="material-symbols-outlined text-[15px]">{ICONS.CALENDAR}</span>}
+          rightIcon={<span className="material-symbols-outlined text-[15px]">{ICONS.EXPAND_MORE}</span>}
         >
-          <span className="material-symbols-outlined text-[15px] text-text-muted">
-            {ICONS.CALENDAR}
-          </span>
           <span className="tabular-nums">{dateRange}</span>
-          <span className="material-symbols-outlined text-[15px] text-text-faint">
-            {ICONS.EXPAND_MORE}
-          </span>
-        </button>
+        </Button>
       </div>
 
       {/* Chart */}
@@ -90,16 +77,10 @@ const BarChart: React.FC<BarChartProps> = ({
         <div className="absolute inset-0 flex flex-col justify-between pointer-events-none pl-9 pt-6 pb-6">
           {niceTicks.map((v) => (
             <div key={v} className="flex items-center gap-2 w-full">
-              <span className="absolute left-0 text-[10px] font-mono tabular-nums text-text-faint w-7 text-right">
+              <span className="absolute left-0 text-[10px] font-mono tabular-nums text-fg-subtle w-7 text-right">
                 {v}
               </span>
-              <div
-                className="flex-1 border-t"
-                style={{
-                  borderColor: 'var(--chart-grid)',
-                  borderStyle: 'dashed',
-                }}
-              />
+              <div className="flex-1 border-t border-dashed border-border" />
             </div>
           ))}
         </div>
@@ -108,7 +89,7 @@ const BarChart: React.FC<BarChartProps> = ({
         <div className="flex-1 flex items-end justify-around relative z-10 h-full">
           {data.map((item, index) => {
             const height = Math.max(item.value * scale, 1.5);
-            const color = colorFor(item, index);
+            const color = colorFor(index);
             const isHovered = hovered === index;
 
             return (
@@ -121,14 +102,10 @@ const BarChart: React.FC<BarChartProps> = ({
                 {/* Tooltip value */}
                 <span
                   className={[
-                    'text-[10.5px] font-mono tabular-nums font-medium transition-opacity duration-fast',
-                    'rounded px-1.5 py-0.5',
+                    'text-[10.5px] font-mono tabular-nums font-medium transition-opacity rounded px-1.5 py-0.5',
+                    'bg-fg text-surface',
                     isHovered ? 'opacity-100' : 'opacity-0',
                   ].join(' ')}
-                  style={{
-                    color: 'var(--chart-tooltip-fg)',
-                    background: 'var(--chart-tooltip-bg)',
-                  }}
                 >
                   {item.value}
                 </span>
@@ -146,7 +123,7 @@ const BarChart: React.FC<BarChartProps> = ({
                 />
 
                 {/* X-label */}
-                <span className="text-[10px] font-medium text-text-muted text-center leading-tight">
+                <span className="text-[10px] font-medium text-fg-muted text-center leading-tight">
                   {item.label}
                 </span>
               </div>
@@ -162,15 +139,15 @@ const BarChart: React.FC<BarChartProps> = ({
             <div key={`${item.label}-${i}-legend`} className="flex items-center gap-1.5">
               <span
                 className="w-2.5 h-2.5 rounded-sm flex-shrink-0"
-                style={{ background: colorFor(item, i) }}
+                style={{ background: colorFor(i) }}
                 aria-hidden
               />
-              <span className="text-xs font-medium text-text-soft">{item.label}</span>
+              <span className="text-xs font-medium text-fg-muted">{item.label}</span>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </Card>
   );
 };
 

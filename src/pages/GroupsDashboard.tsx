@@ -10,7 +10,20 @@ import {
   Card,
   Stack,
   Skeleton,
+  Badge,
+  Alert,
+  Input,
+  Button,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  toast,
+  type BadgeProps,
 } from '@juanarenas31/metrik-ui';
+import { api } from '../services/api';
 import { historial } from '../services/historial';
 import TrayectoriaChart from '../components/sections/TrayectoriaChart';
 import ChartDownloadButton from '../components/sections/ChartDownloadButton';
@@ -19,21 +32,26 @@ import GroupHeaderSection from '../components/sections/GroupHeaderSection';
 import MetricsSection from '../components/sections/MetricsSection';
 import BarChart from '../components/sections/BarChart';
 import ODSSection from '../components/sections/ODSSection';
-import Badge from '../components/common/Badge';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { ODS_ITEMS } from '../constants';
 
 /* ── Publication type badge (4 typologies + fallback) ────────────────── */
 
-const TYPE_VARIANTS: Record<string, 'accent' | 'success' | 'warning' | 'info' | 'neutral'> = {
+type Tone = NonNullable<BadgeProps['tone']>;
+
+const TYPE_VARIANTS: Record<string, Tone> = {
   GNC: 'accent',
   DTI: 'warning',
-  DPC: 'info',
+  DPC: 'primary',
   FRH: 'success',
 };
 
 function TypeBadge({ type }: { type: string }) {
-  return <Badge text={type} variant={TYPE_VARIANTS[type] ?? 'neutral'} size="sm" />;
+  return (
+    <Badge tone={TYPE_VARIANTS[type] ?? 'neutral'} size="sm">
+      {type}
+    </Badge>
+  );
 }
 
 /* ── Group selector dropdown ─────────────────────────────────────────── */
@@ -73,35 +91,39 @@ function GroupSelector({ groups, currentCod, onSelect }: GroupSelectorProps) {
 
   return (
     <div ref={ref} className="relative">
-      <button
+      <Button
+        variant="secondary"
+        size="sm"
         onClick={() => {
           setOpen((o) => !o);
           setQ('');
         }}
-        className="btn btn-secondary text-xs"
         aria-expanded={open}
+        leftIcon={<span className="material-symbols-outlined text-[15px]">swap_horiz</span>}
+        rightIcon={
+          <span className="material-symbols-outlined text-[15px]">
+            {open ? 'expand_less' : 'expand_more'}
+          </span>
+        }
       >
-        <span className="material-symbols-outlined text-[15px] text-text-muted">swap_horiz</span>
         <span className="max-w-[160px] truncate">{current?.name ?? 'Cambiar grupo'}</span>
-        <span className="material-symbols-outlined text-[15px] text-text-faint">
-          {open ? 'expand_less' : 'expand_more'}
-        </span>
-      </button>
+      </Button>
 
       {open && (
-        <div className="absolute top-full right-0 mt-1 z-overlay w-72 card overflow-hidden shadow-lg animate-fade-in">
+        <div className="absolute top-full right-0 mt-1 z-dropdown w-72 bg-surface border border-border rounded-xl overflow-hidden shadow-lg animate-fade-in">
           {/* Search */}
           <div className="p-2 border-b border-border">
             <div className="relative">
-              <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[14px] text-text-faint pointer-events-none">
+              <span className="material-symbols-outlined absolute left-2 top-1/2 -translate-y-1/2 text-[14px] text-fg-subtle pointer-events-none z-10">
                 search
               </span>
-              <input
+              <Input
                 autoFocus
+                size="sm"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Buscar grupo…"
-                className="w-full pl-7 pr-2 py-1.5 text-xs bg-bg-soft border border-border rounded-md outline-none text-text placeholder:text-text-faint focus:border-accent focus:shadow-focus transition-colors duration-fast"
+                className="pl-7"
               />
             </div>
           </div>
@@ -109,7 +131,7 @@ function GroupSelector({ groups, currentCod, onSelect }: GroupSelectorProps) {
           {/* List */}
           <div className="overflow-y-auto" style={{ maxHeight: 280 }}>
             {visible.length === 0 ? (
-              <p className="text-xs text-center py-6 text-text-muted">Sin resultados</p>
+              <p className="text-xs text-center py-6 text-fg-muted">Sin resultados</p>
             ) : (
               visible.map((g) => {
                 const isActive = g.code === currentCod || g.id === currentCod;
@@ -122,25 +144,18 @@ function GroupSelector({ groups, currentCod, onSelect }: GroupSelectorProps) {
                       setQ('');
                     }}
                     className={[
-                      'w-full text-left px-3 py-2 flex items-center gap-2 border-b border-border last:border-b-0 transition-colors duration-fast',
-                      isActive
-                        ? 'bg-accent-soft text-accent'
-                        : 'text-text hover:bg-bg-soft',
+                      'w-full text-left px-3 py-2 flex items-center gap-2 border-b border-border last:border-b-0 transition-colors',
+                      isActive ? 'bg-primary/10 text-primary' : 'text-fg hover:bg-surface-muted',
                     ].join(' ')}
                   >
                     {g.category && (
-                      <span
-                        className="text-2xs font-semibold px-1.5 py-0.5 rounded flex-shrink-0 tabular-nums bg-bg-soft text-text-soft"
-                        style={{ minWidth: 22, textAlign: 'center' }}
-                      >
+                      <span className="text-2xs font-semibold px-1.5 py-0.5 rounded flex-shrink-0 tabular-nums bg-surface-muted text-fg-muted min-w-[22px] text-center">
                         {g.category}
                       </span>
                     )}
                     <span className="flex-1 text-xs truncate">{g.name}</span>
                     {isActive && (
-                      <span className="material-symbols-outlined text-[14px] flex-shrink-0">
-                        check
-                      </span>
+                      <span className="material-symbols-outlined text-[14px] flex-shrink-0">check</span>
                     )}
                   </button>
                 );
@@ -179,6 +194,30 @@ const GroupsDashboard: React.FC = () => {
   } = useDashboardData();
 
   const [search, setSearch] = useState('');
+
+  // Actualizar grupo (re-scrape GrupLAC) — operación lenta
+  const [updating, setUpdating] = useState(false);
+
+  const handleUpdateGroup = async () => {
+    if (!group?.nroGruplac) return;
+    setUpdating(true);
+    try {
+      const res = await api.updateGrupalcGrupo(group.nroGruplac);
+      toast.success(
+        `Grupo ${res.nombre_grupo} actualizado (${res.integrantes_totales} integrantes)`,
+      );
+      if (cod) fetchDashboardData(cod); // re-GET del detalle para reflejar cambios
+    } catch (err) {
+      const e = err as { response?: { status?: number; data?: { detail?: string } } };
+      if (e.response?.status === 404) {
+        toast.error('El grupo no existe, ejecútalo primero con el ETL');
+      } else {
+        toast.error(e.response?.data?.detail ?? 'No se pudo actualizar el grupo');
+      }
+    } finally {
+      setUpdating(false);
+    }
+  };
 
   // Trayectoria histórica del grupo (Minciencias)
   const [trayectoria, setTrayectoria] = useState<TrayectoriaPunto[]>([]);
@@ -239,13 +278,10 @@ const GroupsDashboard: React.FC = () => {
     <>
       {/* Error banner */}
       {error && !isLoading && (
-        <div
-          className="flex items-center gap-2.5 px-4 py-2.5 rounded-md text-sm font-medium bg-danger-soft text-danger-fg"
-          style={{ boxShadow: 'inset 0 0 0 1px var(--color-danger)' }}
-        >
+        <Alert tone="danger" className="items-center gap-2.5">
           <span className="material-symbols-outlined text-[16px]">warning</span>
           {error}
-        </div>
+        </Alert>
       )}
 
       {/* Top bar: breadcrumb + group selector */}
@@ -272,22 +308,34 @@ const GroupsDashboard: React.FC = () => {
           </BreadcrumbList>
         </Breadcrumb>
 
-        {groupsList.length > 1 && (
-          <GroupSelector
-            groups={groupsList}
-            currentCod={cod ?? ''}
-            onSelect={handleGroupSelect}
-          />
-        )}
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {groupsList.length > 1 && (
+            <GroupSelector groups={groupsList} currentCod={cod ?? ''} onSelect={handleGroupSelect} />
+          )}
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={handleUpdateGroup}
+            disabled={updating || !group?.nroGruplac}
+            loading={updating}
+            leftIcon={
+              !updating ? (
+                <span className="material-symbols-outlined text-[15px]">refresh</span>
+              ) : undefined
+            }
+            title="Re-scrapear datos del grupo desde GrupLAC"
+          >
+            <span className="hidden sm:inline">
+              {updating ? 'Actualizando… esto puede tardar hasta 1 minuto' : 'Actualizar'}
+            </span>
+            <span className="sm:hidden">{updating ? 'Actualizando…' : 'Actualizar'}</span>
+          </Button>
+        </div>
       </div>
 
       <GroupHeaderSection group={group} researchers={researchers} isLoading={isLoading} />
 
-      <MetricsSection
-        kpiMetrics={kpiMetrics}
-        secondaryMetrics={secondaryMetrics}
-        isLoading={isLoading}
-      />
+      <MetricsSection kpiMetrics={kpiMetrics} secondaryMetrics={secondaryMetrics} isLoading={isLoading} />
 
       {/* Charts row */}
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -320,152 +368,129 @@ const GroupsDashboard: React.FC = () => {
         </Card>
       </section>
 
-      <ODSSection
-        odsItems={odsData.length > 0 ? odsData : [...ODS_ITEMS]}
-        isLoading={isLoading}
-      />
+      <ODSSection odsItems={odsData.length > 0 ? odsData : [...ODS_ITEMS]} isLoading={isLoading} />
 
       {/* Publications table */}
       <section className="space-y-4">
         {/* Section header */}
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <div
-              className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0"
-              style={{
-                background:
-                  'linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%)',
-              }}
-            >
+            <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-primary to-primary-hover text-primary-fg">
               <span
-                className="material-symbols-outlined text-white text-[16px]"
+                className="material-symbols-outlined text-[16px]"
                 style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}
               >
                 table_chart
               </span>
             </div>
-            <h4
-              className="text-lg font-semibold tracking-tight text-text"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              Detalles de producción
-            </h4>
-            <Badge text="Vista pública" variant="neutral" size="sm" />
+            <h4 className="text-lg font-semibold tracking-tight text-fg">Detalles de producción</h4>
+            <Badge tone="neutral" size="sm">
+              Vista pública
+            </Badge>
           </div>
 
           <div className="flex items-center gap-2 w-full md:w-auto">
             <div className="relative flex-1 md:w-72">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-text-faint pointer-events-none">
+              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-fg-subtle pointer-events-none z-10">
                 search
               </span>
-              <input
+              <Input
+                size="sm"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 text-sm bg-bg-soft text-text placeholder:text-text-faint border border-border rounded-md outline-none focus:border-accent focus:shadow-focus transition-colors duration-fast"
+                className="pl-8"
                 placeholder="Buscar por título…"
               />
             </div>
-            <button className="btn btn-secondary text-xs flex-shrink-0">
-              <span className="material-symbols-outlined text-[15px]">filter_list</span>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="flex-shrink-0"
+              leftIcon={<span className="material-symbols-outlined text-[15px]">filter_list</span>}
+            >
               <span className="hidden sm:inline">Filtrar</span>
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Table */}
-        <div className="card overflow-hidden">
+        <Card className="p-0 overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="bg-bg-soft border-b border-border">
-                  {['Año', 'Título', 'Tipo', 'Subtipo', ''].map((h) => (
-                    <th
-                      key={h}
-                      className={[
-                        'px-4 md:px-5 py-3 text-2xs font-semibold uppercase tracking-uppercase text-text-muted',
-                        h === 'Subtipo' ? 'hidden md:table-cell' : '',
-                        h === '' ? 'text-right' : '',
-                      ].join(' ')}
-                    >
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Año</TableHead>
+                  <TableHead>Título</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead className="hidden md:table-cell">Subtipo</TableHead>
+                  <TableHead className="text-right" />
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {isFetchingPubs ? (
                   Array.from({ length: 5 }).map((_, i) => (
-                    <tr key={i} className="border-b border-border last:border-b-0">
+                    <TableRow key={i}>
                       {[1, 2, 3, 4, 5].map((c) => (
-                        <td key={c} className="px-4 md:px-5 py-3">
-                          <div className="h-3.5 rounded shimmer" style={{ width: c === 2 ? '70%' : '40%' }} />
-                        </td>
+                        <TableCell key={c}>
+                          <Skeleton className="h-3.5" style={{ width: c === 2 ? '70%' : '40%' }} />
+                        </TableCell>
                       ))}
-                    </tr>
+                    </TableRow>
                   ))
                 ) : filteredPubs.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="px-6 py-12 text-center text-sm text-text-muted">
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-12 text-center text-sm text-fg-muted">
                       {pubTotal === 0
                         ? 'No se encontraron publicaciones para este grupo'
                         : 'Sin resultados para la búsqueda'}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ) : (
                   filteredPubs.map((pub) => {
                     const tipo = pub.categoria_minciencias?.nme_clase_pd ?? '';
                     const subtipo =
-                      pub.categoria_minciencias?.nme_tipologia_pd ??
-                      pub.publication_type ??
-                      '';
+                      pub.categoria_minciencias?.nme_tipologia_pd ?? pub.publication_type ?? '';
                     return (
-                      <tr
-                        key={pub.id}
-                        className="border-b border-border last:border-b-0 transition-colors duration-fast hover:bg-bg-soft group"
-                      >
-                        <td className="px-4 md:px-5 py-3 w-16">
-                          <span className="font-mono font-medium text-sm text-accent tabular-nums">
+                      <TableRow key={pub.id} className="group">
+                        <TableCell className="w-16">
+                          <span className="font-mono font-medium text-sm text-primary tabular-nums">
                             {pub.publication_year ?? '—'}
                           </span>
-                        </td>
-                        <td className="px-4 md:px-5 py-3 max-w-md">
-                          <p className="text-sm font-medium text-text line-clamp-2">
-                            {pub.title}
-                          </p>
+                        </TableCell>
+                        <TableCell className="max-w-md">
+                          <p className="text-sm font-medium text-fg line-clamp-2">{pub.title}</p>
                           {pub.source_journal && (
-                            <p className="text-xs text-text-muted mt-0.5 truncate">
-                              {pub.source_journal}
-                            </p>
+                            <p className="text-xs text-fg-muted mt-0.5 truncate">{pub.source_journal}</p>
                           )}
-                        </td>
-                        <td className="px-4 md:px-5 py-3">
+                        </TableCell>
+                        <TableCell>
                           {tipo ? (
                             <TypeBadge type={tipo} />
                           ) : (
-                            <span className="text-xs text-text-faint">—</span>
+                            <span className="text-xs text-fg-subtle">—</span>
                           )}
-                        </td>
-                        <td className="px-4 md:px-5 py-3 hidden md:table-cell">
-                          <span className="text-xs text-text-soft">{subtipo || '—'}</span>
-                        </td>
-                        <td className="px-4 md:px-5 py-3 text-right">
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          <span className="text-xs text-fg-muted">{subtipo || '—'}</span>
+                        </TableCell>
+                        <TableCell className="text-right">
                           {pub.citation_count > 0 && (
-                            <span className="text-xs font-medium text-text-soft tabular-nums">
+                            <span className="text-xs font-medium text-fg-muted tabular-nums">
                               {pub.citation_count} cit.
                             </span>
                           )}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })
                 )}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           {/* Pagination */}
-          <div className="px-4 md:px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 bg-bg-soft border-t border-border">
-            <p className="text-xs text-text-muted tabular-nums">
+          <div className="px-4 md:px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 bg-surface-muted/50 border-t border-border">
+            <p className="text-xs text-fg-muted tabular-nums">
               {pubTotal > 0
                 ? `Mostrando ${(pubPage - 1) * pubPageSize + 1}–${Math.min(
                     pubPage * pubPageSize,
@@ -474,14 +499,10 @@ const GroupsDashboard: React.FC = () => {
                 : 'Sin publicaciones'}
             </p>
             {totalPages > 1 && (
-              <Pagination
-                page={pubPage}
-                totalPages={totalPages}
-                onPage={handlePubPage}
-              />
+              <Pagination page={pubPage} totalPages={totalPages} onPage={handlePubPage} />
             )}
           </div>
-        </div>
+        </Card>
       </section>
     </>
   );
@@ -500,41 +521,36 @@ const Pagination: React.FC<{
 
   return (
     <nav className="flex items-center gap-1" aria-label="Paginación">
-      <button
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => onPage(page - 1)}
         disabled={page <= 1}
-        className="w-7 h-7 flex items-center justify-center rounded-md text-text-muted hover:text-text hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-fast"
         aria-label="Página anterior"
       >
         <span className="material-symbols-outlined text-[18px]">chevron_left</span>
-      </button>
-      {visiblePages.map((p) => {
-        const isActive = page === p;
-        return (
-          <button
-            key={p}
-            onClick={() => onPage(p)}
-            className={[
-              'w-7 h-7 flex items-center justify-center rounded-md text-xs font-medium tabular-nums transition-colors duration-fast',
-              isActive
-                ? 'bg-accent text-accent-fg'
-                : 'text-text-muted hover:text-text hover:bg-surface',
-            ].join(' ')}
-            aria-current={isActive ? 'page' : undefined}
-            style={{ fontFamily: 'var(--font-mono)' }}
-          >
-            {p}
-          </button>
-        );
-      })}
-      <button
+      </Button>
+      {visiblePages.map((p) => (
+        <Button
+          key={p}
+          variant={page === p ? 'primary' : 'ghost'}
+          size="icon"
+          className="font-mono tabular-nums"
+          onClick={() => onPage(p)}
+          aria-current={page === p ? 'page' : undefined}
+        >
+          {p}
+        </Button>
+      ))}
+      <Button
+        variant="ghost"
+        size="icon"
         onClick={() => onPage(page + 1)}
         disabled={page >= totalPages}
-        className="w-7 h-7 flex items-center justify-center rounded-md text-text-muted hover:text-text hover:bg-surface disabled:opacity-30 disabled:cursor-not-allowed transition-colors duration-fast"
         aria-label="Página siguiente"
       >
         <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-      </button>
+      </Button>
     </nav>
   );
 };

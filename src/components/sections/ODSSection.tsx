@@ -1,4 +1,5 @@
 import React from 'react';
+import { Badge, Skeleton } from '@juanarenas31/metrik-ui';
 import type { ODS } from '../../types';
 
 interface ODSSectionProps {
@@ -7,17 +8,17 @@ interface ODSSectionProps {
 }
 
 /**
- * ODSSection — UN Sustainable Development Goals grid.
+ * ODSSection — grilla de Objetivos de Desarrollo Sostenible (ONU).
  *
- * The colour per ODS comes from the data (official UN palette). Card chrome
- * and typography flow from tokens — only the iconography preserves the ODS
- * brand colour.
+ * El color por ODS viene de la data (paleta oficial ONU). El chrome del card
+ * y la tipografía usan tokens metrik — solo la iconografía conserva el color
+ * de marca del ODS.
  */
 const ODSSection: React.FC<ODSSectionProps> = ({ odsItems, isLoading = false }) => {
   if (isLoading) {
     return (
       <section className="space-y-4">
-        <div className="h-6 w-56 rounded shimmer" />
+        <Skeleton className="h-6 w-56" />
         <div
           style={{
             display: 'grid',
@@ -26,7 +27,7 @@ const ODSSection: React.FC<ODSSectionProps> = ({ odsItems, isLoading = false }) 
           }}
         >
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-32 rounded-xl border border-border shimmer" />
+            <Skeleton key={i} className="h-32 rounded-xl" />
           ))}
         </div>
       </section>
@@ -38,22 +39,13 @@ const ODSSection: React.FC<ODSSectionProps> = ({ odsItems, isLoading = false }) 
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
         <div>
-          <h4
-            className="text-lg font-semibold tracking-tight text-text"
-            style={{ fontFamily: 'var(--font-display)' }}
-          >
-            ODS de las Naciones Unidas
-          </h4>
-          <p className="text-xs mt-0.5 text-text-muted">
-            Contribución a la Agenda 2030
-          </p>
+          <h4 className="text-lg font-semibold tracking-tight text-fg">ODS de las Naciones Unidas</h4>
+          <p className="text-xs mt-0.5 text-fg-muted">Contribución a la Agenda 2030</p>
         </div>
-        <span className="pill tabular-nums">
-          <span className="material-symbols-outlined text-[12px] text-text-faint">
-            target
-          </span>
+        <Badge tone="neutral" className="gap-1 tabular-nums">
+          <span className="material-symbols-outlined text-[12px]">target</span>
           {odsItems.length} objetivos
-        </span>
+        </Badge>
       </div>
 
       {/* Grid */}
@@ -79,19 +71,10 @@ const ODSCard: React.FC<{ ods: ODS }> = ({ ods }) => {
   return (
     <button
       type="button"
-      className="group card p-4 flex flex-col items-center text-center gap-3 transition-all duration-base ease-out-soft hover:-translate-y-0.5 relative overflow-hidden"
-      style={
-        {
-          '--ods-color': accent,
-        } as React.CSSProperties
-      }
+      className="group bg-surface border border-border rounded-2xl shadow-sm p-4 flex flex-col items-center text-center gap-3 transition-all duration-base ease-out-soft hover:-translate-y-0.5 hover:shadow-md relative overflow-hidden"
     >
       {/* Bottom accent bar (uses ODS official colour) */}
-      <span
-        aria-hidden
-        className="absolute left-0 right-0 bottom-0 h-[3px]"
-        style={{ background: accent }}
-      />
+      <span aria-hidden className="absolute left-0 right-0 bottom-0 h-[3px]" style={{ background: accent }} />
 
       {/* Icon chip */}
       <div
@@ -107,13 +90,10 @@ const ODSCard: React.FC<{ ods: ODS }> = ({ ods }) => {
       </div>
 
       <div>
-        <p
-          className="text-2xs uppercase tracking-uppercase font-semibold mb-0.5"
-          style={{ color: accent }}
-        >
+        <p className="text-2xs uppercase tracking-wider font-semibold mb-0.5" style={{ color: accent }}>
           ODS {ods.code}
         </p>
-        <p className="text-xs font-medium leading-snug text-text">{ods.title}</p>
+        <p className="text-xs font-medium leading-snug text-fg">{ods.title}</p>
       </div>
     </button>
   );

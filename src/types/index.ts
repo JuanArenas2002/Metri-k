@@ -40,6 +40,8 @@ export interface ResearchGroup {
   website?: string;
   email?: string;
   interinstitucional: boolean;
+  /** Número GrupLAC — requerido por el endpoint de actualización. */
+  nroGruplac: string;
 }
 
 // Researcher Types

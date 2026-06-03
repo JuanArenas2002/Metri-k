@@ -587,6 +587,25 @@ export const api = {
     return response.data;
   },
 
+  /**
+   * Re-scrapea un grupo desde GrupLAC y refresca sus datos en la BD.
+   * Operación LENTA (30–60s) → timeout extendido a 90s.
+   * PUT /gruplac/grupos/{nro_gruplac} (sin body).
+   */
+  async updateGrupalcGrupo(nroGruplac: string): Promise<{
+    grupo_id: number;
+    nombre_grupo: string;
+    nro_gruplac: string;
+    integrantes_totales: number;
+  }> {
+    const response = await grupalcAxiosInstance.put(
+      `/gruplac/grupos/${nroGruplac}`,
+      null,
+      { timeout: 90_000 },
+    );
+    return response.data;
+  },
+
   async getGrupoProduccion(codGrupo: string) {
     const response = await grupalcAxiosInstance.get(`/scienti/gruplac/${codGrupo}`);
     return response.data;
