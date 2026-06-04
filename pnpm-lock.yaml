@@ -13,8 +13,8 @@ importers:
   .:
     dependencies:
       '@juanarenas31/metrik-ui':
-        specifier: ^0.4.0
-        version: 0.4.0(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)
+        specifier: ^0.4.1
+        version: 0.4.1(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)
       axios:
         specifier: ^1.13.6
         version: 1.16.1
@@ -502,8 +502,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@juanarenas31/metrik-ui@0.4.0':
-    resolution: {integrity: sha512-FS7g1fY7uw9ztlFcMtj5QdgBxsLvoW/ro9f/ZF7iNL1dQD1UGYD8vbPdqhZZlpH8cgHvapHc+D5eghkwGCGXrw==}
+  '@juanarenas31/metrik-ui@0.4.1':
+    resolution: {integrity: sha512-iexDCy6aSN0EK4+9iR+3V+ChcvuTjIAj0mqX4vpjLoigRpiZzQDvUu4BJxoarETYCgvg2t5Zoy7uBbUFas4uyg==}
     peerDependencies:
       react: 18.2.0
       react-dom: 18.2.0
@@ -3185,7 +3185,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@juanarenas31/metrik-ui@0.4.0(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)':
+  '@juanarenas31/metrik-ui@0.4.1(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)':
     dependencies:
       '@radix-ui/react-accordion': 1.2.12(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@radix-ui/react-alert-dialog': 1.1.15(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)

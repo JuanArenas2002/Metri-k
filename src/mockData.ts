@@ -34,6 +34,9 @@ export const mockResearchGroup: ResearchGroup = {
   ],
   interinstitucional: false,
   nroGruplac: '0001234567',
+  centros: [
+    { id: 1, codigo: 'CICS-001', nombre: 'Centro de Investigaciones en Ciencias de la Salud', siglas: 'CICS' },
+  ],
 };
 
 // ============================================================================
