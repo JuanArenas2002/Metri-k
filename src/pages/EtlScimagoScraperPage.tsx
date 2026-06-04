@@ -118,8 +118,8 @@ export default function EtlScimagoScraperPage() {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold tracking-tight text-fg">SCImago Scraper</h1>
-            <Badge tone="primary" size="sm">scimagojr.com</Badge>
-            <Badge tone="neutral" size="sm">Scraping por ISSN</Badge>
+            <Badge tone="info" size="sm">scimagojr.com</Badge>
+            <Badge tone="info" size="sm">Scraping por ISSN</Badge>
           </div>
           <p className="text-sm mt-1.5 text-fg-muted max-w-2xl">
             Consulta directamente scimagojr.com para uno o varios ISSNs específicos. Útil para actualizar revistas puntuales sin re-importar el CSV completo.

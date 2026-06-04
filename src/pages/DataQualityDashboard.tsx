@@ -11,6 +11,7 @@ import {
   FiAlertCircle,
   FiRefreshCw,
   FiShield,
+  FiInfo,
 } from 'react-icons/fi';
 
 type Tone = 'warning' | 'danger' | 'primary';
@@ -232,7 +233,7 @@ export default function DataQualityDashboard() {
       </div>
 
       {/* Info banner */}
-      <Alert tone="info" icon={<FiAlertTriangle size={15} />}>
+      <Alert tone="info" icon={<FiInfo size={15} />}>
         Las métricas se calculan al cargar la página. Los conflictos de campos muestran un estimado
         basado en las primeras 200 publicaciones; para un análisis completo usa la vista de
         conflictos.

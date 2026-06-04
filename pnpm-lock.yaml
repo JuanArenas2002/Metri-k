@@ -13,8 +13,8 @@ importers:
   .:
     dependencies:
       '@juanarenas31/metrik-ui':
-        specifier: ^0.3.2
-        version: 0.3.2(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)
+        specifier: ^0.4.0
+        version: 0.4.0(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)
       axios:
         specifier: ^1.13.6
         version: 1.16.1
@@ -502,8 +502,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@juanarenas31/metrik-ui@0.3.2':
-    resolution: {integrity: sha512-VAj6X3Uo5lBqiyppd/zaR1qzZfwsowlVROZMxTTZOi8wjIdbO+jSdaIPNWD+Yl0Z8U02/LvWuFdWmE0uI6DSnw==}
+  '@juanarenas31/metrik-ui@0.4.0':
+    resolution: {integrity: sha512-FS7g1fY7uw9ztlFcMtj5QdgBxsLvoW/ro9f/ZF7iNL1dQD1UGYD8vbPdqhZZlpH8cgHvapHc+D5eghkwGCGXrw==}
     peerDependencies:
       react: 18.2.0
       react-dom: 18.2.0
@@ -1667,8 +1667,8 @@ packages:
     resolution: {integrity: sha512-ZYP5VBHshaDAiVZxjbRVcFJpc+4xGgT0bK3vzy1HLN8jTO975HEbuYzZJcHoQEY5K1a0z8YayJkyVETa08eNTg==}
     engines: {node: '>=18'}
 
-  date-fns@4.3.0:
-    resolution: {integrity: sha512-OYcL+3N/jyWbYdFGqoMAhytDgxP9pbYPUUiRCOgn4Fewaadk9l/Wam4Avciiyp2BgkpfQyBV9B+ehnVJych+eQ==}
+  date-fns@4.4.0:
+    resolution: {integrity: sha512-+1UMbeh68lH1SegH83CGWwpb6OHHbpSgr3+s5Eww5M4CAgswBpoWS0AjTOfEJ33HiYKz1hdj/KTFprzXHmq/6w==}
 
   debug@4.4.3:
     resolution: {integrity: sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA==}
@@ -3185,7 +3185,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@juanarenas31/metrik-ui@0.3.2(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)':
+  '@juanarenas31/metrik-ui@0.4.0(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)':
     dependencies:
       '@radix-ui/react-accordion': 1.2.12(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@radix-ui/react-alert-dialog': 1.1.15(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -4361,7 +4361,7 @@ snapshots:
       whatwg-mimetype: 4.0.0
       whatwg-url: 14.2.0
 
-  date-fns@4.3.0: {}
+  date-fns@4.4.0: {}
 
   debug@4.4.3:
     dependencies:
@@ -4993,7 +4993,7 @@ snapshots:
   react-day-picker@10.0.1(@types/react@18.2.45)(react@18.2.0):
     dependencies:
       '@date-fns/tz': 1.5.0
-      date-fns: 4.3.0
+      date-fns: 4.4.0
       react: 18.2.0
     optionalDependencies:
       '@types/react': 18.2.45

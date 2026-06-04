@@ -236,7 +236,7 @@ export function ClasificacionTematica({
                       checked={seleccion.asjcCodes.includes(asjc.asjc_code)}
                       onToggle={() => onToggleAsjc(asjc.asjc_code)}
                     >
-                      <Badge tone="neutral" size="sm" className="mr-1 font-mono">
+                      <Badge tone="info" size="sm" className="mr-1 font-mono">
                         {asjc.asjc_code}
                       </Badge>
                       {asjc.nombre}
