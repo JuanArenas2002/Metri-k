@@ -115,12 +115,12 @@ const SourceChip: React.FC<{ source: string; url?: string }> = ({ source, url })
   if (url)
     return (
       <a href={url} target="_blank" rel="noopener noreferrer">
-        <Badge tone="neutral" className="gap-1 transition-shadow hover:shadow-sm">
+        <Badge tone="info" className="gap-1 transition-shadow hover:shadow-sm">
           {source} <FiExternalLink size={9} />
         </Badge>
       </a>
     );
-  return <Badge tone="neutral">{source}</Badge>;
+  return <Badge tone="info">{source}</Badge>;
 };
 
 // ── ExternalRecord status badge ────────────────────────────────────────────────
@@ -648,7 +648,7 @@ export default function PublicationDetail() {
                     href={`https://doi.org/${pub.doi}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm hover:underline font-mono flex items-center gap-1 text-primary"
+                    className="text-sm font-mono flex items-center gap-1 text-info underline-offset-4 hover:text-blue-700 hover:underline"
                   >
                     {pub.doi} <FiExternalLink size={11} />
                   </a>
@@ -833,8 +833,8 @@ export default function PublicationDetail() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Fuente</TableHead>
-                    <TableHead>ID externo</TableHead>
+                    <TableHead className="text-info-fg">Fuente</TableHead>
+                    <TableHead className="text-info-fg">ID externo</TableHead>
                     <TableHead>Estado</TableHead>
                     <TableHead className="text-center">Score</TableHead>
                   </TableRow>
@@ -902,7 +902,7 @@ export default function PublicationDetail() {
                   <TableRow>
                     <TableHead>#</TableHead>
                     <TableHead>Nombre</TableHead>
-                    <TableHead>ORCID</TableHead>
+                    <TableHead className="text-info-fg">ORCID</TableHead>
                     <TableHead>Perfiles</TableHead>
                   </TableRow>
                 </TableHeader>

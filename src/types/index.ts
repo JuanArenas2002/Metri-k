@@ -42,6 +42,16 @@ export interface ResearchGroup {
   interinstitucional: boolean;
   /** Número GrupLAC — requerido por el endpoint de actualización. */
   nroGruplac: string;
+  /** Centros a los que pertenece el grupo (relación inversa centros_grupos). */
+  centros: GroupCentro[];
+}
+
+/** Centro al que pertenece un grupo, tal como llega en el detalle del grupo. */
+export interface GroupCentro {
+  id: number;
+  codigo: string;
+  nombre: string;
+  siglas: string | null;
 }
 
 /** Un punto del historial de categorías Minciencias de un integrante. */

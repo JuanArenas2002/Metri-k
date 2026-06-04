@@ -80,7 +80,7 @@ export default function CitationsBadge({
     <Popover>
       <PopoverTrigger
         onClick={(e) => e.stopPropagation()}
-        className="text-sm font-semibold tabular-nums underline decoration-dotted decoration-fg-subtle underline-offset-4 transition-colors duration-fast text-fg hover:text-primary hover:decoration-primary focus:outline-none focus-visible:text-primary"
+        className="text-sm font-semibold tabular-nums underline decoration-dotted decoration-fg-subtle underline-offset-4 transition-colors duration-fast text-fg hover:text-info hover:decoration-info focus:outline-none focus-visible:text-info"
         title={tooltipText}
       >
         {citation_count.toLocaleString()}

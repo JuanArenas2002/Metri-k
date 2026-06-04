@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Badge, Card, Input, Skeleton } from '@juanarenas31/metrik-ui';
+import { Link } from 'react-router-dom';
+import { Badge, Button, Card, Grid, Input, Separator, Skeleton, Stack } from '@juanarenas31/metrik-ui';
 import Drawer from '../ui/Drawer';
 import InvestigadorHistorialModal from './InvestigadorHistorialModal';
 import { toneDeCategoria, categoriaCorta } from '../../utils/categoriaMinciencias';
@@ -26,40 +27,68 @@ interface GroupHeaderSectionProps {
 function InstitutionList({ raw }: { raw: string }) {
   const [expanded, setExpanded] = useState(false);
   const items = raw.split(' · ').filter(Boolean);
-  const visible = expanded ? items : items.slice(0, 3);
+  const visible = expanded ? items : items.slice(0, 4);
   return (
-    <div className="space-y-1 mt-0.5">
-      {visible.map((inst, i) => (
-        <div key={i} className="flex items-start gap-2">
-          <span aria-hidden className="mt-[7px] w-1 h-1 rounded-full flex-shrink-0 bg-fg-subtle" />
-          <span>{inst}</span>
-        </div>
-      ))}
-      {items.length > 3 && (
-        <button
+    <div>
+      <Grid cols={1} className="sm:grid-cols-2 gap-x-6 gap-y-2">
+        {visible.map((inst, i) => (
+          <Stack key={i} direction="row" align="center" gap="sm" className="min-w-0">
+            <span className="material-symbols-outlined text-[16px] flex-shrink-0 text-fg-subtle">
+              apartment
+            </span>
+            <span className="text-sm text-fg truncate" title={inst}>
+              {inst}
+            </span>
+          </Stack>
+        ))}
+      </Grid>
+      {items.length > 4 && (
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto px-0 mt-2.5"
           onClick={() => setExpanded((e) => !e)}
-          className="text-xs font-medium text-primary hover:opacity-80 transition-opacity mt-1"
         >
-          {expanded ? 'Ver menos' : `+${items.length - 3} más`}
-        </button>
+          {expanded ? 'Ver menos' : `Ver ${items.length - 4} más`}
+        </Button>
       )}
     </div>
   );
 }
 
-const InfoRow: React.FC<{ icon: string; label?: string; children: React.ReactNode }> = ({
-  icon,
+/* ── Layout primitives: data-sheet field + section block ──────────────── */
+
+const Dot: React.FC = () => (
+  <span aria-hidden className="w-1 h-1 rounded-full flex-shrink-0 bg-fg-subtle/60" />
+);
+
+const Field: React.FC<{ label: string; className?: string; children: React.ReactNode }> = ({
   label,
+  className,
   children,
 }) => (
-  <div className="flex items-center gap-2.5">
-    <span className="material-symbols-outlined text-[18px] leading-none flex-shrink-0 text-fg-subtle">
-      {icon}
-    </span>
-    <div className="text-sm text-fg-muted min-w-0">
-      {label && <span className="font-medium text-fg-muted">{label}: </span>}
-      {children}
-    </div>
+  <Stack gap="xs" className={`min-w-0 ${className ?? ''}`}>
+    <span className="text-2xs uppercase tracking-wider font-medium text-fg-subtle">{label}</span>
+    <div className="text-sm text-fg">{children}</div>
+  </Stack>
+);
+
+const SectionBlock: React.FC<{ label: string; count?: number; children: React.ReactNode }> = ({
+  label,
+  count,
+  children,
+}) => (
+  <div>
+    <Separator className="mb-4" />
+    <Stack direction="row" align="center" gap="sm" className="mb-3">
+      <span className="text-2xs uppercase tracking-wider font-medium text-fg-muted">{label}</span>
+      {count !== undefined && (
+        <Badge tone="neutral" size="sm" className="tabular-nums">
+          {count}
+        </Badge>
+      )}
+    </Stack>
+    {children}
   </div>
 );
 
@@ -231,155 +260,204 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
     <>
       <Card className="overflow-hidden p-0">
         <div className="p-5 sm:p-6 lg:p-7">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
+          <Grid cols={1} className="lg:grid-cols-3 gap-6 lg:gap-8">
             {/* Left: Group info */}
-            <div className="lg:col-span-2 min-w-0">
-              {/* Title row */}
-              <div className="flex items-start gap-3 mb-5">
-                <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-primary to-primary-hover text-primary-fg">
+            <Stack gap="lg" className="lg:col-span-2 min-w-0">
+              {/* Header — identidad principal + metadatos en línea */}
+              <Stack direction="row" align="start" className="gap-3.5">
+                <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0 bg-gradient-to-br from-primary to-primary-hover text-primary-fg shadow-sm">
                   <span
-                    className="material-symbols-outlined text-[20px]"
+                    className="material-symbols-outlined text-[22px]"
                     style={{ fontVariationSettings: "'FILL' 1, 'wght' 500" }}
                   >
                     {ICONS.GROUP}
                   </span>
                 </div>
-                <div className="min-w-0">
-                  <h1 className="text-xl lg:text-2xl font-semibold leading-tight tracking-tight text-fg">
-                    {group.name}
-                  </h1>
-                  <p className="text-sm mt-1 text-fg-muted">
-                    Código:{' '}
-                    <span className="font-mono text-fg font-medium tabular-nums">{group.code}</span>
-                  </p>
-                </div>
-              </div>
-
-              {/* Details grid — two independent columns to avoid uneven row-height coupling */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 mb-5">
-                {/* Left column — identidad y afiliación */}
-                <div className="flex flex-col gap-3">
-                  <InfoRow icon={ICONS.PERSON} label="Líder">
-                    <span className="font-medium text-fg">{group.leader}</span>
-                  </InfoRow>
-
-                  {group.institution && (
-                    <InfoRow icon={ICONS.ACCOUNT_BALANCE}>
-                      <InstitutionList raw={group.institution} />
-                    </InfoRow>
-                  )}
-
-                  <InfoRow icon={ICONS.SCIENCE}>
-                    <span className="text-fg">{group.center}</span>
-                  </InfoRow>
-
-                  {group.area && (
-                    <InfoRow icon={ICONS.MEDICAL}>
-                      <span className="text-fg">{group.area.replace(/ -- /g, ' · ')}</span>
-                    </InfoRow>
-                  )}
-                </div>
-
-                {/* Right column — metadata y contacto */}
-                <div className="flex flex-col gap-3 mt-3 sm:mt-0">
-                  {group.category && (
-                    <InfoRow icon="grade" label="Categoría">
-                      <Badge tone={CAT_TONE[group.category] ?? 'neutral'} size="md" className="w-8 justify-center">
-                        {group.category}
+                <div className="min-w-0 flex-1">
+                  <Stack direction="row" align="center" wrap className="gap-2">
+                    <h1 className="text-xl lg:text-2xl font-semibold leading-tight tracking-tight text-fg">
+                      {group.name}
+                    </h1>
+                    {group.category && (
+                      <Badge
+                        tone={CAT_TONE[group.category] ?? 'neutral'}
+                        size="sm"
+                        className="flex-shrink-0"
+                      >
+                        Categoría {group.category}
                       </Badge>
-                    </InfoRow>
-                  )}
+                    )}
+                  </Stack>
+                  <Stack direction="row" align="center" wrap className="gap-x-2.5 gap-y-1 mt-2 text-sm text-fg-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="material-symbols-outlined text-[15px] text-fg-subtle">tag</span>
+                      <span className="font-mono text-fg font-medium tabular-nums">{group.code}</span>
+                    </span>
+                    {group.location && (
+                      <>
+                        <Dot />
+                        <span className="inline-flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[15px] text-fg-subtle">
+                            {ICONS.LOCATION}
+                          </span>
+                          {group.location}
+                        </span>
+                      </>
+                    )}
+                    {group.createdDate && (
+                      <>
+                        <Dot />
+                        <span className="inline-flex items-center gap-1">
+                          <span className="material-symbols-outlined text-[15px] text-fg-subtle">
+                            {ICONS.EVENT}
+                          </span>
+                          <span className="font-mono tabular-nums">{group.createdDate}</span>
+                        </span>
+                      </>
+                    )}
+                  </Stack>
+                </div>
+              </Stack>
 
-                  <InfoRow icon="hub" label="Interinstitucional">
+              {/* Ficha de datos — campos etiquetados */}
+              <Grid asChild cols={1} className="sm:grid-cols-2 gap-x-8 gap-y-4">
+                <dl>
+                  <Field label="Líder">
+                    <span className="font-medium">{group.leader}</span>
+                  </Field>
+
+                  <Field label="Interinstitucional">
                     <Badge tone={group.interinstitucional ? 'primary' : 'neutral'} size="sm">
                       {group.interinstitucional ? 'Sí' : 'No'}
                     </Badge>
-                  </InfoRow>
+                  </Field>
 
-                  <InfoRow icon={ICONS.LOCATION}>
-                    <span className="text-fg">{group.location}</span>
-                  </InfoRow>
-
-                  <InfoRow icon={ICONS.EVENT} label="Creación">
-                    <span className="font-mono text-fg font-medium tabular-nums">{group.createdDate}</span>
-                  </InfoRow>
-
-                  {group.website && (
-                    <InfoRow icon="language">
-                      <a
-                        href={group.website.startsWith('http') ? group.website : `https://${group.website}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-medium text-primary hover:opacity-80 transition-opacity truncate block max-w-[240px]"
-                      >
-                        {group.website.replace(/^https?:\/\//, '')}{' '}
-                        <span className="material-symbols-outlined text-[12px] align-baseline">north_east</span>
-                      </a>
-                    </InfoRow>
+                  {group.area && (
+                    <Field label="Área de conocimiento" className="sm:col-span-2">
+                      {group.area.replace(/ -- /g, ' · ')}
+                    </Field>
                   )}
 
-                  {group.email && (
-                    <InfoRow icon="mail">
-                      <a
-                        href={`mailto:${group.email}`}
-                        className="font-medium text-primary hover:opacity-80 transition-opacity"
-                      >
-                        {group.email}
-                      </a>
-                    </InfoRow>
-                  )}
+                  {group.center && <Field label="Centro / Sede">{group.center}</Field>}
 
-                  {group.groupLACUrl && (
-                    <InfoRow icon={ICONS.OPEN_IN_NEW}>
-                      <a
-                        href={group.groupLACUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-medium text-primary hover:opacity-80 transition-opacity"
-                      >
-                        Ver en GrupLAC{' '}
-                        <span className="material-symbols-outlined text-[12px] align-baseline">north_east</span>
-                      </a>
-                    </InfoRow>
+                  {(group.email || group.website || group.groupLACUrl) && (
+                    <Field label="Contacto y enlaces" className="sm:col-span-2">
+                      <Stack direction="row" align="center" wrap className="gap-x-5 gap-y-1.5">
+                        {group.email && (
+                          <Button
+                            asChild
+                            variant="link"
+                            size="sm"
+                            className="h-auto px-0 gap-1.5"
+                            leftIcon={<span className="material-symbols-outlined text-[15px]">mail</span>}
+                          >
+                            <a href={`mailto:${group.email}`}>{group.email}</a>
+                          </Button>
+                        )}
+                        {group.website && (
+                          <Button
+                            asChild
+                            variant="link"
+                            size="sm"
+                            className="h-auto px-0 gap-1.5 max-w-[260px]"
+                            leftIcon={<span className="material-symbols-outlined text-[15px]">language</span>}
+                            rightIcon={<span className="material-symbols-outlined text-[12px]">north_east</span>}
+                          >
+                            <a
+                              href={group.website.startsWith('http') ? group.website : `https://${group.website}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              <span className="truncate">{group.website.replace(/^https?:\/\//, '')}</span>
+                            </a>
+                          </Button>
+                        )}
+                        {group.groupLACUrl && (
+                          <Button
+                            asChild
+                            variant="link"
+                            size="sm"
+                            className="h-auto px-0 gap-1.5"
+                            leftIcon={
+                              <span className="material-symbols-outlined text-[15px]">{ICONS.OPEN_IN_NEW}</span>
+                            }
+                            rightIcon={<span className="material-symbols-outlined text-[12px]">north_east</span>}
+                          >
+                            <a href={group.groupLACUrl} target="_blank" rel="noopener noreferrer">
+                              Ver en GrupLAC
+                            </a>
+                          </Button>
+                        )}
+                      </Stack>
+                    </Field>
                   )}
-                </div>
-              </div>
+                </dl>
+              </Grid>
 
-              {/* Research lines */}
+              {/* Instituciones vinculadas */}
+              {group.institution && (
+                <SectionBlock
+                  label="Instituciones vinculadas"
+                  count={group.institution.split(' · ').filter(Boolean).length}
+                >
+                  <InstitutionList raw={group.institution} />
+                </SectionBlock>
+              )}
+
+              {/* Centros a los que pertenece */}
+              {group.centros && group.centros.length > 0 && (
+                <SectionBlock label="Centros a los que pertenece" count={group.centros.length}>
+                  <Stack direction="row" wrap className="gap-1.5">
+                    {group.centros.map((c) => (
+                      <Link key={c.id} to={`/grupos/centros/${c.id}`} title={c.nombre} className="max-w-full">
+                        <Badge
+                          tone="neutral"
+                          size="sm"
+                          className="gap-1.5 border border-border cursor-pointer transition-colors hover:border-primary hover:text-primary max-w-full"
+                        >
+                          <span className="material-symbols-outlined text-[14px] flex-shrink-0">domain</span>
+                          <span className="truncate">{c.siglas || c.nombre}</span>
+                        </Badge>
+                      </Link>
+                    ))}
+                  </Stack>
+                </SectionBlock>
+              )}
+
+              {/* Líneas de investigación */}
               {group.researchLines && group.researchLines.length > 0 && (
-                <div className="pt-5 border-t border-border">
-                  <p className="text-2xs uppercase tracking-wider font-medium text-fg-muted mb-3">
-                    Líneas de investigación
-                  </p>
-                  <div className="flex flex-wrap gap-1.5">
+                <SectionBlock label="Líneas de investigación" count={group.researchLines.length}>
+                  <Stack direction="row" wrap className="gap-1.5">
                     {group.researchLines.map((line, i) => (
                       <Badge key={i} tone="neutral" size="sm">
                         {line}
                       </Badge>
                     ))}
-                  </div>
-                </div>
+                  </Stack>
+                </SectionBlock>
               )}
-            </div>
+            </Stack>
 
             {/* Right: Researchers panel */}
-            <div className="rounded-lg p-4 self-start bg-surface-muted border border-border">
+            <div className="rounded-xl p-4 self-start bg-surface-muted border border-border">
               <div className="flex justify-between items-center mb-3">
-                <p className="text-2xs uppercase tracking-wider font-medium text-fg-muted">
+                <p className="text-2xs uppercase tracking-wider font-medium text-fg-muted inline-flex items-center gap-2">
                   Investigadores activos
                   {activeResearchers.length > 0 && (
-                    <span className="ml-1.5 normal-case tracking-normal text-fg-subtle tabular-nums">
-                      ({activeResearchers.length})
+                    <span className="text-2xs font-semibold text-fg-subtle tabular-nums px-1.5 py-0.5 rounded bg-surface">
+                      {activeResearchers.length}
                     </span>
                   )}
                 </p>
-                <button
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="h-auto px-0 gap-0.5 text-2xs"
                   onClick={() => setShowModal(true)}
-                  className="text-2xs font-semibold text-primary hover:opacity-80 transition-opacity inline-flex items-center gap-0.5"
+                  rightIcon={<span className="material-symbols-outlined text-[14px]">arrow_forward</span>}
                 >
                   Ver todos
-                  <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
-                </button>
+                </Button>
               </div>
 
               <ul className="space-y-1 max-h-80 overflow-y-auto pr-1">
@@ -424,15 +502,18 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
               </ul>
 
               {activeResearchers.length > 12 && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  fullWidth
+                  className="mt-2 text-xs font-medium text-fg-muted"
                   onClick={() => setShowModal(true)}
-                  className="w-full mt-2 text-xs font-medium text-fg-muted hover:text-fg py-1.5 rounded-md hover:bg-surface transition-colors"
                 >
                   + {activeResearchers.length - 12} más
-                </button>
+                </Button>
               )}
             </div>
-          </div>
+          </Grid>
         </div>
       </Card>
 

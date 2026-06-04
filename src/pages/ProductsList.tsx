@@ -122,13 +122,13 @@ const SourceBadge: React.FC<{ source: string; url?: string }> = ({ source, url }
   if (url)
     return (
       <a href={url} target="_blank" rel="noopener noreferrer" title={`Ver en ${label}`}>
-        <Badge tone="neutral" size="sm" className="gap-1 transition-shadow hover:shadow-sm">
+        <Badge tone="info" size="sm" className="gap-1 transition-shadow hover:shadow-sm">
           {label} <FiExternalLink size={9} />
         </Badge>
       </a>
     );
   return (
-    <Badge tone="neutral" size="sm">
+    <Badge tone="info" size="sm">
       {label}
     </Badge>
   );
@@ -874,7 +874,7 @@ export default function ProductsList() {
                       <TableHead className="w-14 text-center">Citas</TableHead>
                       <TableHead className="w-12 text-center hidden md:table-cell">OA</TableHead>
                       <TableHead className="w-36">Estado</TableHead>
-                      <TableHead>Fuentes</TableHead>
+                      <TableHead className="text-info-fg">Fuentes</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

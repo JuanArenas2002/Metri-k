@@ -37,6 +37,7 @@ import {
   CATEGORIA_COLOR,
   CATEGORIA_TONE,
   categoriasOrdenadas,
+  type BadgeTone,
 } from '../constants/categorias';
 import type { HistorialRow, ResultadoConvocatoriaRow } from '../types/historial';
 import ChartDownloadButton from '../components/sections/ChartDownloadButton';
@@ -53,29 +54,7 @@ import { api } from '../services/api';
 import GroupsTable, { type GrupoItem } from '../components/sections/GroupsTable';
 import type { Centro } from '../types';
 
-type BadgeTone = 'primary' | 'success' | 'accent' | 'warning' | 'neutral';
-
-const CAT_ORDER = ['A1', 'A', 'B', 'C', 'D'];
 const SIN_CAT = 'Sin clasificar';
-
-/* Category tier → Metrik Badge tone (mirrors GroupsList). */
-const CAT_TONE: Record<string, BadgeTone> = {
-  A1: 'primary',
-  A: 'success',
-  B: 'accent',
-  C: 'warning',
-  D: 'neutral',
-};
-
-/* Category tier → chart fill, drawn from Metrik primitive ramps. */
-const CAT_COLOR: Record<string, string> = {
-  A1: 'var(--metrik-teal-600)',
-  A: 'var(--metrik-fg-muted)',
-  B: 'var(--metrik-coral-500)',
-  C: 'var(--metrik-amber-500)',
-  D: 'var(--metrik-slate-400)',
-  [SIN_CAT]: 'var(--metrik-slate-300)',
-};
 
 interface CategoryDatum {
   key: string;
@@ -306,12 +285,11 @@ const GroupsOverviewDashboard: React.FC = () => {
       acc[key] = (acc[key] ?? 0) + 1;
       return acc;
     }, {});
-    const tiers = [...CAT_ORDER, SIN_CAT].filter((k) => (counts[k] ?? 0) > 0);
-    return tiers.map((key) => ({
+    return categoriasOrdenadas(Object.keys(counts)).map((key) => ({
       key,
       count: counts[key] ?? 0,
-      color: CAT_COLOR[key] ?? 'var(--metrik-slate-400)',
-      tone: CAT_TONE[key] ?? 'neutral',
+      color: CATEGORIA_COLOR[key] ?? 'var(--metrik-slate-400)',
+      tone: CATEGORIA_TONE[key] ?? 'neutral',
     }));
   }, [grupos]);
 

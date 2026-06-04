@@ -39,11 +39,11 @@ export const CATEGORIA_TONE: Record<string, BadgeTone> = {
 
 /** Color de relleno para charts. Rampas primitivas Metrik, theme-independent. */
 export const CATEGORIA_COLOR: Record<string, string> = {
-  A1: 'var(--metrik-teal-600)',
-  A: 'var(--metrik-teal-500)',
-  B: 'var(--metrik-coral-500)',
-  C: 'var(--metrik-amber-500)',
-  D: 'var(--metrik-coral-700)',
+  A1: 'var(--metrik-teal-400)',
+  A: 'var(--metrik-warning)',
+  B: 'var(--metrik-blue-400)',
+  C: 'var(--metrik-coral-400)',
+  D: 'var(--metrik-coral-100)',
   Reconocido: 'var(--metrik-slate-400)',
 };
 

@@ -29,6 +29,15 @@ function adaptGroup(raw: Raw): ResearchGroup {
     ? lineasRaw.map((l: Raw) => typeof l === 'string' ? l : str(l.nombre ?? l))
     : [];
 
+  // centros a los que pertenece el grupo (relación inversa centros_grupos)
+  const centrosRaw = Array.isArray(raw.centros) ? raw.centros : [];
+  const centros = centrosRaw.map((c: Raw) => ({
+    id:     Number(c.id),
+    codigo: str(c.codigo),
+    nombre: str(c.nombre),
+    siglas: c.siglas != null ? str(c.siglas) : null,
+  }));
+
   return {
     id:          str(raw.id ?? raw.nro_gruplac),
     name:        str(raw.nombre ?? raw.name),
@@ -46,6 +55,7 @@ function adaptGroup(raw: Raw): ResearchGroup {
     email:   raw.email      ? str(raw.email)      : undefined,
     interinstitucional: raw.interinstitucional === true,
     nroGruplac: str(raw.nro_gruplac),
+    centros,
   };
 }
 

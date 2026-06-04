@@ -183,9 +183,9 @@ export default function EtlPageTemplate({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             <h1 className="text-2xl font-bold tracking-tight text-fg">{title}</h1>
-            <Badge tone="primary" size="sm">{source}</Badge>
-            <Badge tone="neutral" size="sm">{format}</Badge>
-            {yearsRange && <Badge tone="neutral" size="sm">{yearsRange}</Badge>}
+            <Badge tone="info" size="sm">{source}</Badge>
+            <Badge tone="info" size="sm">{format}</Badge>
+            {yearsRange && <Badge tone="info" size="sm">{yearsRange}</Badge>}
           </div>
           <p className="text-sm mt-1.5 text-fg-muted max-w-2xl">{description}</p>
         </div>

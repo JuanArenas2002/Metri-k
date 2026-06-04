@@ -12,7 +12,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@juanarenas31/metrik-ui": "^0.3.2",
+    "@juanarenas31/metrik-ui": "^0.4.1",
     "axios": "^1.13.6",
     "echarts": "^5.5.0",
     "html2canvas": "^1.4.1",
