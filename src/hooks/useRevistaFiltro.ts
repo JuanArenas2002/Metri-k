@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { api } from '../services/api';
 import type { QsBroadArea, RevistaFiltroItem, ClasificacionSeleccion } from '../types';
 
@@ -89,6 +89,7 @@ export function useRevistaFiltro() {
   const [qsBroadAreasDisponibles, setQsBroadAreasDisponibles] = useState<QsBroadArea[]>([]);
   const [loadingQsBroad, setLoadingQsBroad]                 = useState(true);
   const [errorQsBroad, setErrorQsBroad]                     = useState<string | null>(null);
+  const [conteoPorFrecuencia, setConteoPorFrecuencia]       = useState<Record<string, number>>({});
 
   // Editorial search-as-you-type state
   const [editorialSugerencias, setEditorialSugerencias] = useState<string[]>([]);
@@ -96,6 +97,8 @@ export function useRevistaFiltro() {
   const [editorialError,       setEditorialError]       = useState<string | null>(null);
   const editorialAbortRef    = useRef<AbortController | null>(null);
   const editorialDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const conteosAbortRef    = useRef<AbortController | null>(null);
+  const conteosDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [filtro, setFiltro]                     = useState<FiltroState>(FILTRO_INICIAL);
   const [filtroAplicado, setFiltroAplicado]     = useState<FiltroState>(FILTRO_INICIAL);
@@ -190,7 +193,97 @@ export function useRevistaFiltro() {
   useEffect(() => () => {
     if (editorialDebounceRef.current) clearTimeout(editorialDebounceRef.current);
     editorialAbortRef.current?.abort();
+    if (conteosDebounceRef.current) clearTimeout(conteosDebounceRef.current);
+    conteosAbortRef.current?.abort();
   }, []);
+
+  const fetchConteoPorFrecuencia = useCallback(async (f: FiltroState) => {
+    conteosAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    conteosAbortRef.current = ctrl;
+
+    let qsBroad: number[] | undefined;
+    let qsSubject: number[] | undefined;
+    let asjcCode: string[] | undefined;
+    if (f.clasificacion.asjcCodes.length > 0) {
+      asjcCode = f.clasificacion.asjcCodes;
+    } else if (f.clasificacion.subjectIds.length > 0) {
+      qsSubject = f.clasificacion.subjectIds;
+    } else if (f.clasificacion.broadIds.length > 0) {
+      qsBroad = f.clasificacion.broadIds;
+    }
+
+    try {
+      const data = await api.getConteoPorFrecuencia(
+        {
+          tipo: f.tipo || undefined,
+          open_access: f.open_access !== null ? f.open_access : undefined,
+          pais: f.pais || undefined,
+          cobertura_desde: f.cobertura_desde > COBERTURA_MIN ? f.cobertura_desde : undefined,
+          cobertura_hasta: f.cobertura_hasta < COBERTURA_MAX ? f.cobertura_hasta : undefined,
+          apc_min: f.apc_min > 0 ? f.apc_min : undefined,
+          apc_max: f.apc_max < APC_MAX_LIMIT ? f.apc_max : undefined,
+          cuartil: f.cuartil.length > 0 ? f.cuartil : undefined,
+          editorial: f.editorial.trim() || undefined,
+          qs_broad: qsBroad?.length ? qsBroad : undefined,
+          qs_subject: qsSubject?.length ? qsSubject : undefined,
+          asjc_code: asjcCode?.length ? asjcCode : undefined,
+        },
+        ctrl.signal,
+      );
+      if (ctrl.signal.aborted) return;
+      const map: Record<string, number> = {};
+      for (const item of data.conteos) {
+        map[item.frecuencia] = item.cantidad;
+      }
+      setConteoPorFrecuencia(map);
+    } catch (e: unknown) {
+      if (isAbortError(e)) return;
+      // conteos no son críticos, fallo silencioso
+    }
+  }, []);
+
+  // Key estable que ignora frecuencia — cambia solo si cambia algo que afecta los conteos.
+  // useMemo produce un string primitivo: React lo compara con === → safe en StrictMode.
+  const conteosKey = useMemo(
+    () => JSON.stringify({
+      tipo: filtro.tipo,
+      open_access: filtro.open_access,
+      cobertura_desde: filtro.cobertura_desde,
+      cobertura_hasta: filtro.cobertura_hasta,
+      apc_min: filtro.apc_min,
+      apc_max: filtro.apc_max,
+      pais: filtro.pais,
+      cuartil: filtro.cuartil,
+      editorial: filtro.editorial,
+      clasificacion: filtro.clasificacion,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      filtro.tipo, filtro.open_access,
+      filtro.cobertura_desde, filtro.cobertura_hasta,
+      filtro.apc_min, filtro.apc_max,
+      filtro.pais, filtro.editorial,
+      // arrays/objetos: useMemo recomputa si cambia referencia,
+      // pero conteosKey (string) solo cambia si cambia contenido
+      filtro.cuartil, filtro.clasificacion,
+    ],
+  );
+
+  useEffect(() => {
+    if (conteosDebounceRef.current) clearTimeout(conteosDebounceRef.current);
+    conteosDebounceRef.current = setTimeout(() => {
+      fetchConteoPorFrecuencia(filtro);
+    }, 300);
+    return () => {
+      if (conteosDebounceRef.current) {
+        clearTimeout(conteosDebounceRef.current);
+        conteosDebounceRef.current = null;
+      }
+    };
+  // fetchConteoPorFrecuencia es estable (useCallback [])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conteosKey]);
 
   const ejecutarBusqueda = useCallback(async (f: FiltroState, off: number) => {
     setLoading(true);
@@ -352,6 +445,7 @@ export function useRevistaFiltro() {
   return {
     tiposDisponibles,
     frecuenciasDisponibles,
+    conteoPorFrecuencia,
     paisesDisponibles,
     cuartilesDisponibles,
     qsBroadAreasDisponibles,

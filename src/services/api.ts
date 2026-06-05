@@ -823,6 +823,23 @@ export const api = {
     return Array.isArray(list) ? (list as string[]) : [];
   },
 
+  async getConteoPorFrecuencia(
+    params: Omit<FiltroRevistasParams, 'frecuencia' | 'limit' | 'offset'>,
+    signal?: AbortSignal,
+  ): Promise<{ conteos: Array<{ frecuencia: string; cantidad: number }> }> {
+    const { cuartil, ...rest } = params;
+    const normalized: Record<string, unknown> = { ...rest };
+    if (cuartil !== undefined) {
+      normalized.cuartil = Array.isArray(cuartil) ? cuartil : [cuartil];
+    }
+    const queryParams = buildRevistaQuery(normalized);
+    const response = await revistaAxiosInstance.get('/revistas/conteos-por-frecuencia', {
+      params: queryParams,
+      signal,
+    });
+    return response.data as { conteos: Array<{ frecuencia: string; cantidad: number }> };
+  },
+
   async filtrarRevistas(params: FiltroRevistasParams) {
     const { cuartil, ...rest } = params;
     const normalized: Record<string, unknown> = { ...rest };

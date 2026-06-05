@@ -248,7 +248,7 @@ function ResultCard({ revista, onClick, filtroAplicado }: { revista: RevistaFilt
 // ── Main component ────────────────────────────────────────────────────────────
 export default function RevistaAdvancedFilter() {
   const {
-    tiposDisponibles, frecuenciasDisponibles, paisesDisponibles,
+    tiposDisponibles, frecuenciasDisponibles, conteoPorFrecuencia, paisesDisponibles,
     cuartilesDisponibles,
     qsBroadAreasDisponibles,
     editorialSugerencias, editorialLoading, editorialError, buscarEditoriales,
@@ -550,7 +550,9 @@ export default function RevistaAdvancedFilter() {
                     <SelectItem value={ALL}>Todas</SelectItem>
                     {frecuenciasDisponibles.map((f: string) => (
                       <SelectItem key={f} value={f}>
-                        {f}
+                        {conteoPorFrecuencia[f] !== undefined
+                          ? `${f} (${conteoPorFrecuencia[f]})`
+                          : f}
                       </SelectItem>
                     ))}
                   </SelectContent>
