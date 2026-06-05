@@ -588,6 +588,16 @@ export const api = {
     return response.data;
   },
 
+  /**
+   * Conteo global de investigadores (integrantes).
+   * GET /gruplac/integrantes/stats → { total, activos }
+   * `activos` = integrantes con al menos un período de vinculación activo.
+   */
+  async getGrupalcIntegrantesStats(): Promise<{ total: number; activos: number }> {
+    const response = await grupalcAxiosInstance.get('/gruplac/integrantes/stats');
+    return response.data;
+  },
+
   async getGrupalcGrupoByCod(codMinciencias: string) {
     const response = await grupalcAxiosInstance.get(`/gruplac/grupos/cod/${codMinciencias}`);
     return response.data;

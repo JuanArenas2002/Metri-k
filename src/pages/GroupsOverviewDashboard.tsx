@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Card,
   Badge,
@@ -21,7 +21,7 @@ import {
   Spinner,
   type ChartConfig,
   type ColumnDef,
-} from '@juanarenas31/metrik-ui';
+} from "@juanarenas31/metrik-ui";
 import {
   BarChart as RBarChart,
   Bar as RBar,
@@ -31,16 +31,19 @@ import {
   Tooltip as RTooltip,
   Legend as RLegend,
   ResponsiveContainer,
-} from 'recharts';
-import { historial } from '../services/historial';
+} from "recharts";
+import { historial } from "../services/historial";
 import {
   CATEGORIA_COLOR,
   CATEGORIA_TONE,
   categoriasOrdenadas,
   type BadgeTone,
-} from '../constants/categorias';
-import type { HistorialRow, ResultadoConvocatoriaRow } from '../types/historial';
-import ChartDownloadButton from '../components/sections/ChartDownloadButton';
+} from "../constants/categorias";
+import type {
+  HistorialRow,
+  ResultadoConvocatoriaRow,
+} from "../types/historial";
+import ChartDownloadButton from "../components/sections/ChartDownloadButton";
 import {
   Bar,
   BarChart,
@@ -49,12 +52,14 @@ import {
   LabelList,
   XAxis,
   YAxis,
-} from 'recharts';
-import { api } from '../services/api';
-import GroupsTable, { type GrupoItem } from '../components/sections/GroupsTable';
-import type { Centro } from '../types';
+} from "recharts";
+import { api } from "../services/api";
+import GroupsTable, {
+  type GrupoItem,
+} from "../components/sections/GroupsTable";
+import type { Centro } from "../types";
 
-const SIN_CAT = 'Sin clasificar';
+const SIN_CAT = "Sin clasificar";
 
 interface CategoryDatum {
   key: string;
@@ -79,8 +84,12 @@ function StatCard({
   return (
     <Card className="p-5">
       <Stack direction="row" align="center" justify="between" className="mb-3">
-        <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">{label}</span>
-        <span className="material-symbols-outlined text-[18px] text-fg-subtle">{icon}</span>
+        <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+          {label}
+        </span>
+        <span className="material-symbols-outlined text-[18px] text-fg-subtle">
+          {icon}
+        </span>
       </Stack>
       <p className="text-3xl font-semibold tabular-nums tracking-tight text-fg leading-none">
         {value}
@@ -100,6 +109,184 @@ function StatSkeleton() {
   );
 }
 
+/* ── Featured KPI: alta categoría (A1 + A) ───────────────────────────── */
+
+/** Formatea un porcentaje: entero limpio o un decimal cuando aporta precisión. */
+const fmtPct = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
+
+function HighCategoryLegend({
+  color,
+  label,
+  count,
+  pct,
+}: {
+  color: string;
+  label: string;
+  count: number;
+  pct: number;
+}) {
+  return (
+    <div className="rounded-lg border border-[var(--metrik-border)] bg-[var(--metrik-surface-muted)]/50 px-3 py-2.5">
+      <div className="flex items-center gap-2">
+        <span
+          className="h-2.5 w-2.5 flex-shrink-0 rounded-full"
+          style={{ background: color }}
+        />
+        <span className="text-xs font-semibold uppercase tracking-wide text-fg">
+          {label}
+        </span>
+      </div>
+      <div className="mt-1.5 flex items-baseline gap-1.5">
+        <span className="text-xl font-semibold leading-none tabular-nums text-fg">
+          {count}
+        </span>
+        <span className="text-xs tabular-nums text-fg-muted">{fmtPct(pct)}%</span>
+      </div>
+    </div>
+  );
+}
+
+function HighCategoryCard({
+  a1,
+  a,
+  high,
+  total,
+  highPct,
+  a1Pct,
+  aPct,
+}: {
+  a1: number;
+  a: number;
+  high: number;
+  total: number;
+  highPct: number;
+  a1Pct: number;
+  aPct: number;
+}) {
+  return (
+    <Card className="relative overflow-hidden p-6">
+      {/* Acento de fondo sutil, alineado al color de A1 */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full opacity-10 blur-3xl"
+        style={{ background: CATEGORIA_COLOR.A1 }}
+      />
+
+      <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:items-center md:gap-8">
+        {/* Zona hero: porcentaje combinado */}
+        <div>
+          <Stack
+            direction="row"
+            align="center"
+            justify="between"
+            className="mb-4"
+          >
+            <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+              Grupos en alta categoría
+            </span>
+            <span className="material-symbols-outlined text-[18px] text-fg-subtle">
+              military_tech
+            </span>
+          </Stack>
+
+          <div className="flex items-baseline gap-1">
+            <span className="text-5xl font-semibold leading-none tracking-tight tabular-nums text-fg">
+              {fmtPct(highPct)}
+            </span>
+            <span className="text-2xl font-semibold leading-none text-fg-muted">
+              %
+            </span>
+          </div>
+
+          <p className="mt-3 text-sm text-fg-muted">
+            <span className="font-semibold tabular-nums text-fg">{high}</span> de{" "}
+            <span className="tabular-nums">{total}</span> grupos en clasificación{" "}
+            <span className="font-medium text-fg">A1 + A</span>
+          </p>
+        </div>
+
+        {/* Zona desglose: barra segmentada + leyenda */}
+        <div className="md:border-l md:border-[var(--metrik-border)] md:pl-8">
+          <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-fg-subtle">
+            <span>Composición</span>
+            <span className="tabular-nums">{fmtPct(highPct)}% del total</span>
+          </div>
+
+          <div
+            className="flex h-3 w-full overflow-hidden rounded-full bg-[var(--metrik-surface-muted)]"
+            role="img"
+            aria-label={`A1 ${fmtPct(a1Pct)} por ciento, A ${fmtPct(aPct)} por ciento`}
+          >
+            <div
+              className="h-full transition-[width] duration-slow ease-out-soft"
+              style={{ width: `${a1Pct}%`, background: CATEGORIA_COLOR.A1 }}
+            />
+            <div
+              className="h-full transition-[width] duration-slow ease-out-soft"
+              style={{ width: `${aPct}%`, background: CATEGORIA_COLOR.A }}
+            />
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <HighCategoryLegend
+              color={CATEGORIA_COLOR.A1}
+              label="A1"
+              count={a1}
+              pct={a1Pct}
+            />
+            <HighCategoryLegend
+              color={CATEGORIA_COLOR.A}
+              label="A"
+              count={a}
+              pct={aPct}
+            />
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
+
+function ActiveResearchersCard({ activos }: { activos: number }) {
+  return (
+    <Card className="relative flex h-full flex-col overflow-hidden p-6">
+      {/* Acento de fondo sutil */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full opacity-10 blur-3xl"
+        style={{ background: "var(--metrik-success)" }}
+      />
+
+      <Stack direction="row" align="center" justify="between" className="mb-4">
+        <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
+          Investigadores activos
+        </span>
+        <span className="material-symbols-outlined text-[18px] text-fg-subtle">
+          how_to_reg
+        </span>
+      </Stack>
+
+      <div className="flex flex-1 flex-col justify-center">
+        <span className="text-5xl font-semibold leading-none tracking-tight tabular-nums text-fg">
+          {activos.toLocaleString("es-CO")}
+        </span>
+        <p className="mt-3 text-sm text-fg-muted">Con vinculación activa</p>
+      </div>
+    </Card>
+  );
+}
+
+function FeaturedCardSkeleton() {
+  return (
+    <Card className="h-full p-6">
+      <Skeleton className="h-3 w-40 mb-4" />
+      <Skeleton className="h-12 w-32 mb-3" />
+      <Skeleton className="h-3 w-full mb-4" />
+      <Skeleton className="h-12 w-full" />
+    </Card>
+  );
+}
+
 /* ── Overview dashboard ──────────────────────────────────────────────── */
 
 const GroupsOverviewDashboard: React.FC = () => {
@@ -112,6 +299,12 @@ const GroupsOverviewDashboard: React.FC = () => {
 
   const [historialRows, setHistorialRows] = useState<HistorialRow[]>([]);
   const [isLoadingHistorial, setIsLoadingHistorial] = useState(true);
+
+  const [integrantesStats, setIntegrantesStats] = useState<{
+    total: number;
+    activos: number;
+  } | null>(null);
+  const [isLoadingIntegrantes, setIsLoadingIntegrantes] = useState(true);
 
   // Drilldown: click sobre una convocatoria del chart institucional
   const [selectedConv, setSelectedConv] = useState<{
@@ -128,7 +321,7 @@ const GroupsOverviewDashboard: React.FC = () => {
     api
       .getGrupalcGrupos()
       .then((data: GrupoItem[]) => setGrupos(Array.isArray(data) ? data : []))
-      .catch(() => setError('No se pudo cargar la información de los grupos'))
+      .catch(() => setError("No se pudo cargar la información de los grupos"))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -150,9 +343,20 @@ const GroupsOverviewDashboard: React.FC = () => {
       .finally(() => setIsLoadingHistorial(false));
   }, []);
 
+  useEffect(() => {
+    api
+      .getGrupalcIntegrantesStats()
+      .then((data) => setIntegrantesStats(data))
+      .catch(() => setIntegrantesStats(null))
+      .finally(() => setIsLoadingIntegrantes(false));
+  }, []);
+
   /* ── Chart institucional histórico ───────────────────────────────── */
   const sortedConvs = useMemo(() => {
-    const seen = new Map<number, { id: number; numero: number; anio: number; nombre: string }>();
+    const seen = new Map<
+      number,
+      { id: number; numero: number; anio: number; nombre: string }
+    >();
     for (const r of historialRows) {
       if (!seen.has(r.convocatoria_id)) {
         seen.set(r.convocatoria_id, {
@@ -163,7 +367,9 @@ const GroupsOverviewDashboard: React.FC = () => {
         });
       }
     }
-    return Array.from(seen.values()).sort((a, b) => a.anio - b.anio || a.numero - b.numero);
+    return Array.from(seen.values()).sort(
+      (a, b) => a.anio - b.anio || a.numero - b.numero,
+    );
   }, [historialRows]);
 
   const catsHistoricas = useMemo(() => {
@@ -177,6 +383,15 @@ const GroupsOverviewDashboard: React.FC = () => {
 
   /** Últimas 5 convocatorias (oldest→newest entre ellas). */
   const recentConvs = useMemo(() => sortedConvs.slice(-5), [sortedConvs]);
+
+  /** Convocatoria más reciente (la última del orden cronológico). */
+  const lastConv = useMemo(
+    () => (sortedConvs.length ? sortedConvs[sortedConvs.length - 1] : null),
+    [sortedConvs],
+  );
+  const lastConvName = lastConv
+    ? lastConv.nombre || `Convocatoria ${lastConv.numero} de ${lastConv.anio}`
+    : null;
 
   const histChartData = useMemo(() => {
     const recentIds = new Set(recentConvs.map((c) => c.id));
@@ -210,17 +425,21 @@ const GroupsOverviewDashboard: React.FC = () => {
         let list: ResultadoConvocatoriaRow[] = [];
         if (Array.isArray(raw)) {
           list = raw as ResultadoConvocatoriaRow[];
-        } else if (raw && typeof raw === 'object') {
+        } else if (raw && typeof raw === "object") {
           const obj = raw as Record<string, unknown>;
           const candidate = obj.resultados ?? obj.data ?? obj.items;
-          if (Array.isArray(candidate)) list = candidate as ResultadoConvocatoriaRow[];
+          if (Array.isArray(candidate))
+            list = candidate as ResultadoConvocatoriaRow[];
         }
-        console.debug('[resultados convocatoria]', selectedConv.id, raw);
+        console.debug("[resultados convocatoria]", selectedConv.id, raw);
         setResultados(list);
       })
       .catch((err: Error) => {
-        console.error('Error cargando resultados de convocatoria', err);
-        setResultadosError(err?.message ?? 'No se pudieron cargar los resultados de la convocatoria');
+        console.error("Error cargando resultados de convocatoria", err);
+        setResultadosError(
+          err?.message ??
+            "No se pudieron cargar los resultados de la convocatoria",
+        );
       })
       .finally(() => setIsLoadingResultados(false));
   }, [selectedConv]);
@@ -228,8 +447,12 @@ const GroupsOverviewDashboard: React.FC = () => {
   /** Recharts pasa un objeto rico con activePayload; tomamos convId del datum
    *  en vez de matchear por label (más robusto). */
   const handleBarChartClick = (e: unknown) => {
-    const payload = (e as { activePayload?: Array<{ payload?: { convId?: number } }> } | null | undefined)
-      ?.activePayload?.[0]?.payload;
+    const payload = (
+      e as
+        | { activePayload?: Array<{ payload?: { convId?: number } }> }
+        | null
+        | undefined
+    )?.activePayload?.[0]?.payload;
     const convId = payload?.convId;
     if (convId == null) return;
     const conv = recentConvs.find((c) => c.id === convId);
@@ -239,7 +462,8 @@ const GroupsOverviewDashboard: React.FC = () => {
   /** Distribución por categoría dentro de la convocatoria seleccionada. */
   const resultadosBreakdown = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const r of resultados) counts[r.categoria] = (counts[r.categoria] ?? 0) + 1;
+    for (const r of resultados)
+      counts[r.categoria] = (counts[r.categoria] ?? 0) + 1;
     return categoriasOrdenadas(Object.keys(counts)).map((cat) => ({
       cat,
       count: counts[cat],
@@ -249,11 +473,11 @@ const GroupsOverviewDashboard: React.FC = () => {
   const resultadoColumns = useMemo<ColumnDef<ResultadoConvocatoriaRow>[]>(
     () => [
       {
-        accessorKey: 'categoria',
-        header: 'Cat.',
+        accessorKey: "categoria",
+        header: "Cat.",
         cell: ({ row }) => (
           <Badge
-            tone={CATEGORIA_TONE[row.original.categoria] ?? 'neutral'}
+            tone={CATEGORIA_TONE[row.original.categoria] ?? "neutral"}
             size="sm"
             className="w-12 justify-center"
           >
@@ -262,11 +486,13 @@ const GroupsOverviewDashboard: React.FC = () => {
         ),
       },
       {
-        accessorKey: 'grupo',
-        header: 'Grupo',
+        accessorKey: "grupo",
+        header: "Grupo",
         cell: ({ row }) => (
           <div className="min-w-0">
-            <p className="text-sm font-medium text-fg truncate">{row.original.grupo}</p>
+            <p className="text-sm font-medium text-fg truncate">
+              {row.original.grupo}
+            </p>
             <p className="text-[11px] font-mono text-fg-subtle mt-0.5 tabular-nums">
               {row.original.cod_minciencias ?? row.original.nro_gruplac}
             </p>
@@ -288,10 +514,26 @@ const GroupsOverviewDashboard: React.FC = () => {
     return categoriasOrdenadas(Object.keys(counts)).map((key) => ({
       key,
       count: counts[key] ?? 0,
-      color: CATEGORIA_COLOR[key] ?? 'var(--metrik-slate-400)',
-      tone: CATEGORIA_TONE[key] ?? 'neutral',
+      color: CATEGORIA_COLOR[key] ?? "var(--metrik-slate-400)",
+      tone: CATEGORIA_TONE[key] ?? "neutral",
     }));
   }, [grupos]);
+
+  /** Métricas de alta categoría (A1 + A) para la card destacada. */
+  const highCategory = useMemo(() => {
+    const a1 = categoryData.find((d) => d.key === "A1")?.count ?? 0;
+    const a = categoryData.find((d) => d.key === "A")?.count ?? 0;
+    const high = a1 + a;
+    const ratio = (n: number) => (total > 0 ? (n / total) * 100 : 0);
+    return {
+      a1,
+      a,
+      high,
+      highPct: ratio(high),
+      a1Pct: ratio(a1),
+      aPct: ratio(a),
+    };
+  }, [categoryData, total]);
 
   const centrosData = useMemo(() => {
     return [...centros]
@@ -311,8 +553,12 @@ const GroupsOverviewDashboard: React.FC = () => {
   );
 
   const handleCentroChartClick = (e: unknown) => {
-    const payload = (e as { activePayload?: Array<{ payload?: { id?: number } }> } | null | undefined)
-      ?.activePayload?.[0]?.payload;
+    const payload = (
+      e as
+        | { activePayload?: Array<{ payload?: { id?: number } }> }
+        | null
+        | undefined
+    )?.activePayload?.[0]?.payload;
     const centroId = payload?.id;
     if (centroId == null) return;
     navigate(`/grupos/centros/${centroId}`);
@@ -320,8 +566,8 @@ const GroupsOverviewDashboard: React.FC = () => {
 
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
 
-  const catConfig: ChartConfig = { count: { label: 'Grupos' } };
-  const centroConfig: ChartConfig = { count: { label: 'Grupos' } };
+  const catConfig: ChartConfig = { count: { label: "Grupos" } };
+  const centroConfig: ChartConfig = { count: { label: "Grupos" } };
 
   // Refs para descarga PNG (uno por chart)
   const institucionalRef = useRef<HTMLDivElement>(null);
@@ -337,8 +583,8 @@ const GroupsOverviewDashboard: React.FC = () => {
         </h2>
         <p className="text-sm mt-0.5 text-fg-muted">
           {isLoading
-            ? 'Calculando métricas…'
-            : `Vista agregada de ${total} grupo${total !== 1 ? 's' : ''} y su relación con centros`}
+            ? "Calculando métricas…"
+            : `Vista agregada de ${total} grupo${total !== 1 ? "s" : ""} y su relación con centros`}
         </p>
       </div>
 
@@ -350,11 +596,21 @@ const GroupsOverviewDashboard: React.FC = () => {
           Array.from({ length: 3 }).map((_, i) => <StatSkeleton key={i} />)
         ) : (
           <>
-            <StatCard icon="groups" label="Total de grupos" value={total} hint="Registrados en GrupLAC" />
+            <StatCard
+              icon="groups"
+              label="Total de grupos"
+              value={total}
+              hint="Registrados en GrupLAC"
+            />
 
             {/* Resumen por categoría (en lugar de "Clasificados") */}
             <Card className="p-5">
-              <Stack direction="row" align="center" justify="between" className="mb-3">
+              <Stack
+                direction="row"
+                align="center"
+                justify="between"
+                className="mb-3"
+              >
                 <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
                   Resumen por categoría
                 </span>
@@ -365,10 +621,17 @@ const GroupsOverviewDashboard: React.FC = () => {
               <Stack gap="sm">
                 {categoryData.map((d) => (
                   <div key={d.key} className="flex items-center gap-2">
-                    <Badge tone={d.tone} size="sm" className="w-9 justify-center flex-shrink-0">
+                    <Badge
+                      tone={d.tone}
+                      size="sm"
+                      className="w-9 justify-center flex-shrink-0"
+                    >
                       {d.key}
                     </Badge>
-                    <Progress value={total > 0 ? (d.count / total) * 100 : 0} className="flex-1" />
+                    <Progress
+                      value={total > 0 ? (d.count / total) * 100 : 0}
+                      className="flex-1"
+                    />
                     <span className="text-xs font-medium tabular-nums text-fg w-6 text-right flex-shrink-0">
                       {d.count}
                     </span>
@@ -390,10 +653,44 @@ const GroupsOverviewDashboard: React.FC = () => {
         )}
       </Grid>
 
+      {/* Cards destacadas */}
+      {!error && (isLoading || total > 0) && (
+        <Grid cols={1} gap="md" className="lg:grid-cols-3">
+          <div className="lg:col-span-2">
+            {isLoading ? (
+              <FeaturedCardSkeleton />
+            ) : (
+              <HighCategoryCard
+                a1={highCategory.a1}
+                a={highCategory.a}
+                high={highCategory.high}
+                total={total}
+                highPct={highCategory.highPct}
+                a1Pct={highCategory.a1Pct}
+                aPct={highCategory.aPct}
+              />
+            )}
+          </div>
+          <div className="lg:col-span-1">
+            {isLoadingIntegrantes ? (
+              <FeaturedCardSkeleton />
+            ) : (
+              integrantesStats && (
+                <ActiveResearchersCard activos={integrantesStats.activos} />
+              )
+            )}
+          </div>
+        </Grid>
+      )}
+
       {/* Empty state */}
       {!isLoading && !error && total === 0 && (
         <EmptyState
-          icon={<span className="material-symbols-outlined text-[28px]">groups</span>}
+          icon={
+            <span className="material-symbols-outlined text-[28px]">
+              groups
+            </span>
+          }
           title="Sin grupos para mostrar"
           description="Aún no hay grupos cargados en el sistema."
         />
@@ -402,7 +699,12 @@ const GroupsOverviewDashboard: React.FC = () => {
       {/* Chart institucional: distribución por convocatoria (todos los grupos) */}
       {(isLoadingHistorial || historialRows.length > 0) && (
         <Card className="p-5">
-          <Stack direction="row" align="center" justify="between" className="mb-4">
+          <Stack
+            direction="row"
+            align="center"
+            justify="between"
+            className="mb-4"
+          >
             <div>
               <h3 className="text-sm font-semibold text-fg">
                 Distribución institucional por convocatoria
@@ -433,15 +735,19 @@ const GroupsOverviewDashboard: React.FC = () => {
                     data={histChartData}
                     margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
                     onClick={handleBarChartClick}
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: "pointer" }}
                   >
-                    <RGrid vertical={false} stroke="var(--metrik-border)" strokeDasharray="3 3" />
+                    <RGrid
+                      vertical={false}
+                      stroke="var(--metrik-border)"
+                      strokeDasharray="3 3"
+                    />
                     <RXAxis
                       dataKey="label"
                       tickLine={false}
                       axisLine={false}
                       tickMargin={6}
-                      tick={{ fill: 'var(--metrik-fg-muted)', fontSize: 11 }}
+                      tick={{ fill: "var(--metrik-fg-muted)", fontSize: 11 }}
                     />
                     <RYAxis
                       allowDecimals={false}
@@ -449,28 +755,35 @@ const GroupsOverviewDashboard: React.FC = () => {
                       axisLine={false}
                       width={48}
                       label={{
-                        value: 'Cantidad',
+                        value: "Cantidad",
                         angle: -90,
-                        position: 'insideLeft',
-                        style: { fill: 'var(--metrik-fg-muted)', fontSize: 11, textAnchor: 'middle' },
+                        position: "insideLeft",
+                        style: {
+                          fill: "var(--metrik-fg-muted)",
+                          fontSize: 11,
+                          textAnchor: "middle",
+                        },
                       }}
-                      tick={{ fill: 'var(--metrik-fg-muted)', fontSize: 11 }}
+                      tick={{ fill: "var(--metrik-fg-muted)", fontSize: 11 }}
                     />
                     <RTooltip
                       contentStyle={{
-                        background: 'var(--metrik-surface)',
-                        border: '1px solid var(--metrik-border)',
+                        background: "var(--metrik-surface)",
+                        border: "1px solid var(--metrik-border)",
                         borderRadius: 8,
                         fontSize: 12,
                       }}
-                      cursor={{ fill: 'var(--metrik-surface-muted)' }}
+                      cursor={{ fill: "var(--metrik-surface-muted)" }}
                     />
-                    <RLegend wrapperStyle={{ fontSize: 11 }} iconType="circle" />
+                    <RLegend
+                      wrapperStyle={{ fontSize: 11 }}
+                      iconType="circle"
+                    />
                     {catsHistoricas.map((c) => (
                       <RBar
                         key={c}
                         dataKey={c}
-                        fill={CATEGORIA_COLOR[c] ?? 'var(--metrik-slate-400)'}
+                        fill={CATEGORIA_COLOR[c] ?? "var(--metrik-slate-400)"}
                         maxBarSize={28}
                       >
                         <LabelList
@@ -478,7 +791,9 @@ const GroupsOverviewDashboard: React.FC = () => {
                           position="top"
                           className="fill-fg"
                           fontSize={10}
-                          formatter={(v: number | undefined) => (v ? String(v) : '')}
+                          formatter={(v: number | undefined) =>
+                            v ? String(v) : ""
+                          }
                         />
                       </RBar>
                     ))}
@@ -495,10 +810,19 @@ const GroupsOverviewDashboard: React.FC = () => {
         <Grid cols={1} gap="md" className="lg:grid-cols-2">
           {/* Distribución por categoría */}
           <Card className="p-5">
-            <Stack direction="row" align="center" justify="between" className="mb-4">
+            <Stack
+              direction="row"
+              align="center"
+              justify="between"
+              className="mb-4"
+            >
               <div>
-                <h3 className="text-sm font-semibold text-fg">Distribución por categoría</h3>
-                <p className="text-xs text-fg-muted mt-0.5">Clasificación Minciencias</p>
+                <h3 className="text-sm font-semibold text-fg">
+                  Distribución por categoría
+                </h3>
+                <p className="text-xs text-fg-muted mt-0.5">
+                  Clasificación Minciencias
+                </p>
               </div>
               <ChartDownloadButton
                 targetRef={categoriaChartRef}
@@ -509,43 +833,72 @@ const GroupsOverviewDashboard: React.FC = () => {
               <Skeleton className="h-[260px] w-full" />
             ) : (
               <div ref={categoriaChartRef}>
-              <ChartContainer config={catConfig} className="aspect-auto h-[260px] w-full">
-                <BarChart data={categoryData} margin={{ top: 16, right: 12, left: 4, bottom: 0 }}>
-                  <CartesianGrid vertical={false} stroke="var(--metrik-border)" strokeDasharray="3 3" />
-                  <XAxis
-                    dataKey="key"
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={8}
-                    tick={{ fill: 'var(--metrik-fg-muted)', fontSize: 12 }}
-                  />
-                  <YAxis
-                    allowDecimals={false}
-                    tickLine={false}
-                    axisLine={false}
-                    width={36}
-                    tickMargin={4}
-                    tick={{ fill: 'var(--metrik-fg-muted)', fontSize: 12 }}
-                  />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={64}>
-                    {categoryData.map((d) => (
-                      <Cell key={d.key} fill={d.color} />
-                    ))}
-                    <LabelList dataKey="count" position="top" className="fill-fg-muted" fontSize={11} />
-                  </Bar>
-                </BarChart>
-              </ChartContainer>
+                <ChartContainer
+                  config={catConfig}
+                  className="aspect-auto h-[260px] w-full"
+                >
+                  <BarChart
+                    data={categoryData}
+                    margin={{ top: 16, right: 12, left: 4, bottom: 0 }}
+                  >
+                    <CartesianGrid
+                      vertical={false}
+                      stroke="var(--metrik-border)"
+                      strokeDasharray="3 3"
+                    />
+                    <XAxis
+                      dataKey="key"
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={8}
+                      tick={{ fill: "var(--metrik-fg-muted)", fontSize: 12 }}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tickLine={false}
+                      axisLine={false}
+                      width={36}
+                      tickMargin={4}
+                      tick={{ fill: "var(--metrik-fg-muted)", fontSize: 12 }}
+                    />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Bar dataKey="count" radius={[6, 6, 0, 0]} maxBarSize={64}>
+                      {categoryData.map((d) => (
+                        <Cell key={d.key} fill={d.color} />
+                      ))}
+                      <LabelList
+                        dataKey="count"
+                        position="top"
+                        className="fill-fg-muted"
+                        fontSize={11}
+                      />
+                    </Bar>
+                  </BarChart>                  
+                </ChartContainer>
+                {lastConvName && (
+                  <p className="text-xs text-fg-muted mt-2">
+                    Fuente: MINCIENCIAS  ({lastConvName}).
+                  </p>
+                )}
               </div>
             )}
           </Card>
 
           {/* Relación por centros */}
           <Card className="p-5">
-            <Stack direction="row" align="center" justify="between" className="mb-4">
+            <Stack
+              direction="row"
+              align="center"
+              justify="between"
+              className="mb-4"
+            >
               <div>
-                <h3 className="text-sm font-semibold text-fg">Principales centros</h3>
-                <p className="text-xs text-fg-muted mt-0.5">Top 8 por número de grupos asociados</p>
+                <h3 className="text-sm font-semibold text-fg">
+                  Centros
+                </h3>
+                <p className="text-xs text-fg-muted mt-0.5">
+                  Clasificación por número de grupos asociados
+                </p>
               </div>
               <ChartDownloadButton
                 targetRef={centrosChartRef}
@@ -555,36 +908,57 @@ const GroupsOverviewDashboard: React.FC = () => {
             {isLoading || isLoadingCentros ? (
               <Skeleton className="h-[300px] w-full" />
             ) : centrosData.length === 0 ? (
-              <p className="text-sm text-fg-muted py-12 text-center">Sin datos de centros</p>
+              <p className="text-sm text-fg-muted py-12 text-center">
+                Sin datos de centros
+              </p>
             ) : (
               <div ref={centrosChartRef}>
-              <ChartContainer config={centroConfig} className="aspect-auto h-[300px] w-full">
-                <BarChart
-                  data={centrosData}
-                  layout="vertical"
-                  margin={{ top: 0, right: 32, left: 4, bottom: 0 }}
-                  onClick={handleCentroChartClick}
-                  style={{ cursor: 'pointer' }}
+                <ChartContainer
+                  config={centroConfig}
+                  className="aspect-auto h-[300px] w-full"
                 >
-                  <CartesianGrid horizontal={false} stroke="var(--metrik-border)" strokeDasharray="3 3" />
-                  <XAxis type="number" allowDecimals={false} hide />
-                  <YAxis
-                    type="category"
-                    dataKey="centro"
-                    width={140}
-                    tickLine={false}
-                    axisLine={false}
-                    tickMargin={6}
-                    interval={0}
-                    tick={{ fill: 'var(--metrik-fg-muted)', fontSize: 12 }}
-                  />
-                  <ChartTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="count" radius={[0, 6, 6, 0]} fill="var(--metrik-primary)" maxBarSize={26}>
-                    <LabelList dataKey="count" position="right" className="fill-fg-muted" fontSize={11} />
-                  </Bar>
-                </BarChart>
-              </ChartContainer>
-              <p className="text-xs text-fg-muted mt-2">Haz clic en un centro para abrir su detalle.</p>
+                  <BarChart
+                    data={centrosData}
+                    layout="vertical"
+                    margin={{ top: 0, right: 32, left: 4, bottom: 0 }}
+                    onClick={handleCentroChartClick}
+                    style={{ cursor: "pointer" }}
+                  >
+                    <CartesianGrid
+                      horizontal={false}
+                      stroke="var(--metrik-border)"
+                      strokeDasharray="3 3"
+                    />
+                    <XAxis type="number" allowDecimals={false} hide />
+                    <YAxis
+                      type="category"
+                      dataKey="centro"
+                      width={140}
+                      tickLine={false}
+                      axisLine={false}
+                      tickMargin={6}
+                      interval={0}
+                      tick={{ fill: "var(--metrik-fg-muted)", fontSize: 12 }}
+                    />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Bar
+                      dataKey="count"
+                      radius={[0, 6, 6, 0]}
+                      fill="var(--metrik-primary)"
+                      maxBarSize={26}
+                    >
+                      <LabelList
+                        dataKey="count"
+                        position="right"
+                        className="fill-fg-muted"
+                        fontSize={11}
+                      />
+                    </Bar>
+                  </BarChart>
+                </ChartContainer>
+                <p className="text-xs text-fg-muted mt-2">
+                  Haz clic en un centro para abrir su detalle.
+                </p>
               </div>
             )}
           </Card>
@@ -594,24 +968,32 @@ const GroupsOverviewDashboard: React.FC = () => {
       {/* Listado de grupos */}
       {!isLoading && total > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold text-fg">Listado de grupos por centro</h3>
+          <h3 className="text-sm font-semibold text-fg">
+            Listado de grupos
+          </h3>
           <GroupsTable grupos={grupos} pageSize={10} />
         </div>
       )}
 
       {/* Sheet: resultados de la convocatoria seleccionada */}
-      <Sheet open={!!selectedConv} onOpenChange={(o) => !o && setSelectedConv(null)}>
-        <SheetContent side="right" className="w-full sm:max-w-xl overflow-y-auto">
+      <Sheet
+        open={!!selectedConv}
+        onOpenChange={(o) => !o && setSelectedConv(null)}
+      >
+        <SheetContent
+          side="right"
+          className="w-full sm:max-w-xl overflow-y-auto"
+        >
           <SheetHeader>
             <SheetTitle className="truncate">
               {selectedConv
                 ? `Convocatoria ${selectedConv.numero} de ${selectedConv.anio}`
-                : 'Resultados'}
+                : "Resultados"}
             </SheetTitle>
             <SheetDescription>
               {isLoadingResultados
-                ? 'Cargando resultados…'
-                : `${resultados.length} grupo${resultados.length !== 1 ? 's' : ''} clasificado${resultados.length !== 1 ? 's' : ''}`}
+                ? "Cargando resultados…"
+                : `${resultados.length} grupo${resultados.length !== 1 ? "s" : ""} clasificado${resultados.length !== 1 ? "s" : ""}`}
             </SheetDescription>
           </SheetHeader>
 
@@ -632,7 +1014,7 @@ const GroupsOverviewDashboard: React.FC = () => {
                     {resultadosBreakdown.map((b) => (
                       <Badge
                         key={b.cat}
-                        tone={CATEGORIA_TONE[b.cat] ?? 'neutral'}
+                        tone={CATEGORIA_TONE[b.cat] ?? "neutral"}
                         size="sm"
                       >
                         {b.cat}: {b.count}
@@ -651,13 +1033,19 @@ const GroupsOverviewDashboard: React.FC = () => {
               )
             )}
 
-            {!isLoadingResultados && !resultadosError && resultados.length === 0 && (
-              <EmptyState
-                icon={<span className="material-symbols-outlined text-[28px]">inbox</span>}
-                title="Sin resultados"
-                description="Esta convocatoria no tiene grupos clasificados."
-              />
-            )}
+            {!isLoadingResultados &&
+              !resultadosError &&
+              resultados.length === 0 && (
+                <EmptyState
+                  icon={
+                    <span className="material-symbols-outlined text-[28px]">
+                      inbox
+                    </span>
+                  }
+                  title="Sin resultados"
+                  description="Esta convocatoria no tiene grupos clasificados."
+                />
+              )}
           </div>
         </SheetContent>
       </Sheet>

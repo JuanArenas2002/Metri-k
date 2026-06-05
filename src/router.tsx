@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom'
 import { lazy } from 'react'
 import App from './App'
+import LoginPage from './pages/LoginPage'
 
 // Páginas cargadas bajo demanda (cada una en su propio chunk).
 const GroupsOverviewDashboard      = lazy(() => import('./pages/GroupsOverviewDashboard'))
@@ -37,6 +38,11 @@ const CentrosList                  = lazy(() => import('./pages/CentrosList'))
 const CentroDetail                 = lazy(() => import('./pages/CentroDetail'))
 
 export const router = createBrowserRouter([
+  {
+    // Ruta de autenticación · pantalla completa, fuera del layout con sidebar.
+    path: '/login',
+    element: <LoginPage />
+  },
   {
     path: '/',
     element: <App />,
