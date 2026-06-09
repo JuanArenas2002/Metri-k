@@ -12,6 +12,19 @@ import type {
   CentroInput,
   AsociarGruposResult,
 } from '../types';
+import type {
+  AuthorGroup,
+  LinkAuthorsResult,
+  UnlinkAuthorsResult,
+  AuthorInventoryResponse,
+  AuthorPublication,
+  Coauthor,
+  SharedPublicationsResponse,
+  SourcePublicationsResponse,
+  IdsCoverage,
+  DuplicateGroup,
+  SimilarAuthor,
+} from '../types/authors';
 
 /**
  * Params aceptados por GET /revistas/filtrar.
@@ -95,9 +108,20 @@ const axiosInstance: AxiosInstance = axios.create({
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
+    // Deja pasar las cancelaciones (AbortController) sin convertirlas en error real.
+    if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+      throw error;
+    }
     if (error.response) {
-      // Server responded with error status
-      throw new Error(`API Error: ${error.response.status} ${error.response.statusText || error.message}`);
+      // Prioriza el `detail` de FastAPI ({"detail": "..."}); cae a un mensaje genérico.
+      const detail = error.response.data?.detail;
+      const msg = typeof detail === 'string' && detail
+        ? detail
+        : `API Error: ${error.response.status} ${error.response.statusText || error.message}`;
+      const err = new Error(msg) as Error & { status?: number; detail?: unknown };
+      err.status = error.response.status;
+      err.detail = detail;
+      throw err;
     } else if (error.request) {
       // Request was made but no response
       throw new Error('No response from server');
@@ -450,12 +474,188 @@ export const api = {
     return response.data;
   },
 
+  // ── Identidad Unificada de Autores ──────────────────────────────────────────
+
   /**
-   * Get author IDs coverage statistics
-   * Returns counts of authors with each external identifier
+   * Grupo de identidad de un autor. Resuelve al PRINCIPAL aunque se pase un
+   * id secundario. Devuelve principal + perfiles vinculados + IDs externos
+   * agregados del grupo. GET /authors/id/{id}/group
    */
-  async getAuthorIdsCoverage() {
-    const response = await axiosInstance.get('/authors/ids-coverage');
+  async getAuthorGroup(authorId: string | number, signal?: AbortSignal): Promise<AuthorGroup> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/group`, { signal });
+    return response.data;
+  },
+
+  /**
+   * Vincula perfiles secundarios a un principal (no destructivo, reversible).
+   * POST /authors/link. Errores 400/404 llegan con su `detail` (ver interceptor).
+   */
+  async linkAuthors(primaryId: number, linkIds: number[]): Promise<LinkAuthorsResult> {
+    const response = await axiosInstance.post('/authors/link', {
+      primary_id: primaryId,
+      link_ids: linkIds,
+    });
+    return response.data;
+  },
+
+  /**
+   * Revierte la vinculación de uno o más perfiles. POST /authors/unlink.
+   */
+  async unlinkAuthors(authorIds: number[]): Promise<UnlinkAuthorsResult> {
+    const response = await axiosInstance.post('/authors/unlink', {
+      author_ids: authorIds,
+    });
+    return response.data;
+  },
+
+  /**
+   * Inventario del autor con toggle de consolidación.
+   * include_linked=false (default) → solo el perfil consultado.
+   * include_linked=true  → consolida todo el grupo; `author` = perfil principal.
+   * GET /authors/inventory?author_id=...
+   */
+  async getAuthorInventoryGroup(
+    authorId: string | number,
+    params?: {
+      include_linked?: boolean;
+      limit?: number;
+      offset?: number;
+      year?: number;
+      publication_type?: string;
+      source?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<AuthorInventoryResponse> {
+    const response = await axiosInstance.get('/authors/inventory', {
+      params: { author_id: authorId, ...params },
+      signal,
+    });
+    return response.data;
+  },
+
+  /**
+   * Publicaciones del autor con toggle de consolidación.
+   * GET /authors/id/{id}/publications
+   */
+  async getAuthorPublications(
+    authorId: string | number,
+    params?: {
+      include_linked?: boolean;
+      limit?: number;
+      offset?: number;
+      year?: number;
+      publication_type?: string;
+      source?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<AuthorPublication[]> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/publications`, {
+      params,
+      signal,
+    });
+    return response.data;
+  },
+
+  /**
+   * Coautores — SIEMPRE consolidados por persona (cada coautor aparece una vez,
+   * su perfil principal). include_linked solo amplía las pubs del autor consultado.
+   * GET /authors/{id}/coauthors
+   */
+  async getAuthorCoauthors(
+    authorId: string | number,
+    params?: { include_linked?: boolean; limit?: number },
+    signal?: AbortSignal,
+  ): Promise<Coauthor[]> {
+    const response = await axiosInstance.get(`/authors/${authorId}/coauthors`, {
+      params,
+      signal,
+    });
+    return response.data;
+  },
+
+  /**
+   * Publicaciones compartidas entre varias personas — SIEMPRE por persona.
+   * Cada author_id se resuelve a su persona (acepta ids secundarios).
+   * GET /authors/shared-publications?author_ids=1,2,3
+   */
+  async getSharedPublications(
+    params: {
+      author_ids: number[] | string;
+      match_type?: 'all' | 'any';
+      page?: number;
+      page_size?: number;
+      year_from?: number;
+      year_to?: number;
+      publication_type?: string;
+    },
+    signal?: AbortSignal,
+  ): Promise<SharedPublicationsResponse> {
+    const { author_ids, ...rest } = params;
+    const ids = Array.isArray(author_ids) ? author_ids.join(',') : author_ids;
+    const response = await axiosInstance.get('/authors/shared-publications', {
+      params: { author_ids: ids, ...rest },
+      signal,
+    });
+    return response.data;
+  },
+
+  /**
+   * Publicaciones por fuente — SIEMPRE consolidado.
+   * GET /authors/{id}/source-publications
+   */
+  async getAuthorSourcePublications(
+    authorId: string | number,
+    params?: { year_from?: number; year_to?: number; publication_type?: string },
+    signal?: AbortSignal,
+  ): Promise<SourcePublicationsResponse> {
+    const response = await axiosInstance.get(`/authors/${authorId}/source-publications`, {
+      params,
+      signal,
+    });
+    return response.data;
+  },
+
+  /**
+   * Cobertura de IDs.
+   * include_linked=true (DEFAULT) → cuenta personas (grupos colapsados).
+   * include_linked=false → conteo crudo por fila Author (auditoría).
+   * GET /authors/ids-coverage
+   */
+  async getAuthorIdsCoverage(params?: { include_linked?: boolean }): Promise<IdsCoverage> {
+    const response = await axiosInstance.get('/authors/ids-coverage', { params });
+    return response.data;
+  },
+
+  /**
+   * Candidatos a vincular: grupos de posibles duplicados.
+   * GET /authors/duplicates
+   */
+  async getAuthorDuplicates(
+    params?: {
+      min_group_size?: number;
+      only_institutional?: boolean;
+      page?: number;
+      page_size?: number;
+    },
+    signal?: AbortSignal,
+  ): Promise<DuplicateGroup[] | { items: DuplicateGroup[]; total?: number; page?: number; page_size?: number }> {
+    const response = await axiosInstance.get('/authors/duplicates', { params, signal });
+    return response.data;
+  },
+
+  /**
+   * Candidatos a vincular: autores similares a uno dado.
+   * GET /authors/id/{id}/similar
+   */
+  async getSimilarAuthors(
+    authorId: string | number,
+    params?: { threshold?: number; limit?: number },
+    signal?: AbortSignal,
+  ): Promise<SimilarAuthor[]> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/similar`, {
+      params,
+      signal,
+    });
     return response.data;
   },
 

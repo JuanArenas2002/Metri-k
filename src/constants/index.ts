@@ -119,6 +119,18 @@ export const SIDEBAR_ITEMS = [
           { id: 'etl-scimago-scraper', label: 'SCImago Scraper', icon: 'travel_explore', href: '/procedimientos/revistas/scimago-scraper' },
         ],
       },
+      {
+        id: 'proc-autores',
+        label: 'Autores',
+        icon: 'badge',
+        href: '/procedimientos/autores',
+        children: [
+          { id: 'autores-identidad', label: 'Identidad', icon: 'fingerprint', href: '/procedimientos/autores/identidad' },
+          { id: 'autores-vinculacion', label: 'Vinculación', icon: ICONS.LINK, href: '/procedimientos/autores/vinculacion' },
+          { id: 'autores-colaboracion', label: 'Colaboración', icon: 'hub', href: '/procedimientos/autores/colaboracion' },
+          { id: 'autores-cobertura', label: 'Cobertura de IDs', icon: 'shield_person', href: '/procedimientos/autores/cobertura' },
+        ],
+      },
     ],
   },
 ] as const;
