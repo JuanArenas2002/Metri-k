@@ -33,22 +33,28 @@ export const useRevistaSearch = (): UseRevistaSearchResult => {
       }
       setLoading(true);
       setError(null);
-      try {
-        const data = await api.searchRevistas(q);
-        const validIssn = (v?: string) => {
-          if (!v) return false;
-          const t = v.trim();
-          return t !== '' && t !== '-' && t.toLowerCase() !== 'n/a';
-        };
-        const todos: RevistaSearchItem[] = data.resultados ?? [];
-        const conIssn = todos.filter(r => validIssn(r.issn_print) || validIssn(r.eissn));
-        setResultados(conIssn.length > 0 ? conIssn : todos);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Error al buscar');
-        setResultados([]);
-      } finally {
-        setLoading(false);
+      const validIssn = (v?: string) => {
+        if (!v) return false;
+        const t = v.trim();
+        return t !== '' && t !== '-' && t.toLowerCase() !== 'n/a';
+      };
+      let lastErr: unknown;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        if (attempt > 0) await new Promise(res => setTimeout(res, 800));
+        try {
+          const data = await api.searchRevistas(q);
+          const todos: RevistaSearchItem[] = data.resultados ?? [];
+          const conIssn = todos.filter(r => validIssn(r.issn_print) || validIssn(r.eissn));
+          setResultados(conIssn.length > 0 ? conIssn : todos);
+          setLoading(false);
+          return;
+        } catch (err) {
+          lastErr = err;
+        }
       }
+      setError(lastErr instanceof Error ? lastErr.message : 'Error al buscar');
+      setResultados([]);
+      setLoading(false);
     }, DEBOUNCE_MS)
   );
 
