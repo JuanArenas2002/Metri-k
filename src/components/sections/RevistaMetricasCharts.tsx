@@ -7,19 +7,26 @@ import type { RevistaMetricaAnual } from '../../types';
 
 const CUARTIL_NUM: Record<string, number> = { Q1: 4, Q2: 3, Q3: 2, Q4: 1 };
 
-// Colores pastel fijos estilo ranking académico (Q1 mejor → Q4 peor)
+// Colores pastel modo claro
 const Q_FILL: Record<string, string> = {
-  Q1: '#d6f4ea',  // teal-100 — igual al badge success de metrik
+  Q1: '#d6f4ea',
   Q2: '#cce3f5',
   Q3: '#fdeaa8',
   Q4: '#f4cccc',
 };
-const Q_TEXT: Record<string, string> = {
-  Q1: '#1ea486',  // teal-600
-  Q2: '#1e4e8c',
-  Q3: '#7c5a00',
-  Q4: '#8c2a2a',
+// Colores para modo oscuro: mismos matices pero con luminosidad media
+const Q_FILL_DARK: Record<string, string> = {
+  Q1: '#239e74',
+  Q2: '#2f67b5',
+  Q3: '#a87f20',
+  Q4: '#a83e3e',
 };
+function isDarkMode(): boolean {
+  return document.documentElement.classList.contains('dark');
+}
+function qFills(): Record<string, string> {
+  return isDarkMode() ? Q_FILL_DARK : Q_FILL;
+}
 
 /**
  * Paleta de gráficos leída directamente de los tokens oficiales `--metrik-*`
@@ -206,7 +213,7 @@ export const SJRChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }) =>
 
   return (
     <ChartCard title="Evolución SJR" filename="evolucion-sjr" chartRef={ref}>
-      <div ref={ref} style={{ height: 280, width: '100%' }} />
+      <div ref={ref} style={{ height: 300, width: '100%' }} />
     </ChartCard>
   );
 };
@@ -245,6 +252,7 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
     ref,
     (t) => {
       if (empty) return null;
+      const fills = qFills();
       return {
         tooltip: {
           backgroundColor: t.fg,
@@ -256,7 +264,7 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
             return (
               `<div style="font-weight:bold;margin-bottom:4px">${categorias[y]}</div>` +
               `<div>Año: <strong>${sortedYears[x]}</strong></div>` +
-              `<div>Cuartil: <strong style="color:${Q_FILL[q] ?? t.fgMuted}">${q}</strong></div>`
+              `<div>Cuartil: <strong>${q}</strong></div>`
             );
           },
         },
@@ -264,7 +272,7 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
         xAxis: {
           type: 'category',
           data: sortedYears.map(String),
-          splitArea: { show: true, areaStyle: { color: ['rgba(255,255,255,0.4)', 'rgba(0,0,0,0.02)'] } },
+          splitArea: { show: true, areaStyle: { color: isDarkMode() ? ['rgba(255,255,255,0.06)', 'rgba(0,0,0,0.06)'] : ['rgba(255,255,255,0.5)', 'rgba(0,0,0,0.02)'] } },
           axisLabel: { color: t.fgMuted, fontSize: 11 },
           axisLine: { lineStyle: { color: t.border } },
           axisTick: { show: false },
@@ -272,7 +280,7 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
         yAxis: {
           type: 'category',
           data: categorias,
-          splitArea: { show: true, areaStyle: { color: ['rgba(255,255,255,0.4)', 'rgba(0,0,0,0.02)'] } },
+          splitArea: { show: true, areaStyle: { color: isDarkMode() ? ['rgba(255,255,255,0.06)', 'rgba(0,0,0,0.06)'] : ['rgba(255,255,255,0.5)', 'rgba(0,0,0,0.02)'] } },
           axisLabel: {
             color: t.fgMuted,
             fontSize: 11,
@@ -288,6 +296,7 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
         visualMap: {
           type: 'piecewise',
           show: true,
+          inverse: true,
           orient: 'horizontal',
           top: 6,
           left: 'center',
@@ -297,10 +306,10 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
           textGap: 5,
           textStyle: { fontSize: 11, color: t.fgMuted },
           pieces: [
-            { min: 3.5, max: 4.5, label: 'Q1', color: Q_FILL.Q1 },
-            { min: 2.5, max: 3.5, label: 'Q2', color: Q_FILL.Q2 },
-            { min: 1.5, max: 2.5, label: 'Q3', color: Q_FILL.Q3 },
-            { min: 0.5, max: 1.5, label: 'Q4', color: Q_FILL.Q4 },
+            { min: 0.5, max: 1.5, label: 'Q4', color: fills.Q4 },
+            { min: 1.5, max: 2.5, label: 'Q3', color: fills.Q3 },
+            { min: 2.5, max: 3.5, label: 'Q2', color: fills.Q2 },
+            { min: 3.5, max: 4.5, label: 'Q1', color: fills.Q1 },
           ],
         },
         series: [
@@ -435,7 +444,7 @@ export const DocsChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }) =
 
   return (
     <ChartCard title="Producción y Citas" filename="produccion-y-citas" chartRef={ref}>
-      <div ref={ref} style={{ height: 320, width: '100%' }} />
+      <div ref={ref} style={{ height: 300, width: '100%' }} />
     </ChartCard>
   );
 };

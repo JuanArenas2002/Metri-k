@@ -468,7 +468,7 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
                     ? data.indizaciones
                     : (data.indizaciones as string).split(/(?<=[a-z\d\)])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/)
                   ).map((idx, i) => (
-                    <li key={i} className="flex items-start gap-1.5 text-fg-muted">
+                    <li key={i} className="flex items-start gap-1.5 text-fg">
                       <span className="mt-1.5 flex-shrink-0 w-1 h-1 rounded-full bg-fg-muted" />
                       {idx.trim()}
                     </li>
