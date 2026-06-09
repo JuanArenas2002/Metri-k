@@ -34,7 +34,7 @@ export default function EtlLatindexPage() {
       ]}
       steps={[
         'Obtener el archivo Excel del catálogo Latindex — generado previamente mediante scraping de latindex.org.',
-        'Verificar que la hoja activa contenga las columnas con dos puntos al final (ej. "ISSN:", "País:").',
+        'Subir el archivo tal como fue descargado, sin renombrarlo ni moverlo a una carpeta específica.',
         'Seleccionar el archivo usando el área de carga de la izquierda.',
         'Hacer clic en "Ejecutar ETL". El proceso corre en segundo plano y al terminar aparece una notificación con el resultado.',
       ]}

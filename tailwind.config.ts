@@ -48,10 +48,6 @@ const config: Config = {
         'warning-fg':        'var(--metrik-warning)',
         'danger-fg':         'var(--metrik-danger)',
 
-        info:                'var(--metrik-primary)',
-        'info-soft':         'var(--metrik-primary-soft)',
-        'info-fg':           'var(--metrik-primary)',
-
         // Chart palette → mapped onto the Metrik primitive ramps.
         'chart-1': 'var(--metrik-teal-500)',
         'chart-2': 'var(--metrik-coral-500)',

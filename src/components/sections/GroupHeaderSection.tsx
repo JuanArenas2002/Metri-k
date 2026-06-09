@@ -429,7 +429,7 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                 <SectionBlock label="Líneas de investigación" count={group.researchLines.length}>
                   <Stack direction="row" wrap className="gap-1.5">
                     {group.researchLines.map((line, i) => (
-                      <Badge key={i} tone="neutral" size="sm">
+                      <Badge key={i} tone="success" size="sm">
                         {line}
                       </Badge>
                     ))}
