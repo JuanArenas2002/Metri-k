@@ -35,8 +35,7 @@ export default function EtlScimagoPage() {
       ]}
       steps={[
         'Acceder a scimagojr.com y descargar el CSV del año que deseas importar desde la opción "Download data".',
-        'Verificar que el delimitador sea punto y coma (;) y que la codificación sea UTF-8 o Latin-1.',
-        'No renombrar el archivo — el servidor detecta el año a partir del nombre (ej. scimagojr_2026.csv). Si el nombre no contiene un año, el ETL rechazará el archivo.',
+        'Subir el archivo tal como fue descargado. El sistema detecta el año automáticamente a partir del nombre del archivo (debe contener 4 dígitos, ej. scimagojr_2025.csv). Si el nombre no contiene un año, el ETL rechazará el archivo.',
         'Seleccionar el archivo CSV usando el área de carga de la izquierda.',
         'Hacer clic en "Ejecutar ETL". Para cargar múltiples años, repetir el proceso con cada archivo.',
         'Al terminar aparece una notificación con el total de registros guardados y errores.',

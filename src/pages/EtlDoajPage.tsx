@@ -34,7 +34,7 @@ export default function EtlDoajPage() {
       ]}
       steps={[
         'Acceder a doaj.org/csv y descargar el CSV completo de todas las revistas.',
-        'Verificar que el archivo esté codificado en UTF-8 con BOM (utf-8-sig) — es la codificación por defecto de DOAJ.',
+        'Subir el archivo tal como fue descargado, sin renombrarlo. El CSV de DOAJ viene en UTF-8 con BOM, que es la codificación esperada por el sistema.',
         'Seleccionar el archivo CSV usando el área de carga de la izquierda.',
         'Hacer clic en "Ejecutar ETL". Este proceso es sincrónico y devuelve el resultado inmediatamente.',
       ]}

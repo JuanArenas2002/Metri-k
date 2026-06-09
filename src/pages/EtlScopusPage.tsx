@@ -33,7 +33,7 @@ export default function EtlScopusPage() {
       ]}
       steps={[
         'Descargar el archivo "Scopus Sources" desde el portal de Scopus — sección "Source List" (acceso institucional requerido). Formato .xlsx.',
-        'Verificar que la hoja activa del Excel se llame "Scopus Sources {Mes}. {Año}" (ej. "Scopus Sources Mar. 2026").',
+        'Subir el archivo tal como fue descargado, sin renombrarlo. El sistema detecta automáticamente la hoja correcta (cualquier hoja cuyo nombre empiece con "Scopus Sources").',
         'Seleccionar el archivo usando el área de carga de la izquierda.',
         'Hacer clic en "Ejecutar ETL". El proceso corre en segundo plano y puede tardar varios minutos.',
         'Al terminar aparece una notificación con el total de registros guardados y errores.',
