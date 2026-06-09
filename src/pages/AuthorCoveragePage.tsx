@@ -1,5 +1,16 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  BarChart,
+  Bar,
+  Cell,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  LabelList,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import {
   Card,
   Spinner,
@@ -142,7 +153,31 @@ export default function AuthorCoveragePage() {
   );
 }
 
-/* ── inline SVG horizontal bar chart (descargable como PNG) ─────────────── */
+/* ── chart de barras horizontales (recharts · SVG, descargable como PNG) ── */
+
+interface ChartDatum {
+  label: string;
+  count: number;
+  pct: number;
+  color: string;
+}
+
+function CoverageTooltip({ active, payload, unit }: {
+  active?: boolean;
+  payload?: Array<{ payload: ChartDatum }>;
+  unit: string;
+}) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0].payload;
+  return (
+    <div className="rounded-lg border border-border bg-surface px-3 py-2 shadow-lg text-xs">
+      <p className="font-semibold text-fg">{d.label}</p>
+      <p className="text-fg-muted mt-0.5">
+        <span className="font-bold text-fg">{d.count.toLocaleString()}</span> {unit} · {d.pct.toFixed(1)}%
+      </p>
+    </div>
+  );
+}
 
 function CoverageBarChart({
   data,
@@ -155,51 +190,61 @@ function CoverageBarChart({
   total: number;
   unit: string;
 }) {
-  const rowH = 38;
-  const gap = 10;
-  const labelW = 130;
-  const valueW = 70;
-  const top = 8;
-  const bottom = 8;
-  const chartW = 760;
-  const trackW = chartW - labelW - valueW;
-  const height = top + bottom + rows.length * rowH + (rows.length - 1) * gap;
-
-  const items = rows.map((r) => {
-    const count = (data[r.key] as number) ?? 0;
-    const pct = total > 0 ? (count / total) * 100 : 0;
-    return { ...r, count, pct };
-  });
+  const chartData = useMemo<ChartDatum[]>(
+    () =>
+      rows.map((r) => {
+        const count = (data[r.key] as number) ?? 0;
+        return {
+          label: r.label,
+          count,
+          pct: total > 0 ? (count / total) * 100 : 0,
+          color: r.color,
+        };
+      }),
+    [data, rows, total],
+  );
 
   return (
-    <svg
-      viewBox={`0 0 ${chartW} ${height}`}
-      width="100%"
-      role="img"
-      aria-label={`Cobertura de identificadores por plataforma (${unit})`}
-      style={{ fontFamily: 'sans-serif' }}
-    >
-      <rect x="0" y="0" width={chartW} height={height} fill="#ffffff" />
-      {items.map((it, i) => {
-        const y = top + i * (rowH + gap);
-        const barH = rowH - 14;
-        const barY = y + 7;
-        const w = Math.max((it.pct / 100) * trackW, it.count > 0 ? 3 : 0);
-        return (
-          <g key={String(it.key)}>
-            <text x={labelW - 12} y={y + rowH / 2} textAnchor="end" dominantBaseline="middle"
-              fontSize="13" fontWeight="500" fill="#334155">
-              {it.label}
-            </text>
-            <rect x={labelW} y={barY} width={trackW} height={barH} rx="5" fill="#f1f5f9" />
-            <rect x={labelW} y={barY} width={w} height={barH} rx="5" fill={it.color} />
-            <text x={labelW + trackW + valueW - 8} y={y + rowH / 2} textAnchor="end" dominantBaseline="middle"
-              fontSize="12" fontWeight="600" fill="#0f172a">
-              {it.count.toLocaleString()} · {Math.round(it.pct)}%
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <ResponsiveContainer width="100%" height={rows.length * 46 + 24}>
+      <BarChart
+        layout="vertical"
+        data={chartData}
+        margin={{ top: 4, right: 64, bottom: 4, left: 8 }}
+        barCategoryGap="28%"
+      >
+        <CartesianGrid horizontal={false} stroke="#e2e8f0" strokeDasharray="3 3" />
+        <XAxis
+          type="number"
+          domain={[0, 100]}
+          tickFormatter={(v) => `${v}%`}
+          tick={{ fill: '#64748b', fontSize: 11 }}
+          axisLine={{ stroke: '#e2e8f0' }}
+          tickLine={false}
+        />
+        <YAxis
+          type="category"
+          dataKey="label"
+          width={120}
+          tick={{ fill: '#334155', fontSize: 12 }}
+          axisLine={false}
+          tickLine={false}
+        />
+        <RechartsTooltip
+          cursor={{ fill: 'rgba(148,163,184,0.12)' }}
+          content={<CoverageTooltip unit={unit} />}
+        />
+        <Bar dataKey="pct" radius={[0, 5, 5, 0]} isAnimationActive>
+          {chartData.map((d) => (
+            <Cell key={d.label} fill={d.color} />
+          ))}
+          <LabelList
+            dataKey="count"
+            position="right"
+            formatter={(v: number) => v.toLocaleString()}
+            style={{ fill: '#0f172a', fontSize: 11, fontWeight: 600 }}
+          />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
   );
 }
