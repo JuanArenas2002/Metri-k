@@ -36,6 +36,11 @@ const EtlIssnPortalPage            = lazy(() => import('./pages/EtlIssnPortalPag
 const EtlScimagoScraperPage        = lazy(() => import('./pages/EtlScimagoScraperPage'))
 const CentrosList                  = lazy(() => import('./pages/CentrosList'))
 const CentroDetail                 = lazy(() => import('./pages/CentroDetail'))
+const AutoresIndexPage             = lazy(() => import('./pages/AutoresIndexPage'))
+const AuthorIdentityPage           = lazy(() => import('./pages/AuthorIdentityPage'))
+const AuthorLinkingPage            = lazy(() => import('./pages/AuthorLinkingPage'))
+const AuthorCollaborationPage      = lazy(() => import('./pages/AuthorCollaborationPage'))
+const AuthorCoveragePage           = lazy(() => import('./pages/AuthorCoveragePage'))
 
 export const router = createBrowserRouter([
   {
@@ -174,6 +179,26 @@ export const router = createBrowserRouter([
       {
         path: 'procedimientos/revistas/scimago-scraper',
         element: <EtlScimagoScraperPage />
+      },
+      {
+        path: 'procedimientos/autores',
+        element: <AutoresIndexPage />
+      },
+      {
+        path: 'procedimientos/autores/identidad',
+        element: <AuthorIdentityPage />
+      },
+      {
+        path: 'procedimientos/autores/vinculacion',
+        element: <AuthorLinkingPage />
+      },
+      {
+        path: 'procedimientos/autores/colaboracion',
+        element: <AuthorCollaborationPage />
+      },
+      {
+        path: 'procedimientos/autores/cobertura',
+        element: <AuthorCoveragePage />
       },
       {
         path: '*',
