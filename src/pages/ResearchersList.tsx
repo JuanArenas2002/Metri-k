@@ -8,6 +8,8 @@ import {
   Skeleton,
   EmptyState,
   Alert,
+  AlertTitle,
+  AlertDescription,
   ToggleGroup,
   ToggleGroupItem,
   Table,
@@ -23,7 +25,18 @@ import { platformUrl } from '../config/externalLinks';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import Drawer from '../components/ui/Drawer';
 import AuthorIdsCoverageWidget from '../components/sections/AuthorIdsCoverageWidget';
-import { FiUserPlus, FiCheckCircle, FiAlertCircle, FiExternalLink, FiBarChart2 } from 'react-icons/fi';
+
+/** Icono Material Symbols (reemplaza react-icons en esta vista). */
+const MS: React.FC<{ name: string; size?: number; className?: string; fill?: boolean }> = ({
+  name, size = 16, className, fill,
+}) => (
+  <span
+    className={`material-symbols-outlined ${className ?? ''}`}
+    style={fill ? { fontSize: size, fontVariationSettings: "'FILL' 1" } : { fontSize: size }}
+  >
+    {name}
+  </span>
+);
 
 // ── Avatar palette (cycles through Metrik brand ramps) ──────────────────────────
 const AVATAR_CLASS = [
@@ -170,7 +183,7 @@ function ResearcherCard({ author, onClick }: { author: Author; onClick: () => vo
 function ResearcherRow({ author, onClick }: { author: Author; onClick: () => void }) {
   return (
     <TableRow onClick={onClick} className="cursor-pointer group">
-      <TableCell>
+      <TableCell label="Investigador">
         <div className="flex items-center gap-4">
           <span
             className={`w-10 h-10 rounded-xl flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 ${avatarClass(author.id)}`}
@@ -190,13 +203,13 @@ function ResearcherRow({ author, onClick }: { author: Author; onClick: () => voi
           </div>
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell label="Productos">
         <span className="text-sm font-medium font-mono tabular-nums text-fg">{author.pub_count}</span>
       </TableCell>
-      <TableCell className="text-xs font-mono text-fg-muted">
+      <TableCell label="ORCID" className="text-xs font-mono text-fg-muted">
         {author.orcid ? author.orcid.replace('https://orcid.org/', '') : '—'}
       </TableCell>
-      <TableCell>
+      <TableCell label="Identificadores">
         <div className="flex flex-wrap gap-1.5">
           <PlatformLinks author={author} />
         </div>
@@ -293,7 +306,7 @@ export default function ResearchersList() {
               <Button
                 variant="secondary"
                 onClick={() => setShowCoverageDrawer(true)}
-                leftIcon={<FiBarChart2 size={15} />}
+                leftIcon={<MS name="bar_chart" />}
               >
                 Cobertura
               </Button>
@@ -302,7 +315,7 @@ export default function ResearchersList() {
             <Button
               variant="primary"
               onClick={() => setShowAdd(true)}
-              leftIcon={<FiUserPlus size={15} />}
+              leftIcon={<MS name="person_add" />}
             >
               Agregar investigador
             </Button>
@@ -354,8 +367,8 @@ export default function ResearchersList() {
         {/* Error */}
         {error && (
           <Alert tone="danger">
-            <span className="font-medium">Error al cargar investigadores</span>
-            <span className="block text-xs mt-0.5 opacity-90">{error}</span>
+            <AlertTitle>Error al cargar investigadores</AlertTitle>
+            <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
@@ -383,7 +396,7 @@ export default function ResearchersList() {
             }`}
           >
             <div className="overflow-x-auto">
-              <Table className="min-w-[560px]">
+              <Table stackable className="sm:min-w-[560px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Investigador</TableHead>
@@ -460,7 +473,7 @@ export default function ResearchersList() {
               )}
               {orcidValid && (
                 <p className="text-[11px] text-success mt-1 flex items-center gap-1">
-                  <FiCheckCircle size={11} /> ORCID válido
+                  <MS name="check_circle" size={12} /> ORCID válido
                 </p>
               )}
             </div>
@@ -480,8 +493,8 @@ export default function ResearchersList() {
             </div>
 
             {addStatus === 'error' && addError && (
-              <Alert tone="danger" icon={<FiAlertCircle size={15} />}>
-                {addError}
+              <Alert tone="danger">
+                <AlertDescription>{addError}</AlertDescription>
               </Alert>
             )}
 
@@ -491,7 +504,7 @@ export default function ResearchersList() {
               onClick={handleAdd}
               disabled={!orcidValid || addStatus === 'loading'}
               loading={addStatus === 'loading'}
-              leftIcon={addStatus !== 'loading' ? <FiUserPlus size={15} /> : undefined}
+              leftIcon={addStatus !== 'loading' ? <MS name="person_add" /> : undefined}
             >
               {addStatus === 'loading'
                 ? 'Extrayendo información…'
@@ -515,7 +528,7 @@ export default function ResearchersList() {
           addResult && (
             <div className="space-y-4">
               <div className="flex items-center gap-3 p-4 bg-success-soft rounded-lg">
-                <FiCheckCircle size={22} className="text-success flex-shrink-0" />
+                <MS name="check_circle" size={22} className="text-success flex-shrink-0" />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-fg truncate">{addResult.authorName}</p>
                   <p className="text-[11px] text-fg-muted">
@@ -583,7 +596,7 @@ export default function ResearchersList() {
                       handleCloseAdd();
                       navigate(`/investigador/${addResult.authorId}`);
                     }}
-                    leftIcon={<FiExternalLink size={14} />}
+                    leftIcon={<MS name="open_in_new" />}
                   >
                     Ver perfil del investigador
                   </Button>

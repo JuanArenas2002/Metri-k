@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { Button, Card } from '@juanarenas31/metrik-ui';
+import { Button, Card, MetrikLogo } from '@juanarenas31/metrik-ui';
 
 export default function NotFound() {
   const navigate = useNavigate();
@@ -25,9 +25,9 @@ export default function NotFound() {
           Volver al inicio
         </Button>
 
-        <p className="mt-8 text-[10px] uppercase tracking-widest font-bold text-fg-subtle">
-          METRI-K · Research Analytics
-        </p>
+        <div className="mt-8 flex justify-center">
+          <MetrikLogo variant="wordmark" size="sm" />
+        </div>
       </Card>
     </div>
   );

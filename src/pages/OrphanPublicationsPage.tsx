@@ -1,65 +1,262 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { api } from '../services/api';
-import type { PublicationRead, PublicationsPaginatedResponse } from '../types';
 import {
-  FiArrowLeft,
-  FiAlertCircle,
-  FiCheckCircle,
-  FiLoader,
-  FiRefreshCw,
-  FiLink,
-  FiExternalLink,
-  FiX,
-  FiZap,
-  FiChevronLeft,
-  FiChevronRight,
-} from 'react-icons/fi';
-
-// ── Constants ──────────────────────────────────────────────────────────────────
-
-const ESTADO_CONFIG: Record<string, { bg: string; text: string; border: string }> = {
-  Avalado:   { bg: 'bg-emerald-50', text: 'text-emerald-700', border: 'border-emerald-200' },
-  Revisión:  { bg: 'bg-amber-50',   text: 'text-amber-700',   border: 'border-amber-200' },
-  Rechazado: { bg: 'bg-red-50',     text: 'text-red-700',     border: 'border-red-200' },
-};
+  Button,
+  Badge,
+  Card,
+  Spinner,
+  Alert,
+  AlertTitle,
+  AlertDescription,
+  EmptyState,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationPrevious,
+  PaginationNext,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  toast,
+} from '@juanarenas31/metrik-ui';
+import { api } from '../services/api';
+import type {
+  PublicationRead,
+  PublicationsPaginatedResponse,
+  RealignSourcesResult,
+} from '../types';
 
 const PAGE_SIZE = 20;
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+/* ── Badges ───────────────────────────────────────────────────────────────── */
+
+type BadgeTone = 'success' | 'warning' | 'danger' | 'neutral';
+
+const ESTADO_TONE: Record<string, BadgeTone> = {
+  Avalado: 'success',
+  Revisión: 'warning',
+  Rechazado: 'danger',
+};
 
 const EstadoBadge: React.FC<{ estado?: string | null }> = ({ estado }) => {
-  const cfg = estado ? (ESTADO_CONFIG[estado] ?? null) : null;
-  if (!cfg || !estado) {
-    return (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-400 border border-slate-200">
-        Sin estado
-      </span>
-    );
-  }
+  if (!estado) return <Badge tone="neutral" size="sm">Sin estado</Badge>;
+  return <Badge tone={ESTADO_TONE[estado] ?? 'neutral'} size="sm">{estado}</Badge>;
+};
+
+const DoiBadge: React.FC<{ doi?: string | null }> = ({ doi }) =>
+  doi ? (
+    <Badge tone="success" size="sm" className="gap-1">
+      <span className="material-symbols-outlined text-[12px]">link</span> Con DOI
+    </Badge>
+  ) : (
+    <Badge tone="neutral" size="sm">Sin DOI</Badge>
+  );
+
+/* ── Acción de mantenimiento · Recuperar publicaciones sin fuente ───────────── */
+
+const RealignSourcesAction: React.FC<{ onApplied: () => void }> = ({ onApplied }) => {
+  const [open, setOpen] = useState(false);
+  const [preview, setPreview] = useState<RealignSourcesResult | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const runPreview = async () => {
+    setOpen(true);
+    setPreview(null);
+    setErr(null);
+    setPreviewing(true);
+    try {
+      setPreview(await api.realignSourcesByDoi(true));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'No se pudo previsualizar');
+    } finally {
+      setPreviewing(false);
+    }
+  };
+
+  const apply = async () => {
+    setApplying(true);
+    setErr(null);
+    try {
+      const res = await api.realignSourcesByDoi(false);
+      toast.success(
+        `Listo: ${res.empty_publications_recovered} publicaciones recuperadas, ${res.total_relinked} registros realineados.`,
+        { duration: 7000 },
+      );
+      setOpen(false);
+      setPreview(null);
+      onApplied();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'No se pudo aplicar la realineación';
+      setErr(msg);
+      toast.error(msg);
+    } finally {
+      setApplying(false);
+    }
+  };
+
+  const sources = preview ? Object.entries(preview.relinked_by_source) : [];
+  const nothingToDo = !!preview && preview.total_relinked === 0;
+
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium border ${cfg.bg} ${cfg.text} ${cfg.border}`}>
-      {estado}
-    </span>
+    <>
+      <Button
+        variant="outline"
+        onClick={runPreview}
+        leftIcon={<span className="material-symbols-outlined text-[16px]">healing</span>}
+      >
+        Recuperar publicaciones sin fuente
+      </Button>
+
+      <Dialog open={open} onOpenChange={(o) => { if (!applying) setOpen(o); }}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Recuperar publicaciones sin fuente</DialogTitle>
+            <DialogDescription>
+              Re-vincula registros de fuente al canónico correcto por DOI exacto. Operación idempotente:
+              previsualiza el impacto antes de aplicar.
+            </DialogDescription>
+          </DialogHeader>
+
+          {previewing ? (
+            <div className="flex flex-col items-center justify-center gap-3 py-10">
+              <Spinner size="lg" />
+              <p className="text-sm text-fg-muted">Calculando previsualización…</p>
+            </div>
+          ) : err && !preview ? (
+            <Alert tone="danger">
+              <AlertTitle>No se pudo previsualizar</AlertTitle>
+              <AlertDescription>{err}</AlertDescription>
+            </Alert>
+          ) : nothingToDo ? (
+            <EmptyState
+              icon={<span className="material-symbols-outlined text-[28px] text-success">task_alt</span>}
+              title="No hay publicaciones por recuperar"
+              description="Ningún registro de fuente requiere realineación."
+            />
+          ) : preview ? (
+            <div className="space-y-4">
+              {/* Resumen */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <Stat value={preview.empty_publications_recovered} label="Pubs recuperadas" highlight />
+                <Stat value={preview.total_relinked} label="Registros realineados" />
+                <Stat value={preview.canonicals_affected} label="Canónicos afectados" />
+                <Stat value={preview.ambiguous_dois_skipped} label="DOIs ambiguos (omitidos)" />
+              </div>
+
+              <p className="text-[13px] text-fg-muted">
+                Se recuperarán <span className="font-semibold text-fg">{preview.empty_publications_recovered}</span>{' '}
+                publicaciones sin fuente y se realinearán{' '}
+                <span className="font-semibold text-fg">{preview.total_relinked}</span> registros.
+              </p>
+
+              {/* Desglose por fuente */}
+              {sources.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {sources.map(([src, n]) => (
+                    <Badge key={src} tone="neutral" size="sm">
+                      <span className="capitalize">{src}</span>: {n}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+
+              {/* Muestra de movimientos */}
+              {preview.sample_moves.length > 0 && (
+                <div>
+                  <p className="mb-1.5 text-[11px] uppercase tracking-widest font-medium text-fg-subtle">
+                    Muestra de movimientos ({preview.sample_moves.length})
+                  </p>
+                  <div className="max-h-64 overflow-y-auto rounded-lg border border-border">
+                    <Table stackable>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Fuente</TableHead>
+                          <TableHead>DOI</TableHead>
+                          <TableHead>De canónico</TableHead>
+                          <TableHead>A canónico</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {preview.sample_moves.map((m, i) => (
+                          <TableRow key={`${m.source}-${m.record_id}-${i}`}>
+                            <TableCell label="Fuente">
+                              <span className="capitalize text-[13px]">{m.source}</span>
+                            </TableCell>
+                            <TableCell label="DOI" className="font-mono text-[12px] text-fg-muted">
+                              {m.doi}
+                            </TableCell>
+                            <TableCell label="De canónico" className="font-mono text-[12px] tabular-nums">
+                              #{m.from_canonical}
+                            </TableCell>
+                            <TableCell label="A canónico" className="font-mono text-[12px] tabular-nums">
+                              <span className="inline-flex items-center gap-1 text-primary">
+                                <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
+                                #{m.to_canonical}
+                              </span>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </div>
+              )}
+
+              {/* Aviso de operación masiva */}
+              <Alert tone="warning">
+                <AlertDescription>
+                  Al aplicar se modificarán datos de forma masiva. La operación es segura (match por DOI
+                  exacto) e idempotente, pero confirma antes de continuar.
+                </AlertDescription>
+              </Alert>
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={applying}>
+              {nothingToDo ? 'Cerrar' : 'Cancelar'}
+            </Button>
+            {preview && !nothingToDo && (
+              <Button
+                variant="primary"
+                onClick={apply}
+                loading={applying}
+                disabled={applying}
+                leftIcon={<span className="material-symbols-outlined text-[16px]">check</span>}
+              >
+                {applying ? 'Aplicando…' : 'Aplicar cambios'}
+              </Button>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
-const DoiBadge: React.FC<{ doi?: string | null }> = ({ doi }) => {
-  if (doi) {
-    return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-700 border border-green-200">
-        <FiLink size={9} /> Con DOI
-      </span>
-    );
-  }
-  return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200">
-      Sin DOI
-    </span>
-  );
-};
+const Stat: React.FC<{ value: number; label: string; highlight?: boolean }> = ({ value, label, highlight }) => (
+  <div className={`rounded-lg border px-3 py-2.5 ${highlight ? 'border-primary/30 bg-primary-soft/50' : 'border-border bg-surface-muted/40'}`}>
+    <p className={`text-xl font-bold tabular-nums ${highlight ? 'text-primary' : 'text-fg'}`}>{value.toLocaleString()}</p>
+    <p className="text-[11px] text-fg-subtle leading-tight mt-0.5">{label}</p>
+  </div>
+);
 
-// ── Row actions state ─────────────────────────────────────────────────────────
+/* ── Row actions state ──────────────────────────────────────────────────────── */
 
 interface RowState {
   enriching: boolean;
@@ -75,102 +272,107 @@ const OrphanRow: React.FC<{
   onReject: () => void;
 }> = ({ pub, rowState, onEnrich, onReject }) => {
   const estadoNombre = (pub.estado as { nombre?: string } | null)?.nombre ?? null;
+  const canReject = !rowState.rejected && estadoNombre !== 'Rechazado';
 
   return (
-    <tr className={`border-b border-slate-100 transition-colors ${rowState.rejected ? 'opacity-40' : 'hover:bg-slate-50/60'}`}>
-      {/* Título */}
-      <td className="px-4 py-3">
-        <p className="text-sm font-semibold text-slate-800 line-clamp-2 leading-snug">
-          {pub.title}
-        </p>
+    <TableRow className={rowState.rejected ? 'opacity-40' : undefined}>
+      {/* Título / DOI */}
+      <TableCell label="Título">
+        <p className="text-sm font-semibold text-fg line-clamp-2 leading-snug">{pub.title}</p>
         {pub.doi && (
           <a
             href={`https://doi.org/${pub.doi}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[11px] text-blue-500 hover:underline font-mono mt-0.5 flex items-center gap-0.5 w-fit"
+            className="mt-0.5 flex w-fit items-center gap-0.5 font-mono text-[11px] text-primary hover:underline"
           >
-            {pub.doi} <FiExternalLink size={9} />
+            {pub.doi}
+            <span className="material-symbols-outlined text-[11px]">open_in_new</span>
           </a>
         )}
         {rowState.enrichResult && (
-          <p className="text-[11px] text-emerald-600 mt-1 font-medium">
-            ✓ {rowState.enrichResult}
+          <p className="mt-1 flex items-center gap-1 text-[11px] font-medium text-success">
+            <span className="material-symbols-outlined text-[12px]">check</span>
+            {rowState.enrichResult}
           </p>
         )}
-      </td>
+      </TableCell>
 
       {/* Año */}
-      <td className="px-4 py-3 text-sm text-slate-500 whitespace-nowrap">
+      <TableCell label="Año" className="whitespace-nowrap text-sm text-fg-muted">
         {pub.publication_year ?? '—'}
-      </td>
+      </TableCell>
 
       {/* Tipo */}
-      <td className="px-4 py-3 text-xs text-slate-500">
+      <TableCell label="Tipo" className="text-xs text-fg-muted">
         {pub.publication_type ?? '—'}
-      </td>
+      </TableCell>
 
-      {/* DOI badge */}
-      <td className="px-4 py-3">
+      {/* DOI */}
+      <TableCell label="DOI">
         <DoiBadge doi={pub.doi} />
-      </td>
+      </TableCell>
 
       {/* Estado */}
-      <td className="px-4 py-3">
+      <TableCell label="Estado">
         <EstadoBadge estado={rowState.rejected ? 'Rechazado' : estadoNombre} />
-      </td>
+      </TableCell>
 
-      {/* Actions */}
-      <td className="px-4 py-3">
+      {/* Acciones */}
+      <TableCell label="Acciones">
         <div className="flex items-center gap-1.5">
-          {/* Enriquecer */}
-          <button
-            onClick={onEnrich}
-            disabled={rowState.enriching || rowState.rejected || !!rowState.enrichResult}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-colors disabled:opacity-40 whitespace-nowrap"
-            title={!pub.doi ? 'Sin DOI: el enriquecimiento puede no encontrar datos' : 'Enriquecer desde fuentes externas'}
-          >
-            {rowState.enriching ? (
-              <FiLoader size={10} className="animate-spin" />
-            ) : (
-              <FiZap size={10} />
-            )}
-            Enriquecer
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onEnrich}
+                loading={rowState.enriching}
+                disabled={rowState.enriching || rowState.rejected || !!rowState.enrichResult}
+                leftIcon={<span className="material-symbols-outlined text-[14px]">bolt</span>}
+              >
+                Enriquecer
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              {pub.doi
+                ? 'Enriquecer desde fuentes externas'
+                : 'Sin DOI: el enriquecimiento puede no encontrar datos'}
+            </TooltipContent>
+          </Tooltip>
 
-          {/* Rechazar */}
-          {!rowState.rejected && estadoNombre !== 'Rechazado' && (
-            <button
+          {canReject && (
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={onReject}
+              loading={rowState.rejecting}
               disabled={rowState.rejecting || rowState.enriching}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition-colors disabled:opacity-40"
+              className="text-danger hover:text-danger"
+              leftIcon={<span className="material-symbols-outlined text-[14px]">close</span>}
             >
-              {rowState.rejecting ? (
-                <FiLoader size={10} className="animate-spin" />
-              ) : (
-                <FiX size={10} />
-              )}
               Rechazar
-            </button>
+            </Button>
           )}
 
-          {/* Ver detalle */}
-          <a
-            href={`/productos/${pub.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+          <Button
+            variant="ghost"
+            size="icon"
+            asChild
             title="Ver detalle"
+            aria-label="Ver detalle"
           >
-            <FiExternalLink size={12} />
-          </a>
+            <a href={`/productos/${pub.id}`} target="_blank" rel="noopener noreferrer">
+              <span className="material-symbols-outlined text-[16px]">open_in_new</span>
+            </a>
+          </Button>
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 };
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+/* ── Page ───────────────────────────────────────────────────────────────────── */
 
 export default function OrphanPublicationsPage() {
   const navigate = useNavigate();
@@ -183,18 +385,20 @@ export default function OrphanPublicationsPage() {
 
   const [rowStates, setRowStates] = useState<Record<number, RowState>>({});
 
-  const [toasts, setToasts] = useState<Array<{ id: number; type: 'success' | 'error'; msg: string }>>([]);
-  const addToast = (type: 'success' | 'error', msg: string) => {
-    const id = Date.now();
-    setToasts((t) => [...t, { id, type, msg }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
-  };
+  // Operación de mantenimiento: visible solo para rol admin.
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    api
+      .getCurrentUser()
+      .then((u) => setIsAdmin(/admin/i.test(String(u?.role ?? ''))))
+      .catch(() => setIsAdmin(false));
+  }, []);
 
   const setRowState = (id: number, patch: Partial<RowState>) => {
-    setRowStates((prev) => ({
-      ...prev,
-      [id]: { enriching: false, rejecting: false, ...prev[id], ...patch },
-    }));
+    setRowStates((prev) => {
+      const base = prev[id] ?? { enriching: false, rejecting: false };
+      return { ...prev, [id]: { ...base, ...patch } };
+    });
   };
 
   const loadPage = useCallback(async (p: number) => {
@@ -224,14 +428,12 @@ export default function OrphanPublicationsPage() {
     try {
       const result = await api.enrichPublication(pub.id);
       const changes = result?.enrichment?.total_changes ?? 0;
-      const msg = changes > 0
-        ? `${changes} campo(s) actualizados`
-        : 'Sin cambios nuevos';
+      const msg = changes > 0 ? `${changes} campo(s) actualizados` : 'Sin cambios nuevos';
       setRowState(pub.id, { enriching: false, enrichResult: msg });
-      addToast('success', `Publicación ${pub.id} enriquecida: ${msg}`);
+      toast.success(`Publicación ${pub.id} enriquecida: ${msg}`);
     } catch (err) {
       setRowState(pub.id, { enriching: false });
-      addToast('error', err instanceof Error ? err.message : 'No se pudo enriquecer');
+      toast.error(err instanceof Error ? err.message : 'No se pudo enriquecer');
     }
   };
 
@@ -240,10 +442,10 @@ export default function OrphanPublicationsPage() {
     try {
       await api.updatePublicationEstadoStr(pub.id, 'Rechazado');
       setRowState(pub.id, { rejecting: false, rejected: true });
-      addToast('success', `Publicación ${pub.id} rechazada`);
+      toast.success(`Publicación ${pub.id} rechazada`);
     } catch (err) {
       setRowState(pub.id, { rejecting: false });
-      addToast('error', err instanceof Error ? err.message : 'No se pudo rechazar');
+      toast.error(err instanceof Error ? err.message : 'No se pudo rechazar');
     }
   };
 
@@ -251,135 +453,112 @@ export default function OrphanPublicationsPage() {
   const hasDoi = pubs.filter((p) => p.doi).length;
   const noDoi = pubs.length - hasDoi;
 
+  // Ventana de páginas visible (máx 5).
+  const pageNumbers = Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
+    if (totalPages <= 5) return i + 1;
+    if (page <= 3) return i + 1;
+    if (page >= totalPages - 2) return totalPages - 4 + i;
+    return page - 2 + i;
+  });
+
   return (
     <div className="space-y-5">
-      {/* Toasts */}
-      <div className="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-sm font-semibold pointer-events-auto ${
-              t.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-red-50 border-red-200 text-red-800'
-            }`}
-          >
-            {t.type === 'success' ? (
-              <FiCheckCircle size={15} className="text-emerald-500" />
-            ) : (
-              <FiAlertCircle size={15} className="text-red-500" />
-            )}
-            {t.msg}
-          </div>
-        ))}
-      </div>
-
       {/* Back */}
-      <button
+      <Button
+        variant="link"
         onClick={() => navigate('/calidad')}
-        className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+        className="h-auto px-0 text-fg-muted hover:text-fg"
+        leftIcon={<span className="material-symbols-outlined text-[16px]">arrow_back</span>}
       >
-        <FiArrowLeft size={16} /> Calidad de Datos
-      </button>
+        Calidad de Datos
+      </Button>
 
       {/* Header */}
-      <div className="flex items-end justify-between flex-wrap gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Canónicos huérfanos
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-fg">Canónicos huérfanos</h1>
+          <p className="mt-1 text-sm text-fg-muted">
             Publicaciones canónicas sin registros fuente vinculados
           </p>
         </div>
-        <button
-          onClick={() => loadPage(page)}
-          disabled={loading}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
-        >
-          <FiRefreshCw size={13} className={loading ? 'animate-spin' : ''} />
-          Actualizar
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && <RealignSourcesAction onApplied={() => loadPage(page)} />}
+          <Button
+            variant="secondary"
+            onClick={() => loadPage(page)}
+            loading={loading}
+            disabled={loading}
+            leftIcon={<span className="material-symbols-outlined text-[16px]">refresh</span>}
+          >
+            Actualizar
+          </Button>
+        </div>
       </div>
 
-      {/* Summary bar */}
+      {/* Summary */}
       {!loading && pubs.length > 0 && (
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-violet-50 border border-violet-200 rounded-xl px-4 py-3">
-            <p className="text-2xl font-extrabold text-violet-700">{total}</p>
-            <p className="text-xs font-semibold text-slate-600 mt-0.5">Total huérfanos</p>
-          </div>
-          <div className="bg-green-50 border border-green-200 rounded-xl px-4 py-3">
-            <p className="text-2xl font-extrabold text-green-700">{hasDoi}</p>
-            <p className="text-xs font-semibold text-slate-600 mt-0.5">Con DOI (más fácil)</p>
-          </div>
-          <div className="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3">
-            <p className="text-2xl font-extrabold text-slate-700">{noDoi}</p>
-            <p className="text-xs font-semibold text-slate-600 mt-0.5">Sin DOI (difícil)</p>
-          </div>
+          <Card className="p-4">
+            <p className="text-2xl font-bold tabular-nums text-fg">{total}</p>
+            <p className="mt-0.5 text-xs font-medium text-fg-muted">Total huérfanos</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-2xl font-bold tabular-nums text-success">{hasDoi}</p>
+            <p className="mt-0.5 text-xs font-medium text-fg-muted">Con DOI (más fácil)</p>
+          </Card>
+          <Card className="p-4">
+            <p className="text-2xl font-bold tabular-nums text-fg-muted">{noDoi}</p>
+            <p className="mt-0.5 text-xs font-medium text-fg-muted">Sin DOI (difícil)</p>
+          </Card>
         </div>
       )}
 
       {/* Info note */}
-      <div className="bg-violet-50 border border-violet-200 rounded-xl px-4 py-3 flex items-start gap-3">
-        <FiLink size={14} className="text-violet-500 flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-violet-700">
+      <Alert tone="info">
+        <AlertDescription>
           Los canónicos con <strong>DOI</strong> pueden enriquecerse automáticamente desde OpenAlex o
-          Scopus. Los que no tienen DOI requieren revisión manual o pueden rechazarse si el registro
-          no es válido.
-        </p>
-      </div>
+          Scopus. Los que no tienen DOI requieren revisión manual o pueden rechazarse si el registro no
+          es válido.
+        </AlertDescription>
+      </Alert>
 
       {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
-          <FiAlertCircle className="text-red-500 flex-shrink-0 mt-0.5" size={16} />
-          <div>
-            <p className="text-sm font-semibold text-red-700">Error al cargar publicaciones</p>
-            <p className="text-xs text-red-500 mt-0.5 font-mono">{error}</p>
-          </div>
-        </div>
+        <Alert tone="danger">
+          <AlertTitle>Error al cargar publicaciones</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
-      {/* Table */}
+      {/* Table / states */}
       {loading ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm py-16 text-center">
-          <FiLoader className="text-slate-300 mx-auto mb-3 animate-spin" size={28} />
-          <p className="text-sm text-slate-400">Cargando publicaciones huérfanas...</p>
-        </div>
+        <Card className="flex flex-col items-center justify-center gap-3 py-16">
+          <Spinner size="lg" />
+          <p className="text-sm text-fg-muted">Cargando publicaciones huérfanas…</p>
+        </Card>
       ) : pubs.length === 0 && !error ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm py-16 text-center">
-          <FiCheckCircle className="text-emerald-400 mx-auto mb-3" size={32} />
-          <p className="font-semibold text-slate-600">No hay canónicos huérfanos</p>
-          <p className="text-sm text-slate-400 mt-1">Todos los canónicos tienen source records vinculados</p>
-        </div>
+        <Card className="py-8">
+          <EmptyState
+            icon={<span className="material-symbols-outlined text-[32px] text-success">task_alt</span>}
+            title="No hay canónicos huérfanos"
+            description="Todos los canónicos tienen registros fuente vinculados."
+          />
+        </Card>
       ) : pubs.length > 0 ? (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <Card className="overflow-hidden p-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200">
-                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Título / DOI
-                  </th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
-                    Año
-                  </th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Tipo
-                  </th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    DOI
-                  </th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Estado
-                  </th>
-                  <th className="px-4 py-2.5 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    Acciones
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table stackable>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Título / DOI</TableHead>
+                  <TableHead className="whitespace-nowrap">Año</TableHead>
+                  <TableHead>Tipo</TableHead>
+                  <TableHead>DOI</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead>Acciones</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {pubs.map((pub) => (
                   <OrphanRow
                     key={pub.id}
@@ -389,61 +568,50 @@ export default function OrphanPublicationsPage() {
                     onReject={() => handleReject(pub)}
                   />
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between">
-              <p className="text-xs text-slate-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3">
+              <p className="text-xs text-fg-muted">
                 Página {page} de {totalPages} · {total} total
               </p>
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => loadPage(page - 1)}
-                  disabled={page === 1 || loading}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40 transition-colors"
-                >
-                  <FiChevronLeft size={14} />
-                </button>
-                {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                  let pageNum: number;
-                  if (totalPages <= 5) {
-                    pageNum = i + 1;
-                  } else if (page <= 3) {
-                    pageNum = i + 1;
-                  } else if (page >= totalPages - 2) {
-                    pageNum = totalPages - 4 + i;
-                  } else {
-                    pageNum = page - 2 + i;
-                  }
-                  return (
-                    <button
-                      key={pageNum}
-                      onClick={() => loadPage(pageNum)}
-                      disabled={loading}
-                      className={`w-8 h-8 rounded-lg text-xs font-bold transition-colors ${
-                        pageNum === page
-                          ? 'bg-blue-600 text-white'
-                          : 'border border-slate-200 text-slate-500 hover:bg-slate-50'
-                      }`}
-                    >
-                      {pageNum}
-                    </button>
-                  );
-                })}
-                <button
-                  onClick={() => loadPage(page + 1)}
-                  disabled={page === totalPages || loading}
-                  className="p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 disabled:opacity-40 transition-colors"
-                >
-                  <FiChevronRight size={14} />
-                </button>
-              </div>
+              <Pagination className="mx-0 w-auto">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      aria-disabled={page === 1 || loading}
+                      className={page === 1 || loading ? 'pointer-events-none opacity-40' : ''}
+                      onClick={(e) => { e.preventDefault(); if (page > 1) loadPage(page - 1); }}
+                    />
+                  </PaginationItem>
+                  {pageNumbers.map((n) => (
+                    <PaginationItem key={n}>
+                      <PaginationLink
+                        href="#"
+                        isActive={n === page}
+                        onClick={(e) => { e.preventDefault(); if (n !== page) loadPage(n); }}
+                      >
+                        {n}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      aria-disabled={page === totalPages || loading}
+                      className={page === totalPages || loading ? 'pointer-events-none opacity-40' : ''}
+                      onClick={(e) => { e.preventDefault(); if (page < totalPages) loadPage(page + 1); }}
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
             </div>
           )}
-        </div>
+        </Card>
       ) : null}
     </div>
   );

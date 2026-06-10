@@ -776,6 +776,22 @@ export const api = {
     return response.data;
   },
 
+  /**
+   * Re-vincula registros de fuente cuyo DOI coincide exactamente con un canónico
+   * pero quedaron pegados a otro. Recupera publicaciones que muestran 0 fuentes.
+   * Idempotente y seguro (match por DOI exacto).
+   * POST /publications/realign-sources-by-doi
+   * @param dryRun true = previsualizar (no aplica) · false = aplicar (operación masiva).
+   */
+  async realignSourcesByDoi(dryRun: boolean): Promise<import('../types').RealignSourcesResult> {
+    const response = await axiosInstance.post(
+      '/publications/realign-sources-by-doi',
+      { dry_run: dryRun },
+      { timeout: 120_000 },
+    );
+    return response.data;
+  },
+
   // ── GrupLAC (scrap_mincien — puerto 8001) ───────────────────────────────────
 
   async getGrupalcGrupos() {

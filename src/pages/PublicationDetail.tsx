@@ -190,8 +190,8 @@ const AuthorRow: React.FC<{ author: PublicationAuthor; pos: number }> = ({ autho
 
   return (
     <TableRow>
-      <TableCell className="w-8 text-sm text-fg-subtle font-mono">{pos + 1}</TableCell>
-      <TableCell>
+      <TableCell label="#" className="w-8 text-sm text-fg-subtle font-mono">{pos + 1}</TableCell>
+      <TableCell label="Nombre">
         <div className="flex items-center gap-2">
           {author.is_institutional ? (
             <button
@@ -211,7 +211,7 @@ const AuthorRow: React.FC<{ author: PublicationAuthor; pos: number }> = ({ autho
           )}
         </div>
       </TableCell>
-      <TableCell className="text-xs font-mono text-fg-muted">
+      <TableCell label="ORCID" className="text-xs font-mono text-fg-muted">
         {author.orcid ? (
           <a
             href={author.profile_links?.orcid ?? `https://orcid.org/${author.orcid}`}
@@ -225,7 +225,7 @@ const AuthorRow: React.FC<{ author: PublicationAuthor; pos: number }> = ({ autho
           '—'
         )}
       </TableCell>
-      <TableCell>
+      <TableCell label="Perfiles">
         <div className="flex flex-wrap gap-1">
           {author.scopus_id && (
             <a
@@ -830,7 +830,7 @@ export default function PublicationDetail() {
             />
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table stackable>
                 <TableHeader>
                   <TableRow>
                     <TableHead className="text-info-fg">Fuente</TableHead>
@@ -849,17 +849,17 @@ export default function PublicationDetail() {
                           : ''
                       }
                     >
-                      <TableCell>
+                      <TableCell label="Fuente">
                         <SourceChip
                           source={rec.source_name}
                           url={buildExternalSourceUrl(rec.source_name, rec.source_id, rec.doi ?? pub.doi)}
                         />
                       </TableCell>
-                      <TableCell className="text-xs font-mono text-fg-muted">{rec.source_id}</TableCell>
-                      <TableCell>
+                      <TableCell label="ID externo" className="text-xs font-mono text-fg-muted">{rec.source_id}</TableCell>
+                      <TableCell label="Estado">
                         <RecordStatusBadge status={rec.status} />
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell label="Score" className="text-center">
                         {rec.match_score != null ? (
                           <span
                             className={`text-xs font-bold font-mono ${
@@ -897,7 +897,7 @@ export default function PublicationDetail() {
             <div className="p-6 text-center text-sm text-fg-muted">Sin autores registrados</div>
           ) : (
             <div className="overflow-x-auto">
-              <Table>
+              <Table stackable>
                 <TableHeader>
                   <TableRow>
                     <TableHead>#</TableHead>
