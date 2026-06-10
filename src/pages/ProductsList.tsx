@@ -245,12 +245,12 @@ const PublicationRow: React.FC<{
       onClick={() => onNavigate(pub.id)}
     >
       {/* Year */}
-      <TableCell className="text-sm text-fg-muted whitespace-nowrap font-medium">
+      <TableCell label="Año" className="text-sm text-fg-muted whitespace-nowrap font-medium">
         {pub.publication_year ?? '—'}
       </TableCell>
 
       {/* Autores icono */}
-      <TableCell className="text-center">
+      <TableCell label="Autores" className="text-center">
         <Button
           variant="ghost"
           size="icon"
@@ -266,7 +266,7 @@ const PublicationRow: React.FC<{
       </TableCell>
 
       {/* Title */}
-      <TableCell className="max-w-xs">
+      <TableCell label="Título" className="max-w-xs">
         <div className="flex items-start gap-2">
           <div className="min-w-0">
             {isIncomplete && (
@@ -304,7 +304,7 @@ const PublicationRow: React.FC<{
       </TableCell>
 
       {/* Type */}
-      <TableCell className="hidden md:table-cell">
+      <TableCell label="Tipo" className="hidden md:table-cell">
         {pub.publication_type ? (
           <Badge tone="neutral" size="sm" className="uppercase tracking-wider">
             {pub.publication_type}
@@ -315,14 +315,14 @@ const PublicationRow: React.FC<{
       </TableCell>
 
       {/* Journal */}
-      <TableCell className="hidden lg:table-cell">
+      <TableCell label="Revista" className="hidden lg:table-cell">
         <span className="text-xs text-fg-muted line-clamp-2 leading-snug">
           {pub.source_journal ?? '—'}
         </span>
       </TableCell>
 
       {/* Citations */}
-      <TableCell className="text-center">
+      <TableCell label="Citas" className="text-center">
         <CitationsBadge
           citation_count={pub.citation_count}
           citations_by_source={pub.citations_by_source}
@@ -330,7 +330,7 @@ const PublicationRow: React.FC<{
       </TableCell>
 
       {/* Open Access */}
-      <TableCell className="text-center hidden md:table-cell">
+      <TableCell label="OA" className="text-center hidden md:table-cell">
         {pub.is_open_access === true ? (
           <FiUnlock size={14} className="text-success mx-auto" title="Acceso abierto" />
         ) : pub.is_open_access === false ? (
@@ -341,7 +341,7 @@ const PublicationRow: React.FC<{
       </TableCell>
 
       {/* Estado */}
-      <TableCell onClick={(e) => e.stopPropagation()}>
+      <TableCell label="Estado" onClick={(e) => e.stopPropagation()}>
         <EstadoSelector
           pub={pub}
           estadoOverride={estadoOverride}
@@ -351,7 +351,7 @@ const PublicationRow: React.FC<{
       </TableCell>
 
       {/* Sources */}
-      <TableCell>
+      <TableCell label="Fuentes">
         <div className="flex flex-wrap gap-1">
           {derivedSources.length > 0 ? (
             derivedSources.map((src) => (
@@ -863,7 +863,7 @@ export default function ProductsList() {
           ) : (
             <>
               <div className="overflow-x-auto">
-                <Table className="min-w-[900px]">
+                <Table stackable className="sm:min-w-[900px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead className="w-14">Año</TableHead>

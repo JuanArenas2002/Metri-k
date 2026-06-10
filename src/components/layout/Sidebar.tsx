@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { Button } from "@juanarenas31/metrik-ui";
+import { Button, MetrikLogo } from "@juanarenas31/metrik-ui";
 import { SIDEBAR_ITEMS, ICONS } from "../../constants";
 import type { User } from "../../types";
-import metriKLogo from "../../assets/metri-k-logo.png";
 
 interface SidebarProps {
   user?: User;
@@ -52,43 +51,15 @@ function hasActiveChild(item: SidebarItem, pathname: string): boolean {
   });
 }
 
-/* ── Brand mark ─────────────────────────────────────────────────────── */
-const BrandMark: React.FC<{ collapsed: boolean }> = ({ collapsed }) => {
-  if (collapsed) {
-    return (
-      <div className="flex items-center justify-center w-full">
-        <img
-          src={metriKLogo}
-          alt="Metri-K"
-          className="w-9 h-9 object-contain select-none"
-          draggable={false}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-center gap-2.5 w-full min-w-0">
-      <img
-        src={metriKLogo}
-        alt="Metri-K"
-        className="w-9 h-9 flex-shrink-0 object-contain select-none"
-        draggable={false}
-      />
-
-      <div className="flex flex-col items-center min-w-0 leading-none">
-        <span className="text-[12px] font-bold tracking-[0.15em] text-fg leading-none">
-          Insight
-        </span>
-
-        <span className="text-[18px] font-extrabold tracking-tight text-fg leading-none mt-0.5">
-          Metri<span className="text-teal-500">-</span>
-          <span className="text-coral-500">K</span>
-        </span>
-      </div>
+/* ── Brand mark · logo institucional de metrik-ui ───────────────────── */
+const BrandMark: React.FC<{ collapsed: boolean }> = ({ collapsed }) =>
+  collapsed ? (
+    <div className="flex items-center justify-center w-full">
+      <MetrikLogo variant="mark" />
     </div>
+  ) : (
+    <MetrikLogo className="w-full" />
   );
-};
 
 /* ── ChildItem (1st-level submenu, may have grandchildren) ──────────── */
 

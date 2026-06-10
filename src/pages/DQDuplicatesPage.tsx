@@ -1,56 +1,114 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Button,
+  Badge,
+  Card,
+  Alert,
+  AlertTitle,
+  AlertDescription,
+  EmptyState,
+  Spinner,
+  Progress,
+  Slider,
+  Input,
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+  toast,
+} from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
 import type { DQDuplicatesSummary, DQDuplicatePair, AutoMergeResult } from '../types';
-import ModalOverlay from '../components/ui/ModalOverlay';
-import {
-  FiArrowLeft,
-  FiAlertCircle,
-  FiCheckCircle,
-  FiLoader,
-  FiExternalLink,
-  FiSliders,
-  FiZap,
-  FiSearch,
-  FiMinus,
-} from 'react-icons/fi';
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
+/* ── Helpers ──────────────────────────────────────────────────────────────── */
 
-function simColor(score: number) {
-  if (score >= 0.95) return { bg: 'bg-red-100', text: 'text-red-700', bar: 'bg-red-500' };
-  if (score >= 0.85) return { bg: 'bg-amber-100', text: 'text-amber-700', bar: 'bg-amber-500' };
-  return { bg: 'bg-yellow-100', text: 'text-yellow-700', bar: 'bg-yellow-400' };
+type Tone = 'danger' | 'warning' | 'neutral';
+type BarTone = 'danger' | 'warning' | 'primary';
+
+function simTones(score: number): { badge: Tone; bar: BarTone } {
+  if (score >= 0.95) return { badge: 'danger', bar: 'danger' };
+  if (score >= 0.85) return { badge: 'warning', bar: 'warning' };
+  return { badge: 'neutral', bar: 'primary' };
 }
 
 const YEARS = Array.from({ length: new Date().getFullYear() - 1989 }, (_, i) => new Date().getFullYear() - i);
 
-// ── Sub-components ────────────────────────────────────────────────────────────
+/* ── Sub-components ───────────────────────────────────────────────────────── */
 
-const StatCard: React.FC<{ value: number; label: string; sub?: string; bg: string; text: string; border: string }> = ({
-  value, label, sub, bg, text, border,
+const StatCard: React.FC<{ value: number; label: string; sub?: string; valueClass?: string }> = ({
+  value, label, sub, valueClass,
 }) => (
-  <div className={`${bg} ${border} border rounded-xl px-4 py-3`}>
-    <p className={`text-2xl font-extrabold ${text}`}>{value}</p>
-    <p className="text-xs font-semibold text-slate-600 mt-0.5">{label}</p>
-    {sub && <p className="text-[10px] text-slate-400 mt-0.5">{sub}</p>}
-  </div>
+  <Card className="px-4 py-3">
+    <p className={`text-2xl font-bold tabular-nums ${valueClass ?? 'text-fg'}`}>{value}</p>
+    <p className="mt-0.5 text-xs font-medium text-fg-muted">{label}</p>
+    {sub && <p className="mt-0.5 text-[10px] text-fg-subtle">{sub}</p>}
+  </Card>
 );
 
 const SimilarityBar: React.FC<{ score: number }> = ({ score }) => {
   const pct = Math.round(score * 100);
-  const { bar, text } = simColor(score);
+  const { bar } = simTones(score);
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${bar}`} style={{ width: `${pct}%` }} />
-      </div>
-      <span className={`text-xs font-bold w-9 text-right ${text}`}>{pct}%</span>
+      <Progress value={pct} tone={bar} className="flex-1" />
+      <span className="w-9 text-right text-xs font-bold text-fg-muted">{pct}%</span>
     </div>
   );
 };
 
-// ── Merge Modal ───────────────────────────────────────────────────────────────
+const PubColumn: React.FC<{
+  idx: number;
+  pub: { id: number; title?: string; doi?: string | null; year?: number | null; authors?: string[] | null };
+  translated?: string | null;
+}> = ({ idx, pub, translated }) => (
+  <div className="px-4 py-3">
+    <div className="mb-1 flex items-start justify-between gap-2">
+      <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle">
+        Pub #{idx + 1} — ID {pub.id}
+      </span>
+      <Button variant="ghost" size="icon" asChild aria-label="Ver detalle" onClick={(e) => e.stopPropagation()}>
+        <a href={`/productos/${pub.id}`} target="_blank" rel="noopener noreferrer">
+          <span className="material-symbols-outlined text-[14px]">open_in_new</span>
+        </a>
+      </Button>
+    </div>
+    <p className="line-clamp-3 text-sm font-semibold leading-snug text-fg">{pub.title}</p>
+    {translated && <p className="mt-1 line-clamp-2 text-xs italic text-primary">↳ {translated}</p>}
+    <div className="mt-2 flex flex-wrap items-center gap-3">
+      {pub.year && <span className="text-xs text-fg-muted">{pub.year}</span>}
+      {pub.doi && (
+        <a
+          href={`https://doi.org/${pub.doi}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-0.5 font-mono text-[11px] text-primary hover:underline"
+        >
+          {pub.doi}
+          <span className="material-symbols-outlined text-[11px]">open_in_new</span>
+        </a>
+      )}
+    </div>
+    {pub.authors && pub.authors.length > 0 && (
+      <p className="mt-1 line-clamp-1 text-xs text-fg-subtle">
+        {pub.authors.slice(0, 3).join(', ')}
+        {pub.authors.length > 3 && ` +${pub.authors.length - 3}`}
+      </p>
+    )}
+  </div>
+);
+
+/* ── Merge Modal ──────────────────────────────────────────────────────────── */
 
 const MergeModal: React.FC<{
   pair: DQDuplicatePair | null;
@@ -61,110 +119,105 @@ const MergeModal: React.FC<{
 }> = ({ pair, isOpen, onClose, onConfirm, merging }) => {
   const [keepId, setKeepId] = useState<number | null>(null);
 
-  if (!pair) return null;
-  const selectedKeep = keepId ?? pair.canonical_id_1;
-  const selectedRemove = selectedKeep === pair.canonical_id_1 ? pair.canonical_id_2 : pair.canonical_id_1;
+  const selectedKeep = keepId ?? pair?.canonical_id_1 ?? 0;
+  const selectedRemove = pair
+    ? selectedKeep === pair.canonical_id_1 ? pair.canonical_id_2 : pair.canonical_id_1
+    : 0;
 
-  const pubs = [
-    { id: pair.canonical_id_1, title: pair.title_1, doi: pair.doi_1, year: pair.year_1, authors: pair.authors_1 },
-    { id: pair.canonical_id_2, title: pair.title_2, doi: pair.doi_2, year: pair.year_2, authors: pair.authors_2 },
-  ];
+  const pubs = pair
+    ? [
+        { id: pair.canonical_id_1, title: pair.title_1, doi: pair.doi_1, year: pair.year_1, authors: pair.authors_1 },
+        { id: pair.canonical_id_2, title: pair.title_2, doi: pair.doi_2, year: pair.year_2, authors: pair.authors_2 },
+      ]
+    : [];
 
   return (
-    <ModalOverlay
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Fusionar publicaciones"
-      subtitle={`Similitud: ${Math.round(pair.similarity_score * 100)}% · Método: ${pair.match_method}`}
-      maxWidth="min(780px, 95vw)"
-      locked={merging}
-    >
-      <div className="space-y-4">
-        <p className="text-sm text-slate-600">
-          Elige cuál publicación canónica <strong>conservar</strong>. La otra será eliminada y sus
-          source records, autores y campos vacíos serán transferidos al canónico conservado.
-        </p>
+    <Dialog open={isOpen} onOpenChange={(o) => { if (!o && !merging) onClose(); }}>
+      <DialogContent className="max-w-3xl">
+        {pair && (
+          <>
+            <DialogHeader>
+              <DialogTitle>Fusionar publicaciones</DialogTitle>
+              <DialogDescription>
+                Similitud: {Math.round(pair.similarity_score * 100)}% · Método: {pair.match_method}
+              </DialogDescription>
+            </DialogHeader>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {pubs.map((pub) => {
-            const isKeep = selectedKeep === pub.id;
-            return (
-              <button
-                key={pub.id}
-                onClick={() => setKeepId(pub.id)}
-                className={`text-left p-4 rounded-xl border-2 transition-all ${
-                  isKeep
-                    ? 'border-emerald-400 bg-emerald-50'
-                    : 'border-slate-200 bg-white hover:border-slate-300'
-                }`}
+            <div className="space-y-4">
+              <p className="text-sm text-fg-muted">
+                Elige cuál publicación canónica <strong className="text-fg">conservar</strong>. La otra será
+                eliminada y sus source records, autores y campos vacíos se transfieren al canónico conservado.
+              </p>
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {pubs.map((pub) => {
+                  const isKeep = selectedKeep === pub.id;
+                  return (
+                    <button
+                      key={pub.id}
+                      onClick={() => setKeepId(pub.id)}
+                      className={`rounded-xl border-2 p-4 text-left transition-all ${
+                        isKeep ? 'border-primary bg-primary-soft/50' : 'border-border bg-surface hover:border-border-strong'
+                      }`}
+                    >
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle">ID {pub.id}</span>
+                        <Badge tone={isKeep ? 'success' : 'neutral'} size="sm">
+                          {isKeep ? 'Conservar' : 'Eliminar'}
+                        </Badge>
+                      </div>
+                      <p className="mb-2 text-sm font-semibold leading-snug text-fg">{pub.title}</p>
+                      <div className="flex flex-wrap gap-2 text-xs text-fg-muted">
+                        {pub.year && <span>{pub.year}</span>}
+                        {pub.doi && <span className="break-all font-mono text-primary">{pub.doi}</span>}
+                      </div>
+                      {pub.authors && pub.authors.length > 0 && (
+                        <p className="mt-1 line-clamp-1 text-xs text-fg-subtle">
+                          {pub.authors.slice(0, 3).join(', ')}
+                          {pub.authors.length > 3 && ` +${pub.authors.length - 3} más`}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {pair.match_method === 'translated_title' && pair.translated_title_1 && (
+                <Alert tone="info">
+                  <AlertTitle>Títulos traducidos detectados</AlertTitle>
+                  <AlertDescription>
+                    {pair.translated_title_1}
+                    {pair.translated_title_2 && <><br />{pair.translated_title_2}</>}
+                  </AlertDescription>
+                </Alert>
+              )}
+
+              <p className="text-xs text-fg-muted">
+                <strong className="text-success">ID {selectedKeep}</strong> absorbe a{' '}
+                <strong className="text-danger">ID {selectedRemove}</strong>
+              </p>
+            </div>
+
+            <DialogFooter>
+              <Button variant="ghost" onClick={onClose} disabled={merging}>Cancelar</Button>
+              <Button
+                variant="danger"
+                onClick={() => onConfirm(selectedKeep, selectedRemove)}
+                loading={merging}
+                disabled={merging}
+                leftIcon={<span className="material-symbols-outlined text-[16px]">merge</span>}
               >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                    ID {pub.id}
-                  </span>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                    isKeep ? 'bg-emerald-200 text-emerald-800' : 'bg-slate-100 text-slate-500'
-                  }`}>
-                    {isKeep ? '✓ Conservar' : 'Eliminar'}
-                  </span>
-                </div>
-                <p className="text-sm font-semibold text-slate-800 leading-snug mb-2">
-                  {pub.title}
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs text-slate-500">
-                  {pub.year && <span>{pub.year}</span>}
-                  {pub.doi && (
-                    <span className="font-mono text-blue-500 break-all">{pub.doi}</span>
-                  )}
-                </div>
-                {pub.authors && pub.authors.length > 0 && (
-                  <p className="text-xs text-slate-400 mt-1 line-clamp-1">
-                    {pub.authors.slice(0, 3).join(', ')}
-                    {pub.authors.length > 3 && ` +${pub.authors.length - 3} más`}
-                  </p>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
-        {pair.match_method === 'translated_title' && pair.translated_title_1 && (
-          <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 text-xs text-blue-700">
-            <strong>Títulos traducidos detectados:</strong>
-            <p className="mt-1">{pair.translated_title_1}</p>
-            {pair.translated_title_2 && <p>{pair.translated_title_2}</p>}
-          </div>
+                Confirmar fusión
+              </Button>
+            </DialogFooter>
+          </>
         )}
-
-        <div className="flex items-center justify-between pt-3 border-t border-slate-100">
-          <p className="text-xs text-slate-500">
-            <strong className="text-emerald-700">ID {selectedKeep}</strong> absorbe a{' '}
-            <strong className="text-red-600">ID {selectedRemove}</strong>
-          </p>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={onClose}
-              disabled={merging}
-              className="px-4 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors disabled:opacity-50"
-            >
-              Cancelar
-            </button>
-            <button
-              onClick={() => onConfirm(selectedKeep, selectedRemove)}
-              disabled={merging}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50"
-            >
-              {merging ? <FiLoader size={11} className="animate-spin" /> : <FiAlertCircle size={11} />}
-              Confirmar fusión
-            </button>
-          </div>
-        </div>
-      </div>
-    </ModalOverlay>
+      </DialogContent>
+    </Dialog>
   );
 };
 
-// ── Auto-merge Modal ──────────────────────────────────────────────────────────
+/* ── Auto-merge Modal ─────────────────────────────────────────────────────── */
 
 const AutoMergeModal: React.FC<{
   isOpen: boolean;
@@ -176,107 +229,94 @@ const AutoMergeModal: React.FC<{
   dryRunResult: AutoMergeResult | null;
   loading: boolean;
 }> = ({ isOpen, onClose, threshold, onThresholdChange, onDryRun, onConfirm, dryRunResult, loading }) => (
-  <ModalOverlay
-    isOpen={isOpen}
-    onClose={onClose}
-    title="Auto-fusión de duplicados"
-    maxWidth="min(560px, 95vw)"
-    locked={loading}
-  >
-    <div className="space-y-4">
-      <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-700">
-        <strong>Atención:</strong> La auto-fusión es irreversible. Se recomienda ejecutar primero
-        con "Simulación" para ver qué pares serían afectados.
+  <Dialog open={isOpen} onOpenChange={(o) => { if (!o && !loading) onClose(); }}>
+    <DialogContent className="max-w-lg">
+      <DialogHeader>
+        <DialogTitle>Auto-fusión de duplicados</DialogTitle>
+        <DialogDescription>Fusiona automáticamente los pares por encima del umbral.</DialogDescription>
+      </DialogHeader>
+
+      <div className="space-y-4">
+        <Alert tone="warning">
+          <AlertDescription>
+            La auto-fusión es irreversible. Ejecuta primero la "Simulación" para ver qué pares serían
+            afectados.
+          </AlertDescription>
+        </Alert>
+
+        <div>
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-xs font-medium uppercase tracking-wider text-fg-subtle">
+              Umbral de similitud mínima
+            </span>
+            <span className="text-sm font-bold text-primary">{Math.round(threshold * 100)}%</span>
+          </div>
+          <Slider
+            min={80}
+            max={100}
+            step={5}
+            value={[Math.round(threshold * 100)]}
+            onValueChange={(v) => onThresholdChange((v[0] ?? 90) / 100)}
+          />
+          <div className="mt-0.5 flex justify-between text-[9px] text-fg-subtle">
+            <span>80%</span>
+            <span>90% (recomendado)</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        {dryRunResult && (
+          <Card className="p-4">
+            <p className="mb-1 text-xs font-medium text-fg-muted">Resultado de simulación:</p>
+            <p className="text-2xl font-bold tabular-nums text-fg">
+              {dryRunResult.would_merge ?? dryRunResult.merged_count ?? '—'}
+            </p>
+            <p className="mt-0.5 text-xs text-fg-muted">
+              pares se fusionarían con umbral ≥ {Math.round(threshold * 100)}%
+            </p>
+          </Card>
+        )}
       </div>
 
-      <div>
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-            Umbral de similitud mínima
-          </span>
-          <span className="text-sm font-bold text-blue-600">{Math.round(threshold * 100)}%</span>
-        </div>
-        <input
-          type="range"
-          min={80} max={100} step={5}
-          value={Math.round(threshold * 100)}
-          onChange={(e) => onThresholdChange(parseInt(e.target.value) / 100)}
-          className="w-full accent-blue-600"
-        />
-        <div className="flex justify-between text-[9px] text-slate-400 mt-0.5">
-          <span>80%</span>
-          <span>90% (recomendado)</span>
-          <span>100%</span>
-        </div>
-      </div>
-
-      {dryRunResult && (
-        <div className="bg-slate-50 border border-slate-200 rounded-lg p-4">
-          <p className="text-xs font-bold text-slate-600 mb-2">Resultado de simulación:</p>
-          <p className="text-2xl font-extrabold text-slate-800">
-            {dryRunResult.would_merge ?? dryRunResult.merged_count ?? '—'}
-          </p>
-          <p className="text-xs text-slate-500 mt-0.5">
-            pares se fusionarían con umbral ≥ {Math.round(threshold * 100)}%
-          </p>
-        </div>
-      )}
-
-      <div className="flex items-center gap-2 pt-2 border-t border-slate-100">
-        <button
+      <DialogFooter>
+        <Button variant="ghost" onClick={onClose} disabled={loading} className="mr-auto">Cancelar</Button>
+        <Button
+          variant="outline"
           onClick={onDryRun}
+          loading={loading}
           disabled={loading}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 transition-colors disabled:opacity-50"
+          leftIcon={<span className="material-symbols-outlined text-[16px]">search</span>}
         >
-          {loading ? <FiLoader size={12} className="animate-spin" /> : <FiSearch size={12} />}
-          Simulación (dry run)
-        </button>
-        <button
+          Simulación
+        </Button>
+        <Button
+          variant="danger"
           onClick={onConfirm}
           disabled={loading || !dryRunResult}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-50"
           title={!dryRunResult ? 'Ejecuta primero la simulación' : undefined}
+          leftIcon={<span className="material-symbols-outlined text-[16px]">bolt</span>}
         >
-          {loading ? <FiLoader size={12} className="animate-spin" /> : <FiZap size={12} />}
           Fusionar ahora
-        </button>
-        <button onClick={onClose} disabled={loading} className="ml-auto px-3 py-2 rounded-lg text-xs font-semibold text-slate-500 hover:bg-slate-100 transition-colors">
-          Cancelar
-        </button>
-      </div>
-    </div>
-  </ModalOverlay>
+        </Button>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>
 );
 
-// ── Pair Card ─────────────────────────────────────────────────────────────────
+/* ── Pair Card ────────────────────────────────────────────────────────────── */
 
-const PairCard: React.FC<{
-  pair: DQDuplicatePair;
-  onMergeClick: () => void;
-  dismissed: boolean;
-}> = ({ pair, onMergeClick, dismissed }) => {
-  const { bg, text } = simColor(pair.similarity_score);
-  const pubs = [
-    { id: pair.canonical_id_1, title: pair.title_1, doi: pair.doi_1, year: pair.year_1, authors: pair.authors_1 },
-    { id: pair.canonical_id_2, title: pair.title_2, doi: pair.doi_2, year: pair.year_2, authors: pair.authors_2 },
-  ];
-
+const PairCard: React.FC<{ pair: DQDuplicatePair; onMergeClick: () => void; dismissed: boolean }> = ({
+  pair, onMergeClick, dismissed,
+}) => {
+  const { badge } = simTones(pair.similarity_score);
   return (
-    <div className={`bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden ${dismissed ? 'opacity-50' : ''}`}>
+    <Card className={`overflow-hidden p-0 ${dismissed ? 'opacity-50' : ''}`}>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-3 flex-wrap">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
-          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${bg} ${text} border-current/30`}>
-            {Math.round(pair.similarity_score * 100)}% similitud
-          </span>
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600">
-            {pair.match_method}
-          </span>
-          {pair.same_doi && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-red-100 text-red-700 border border-red-200">
-              Mismo DOI
-            </span>
-          )}
+          <Badge tone={badge} size="sm">{Math.round(pair.similarity_score * 100)}% similitud</Badge>
+          <Badge tone="neutral" size="sm">{pair.match_method}</Badge>
+          {pair.same_doi && <Badge tone="danger" size="sm">Mismo DOI</Badge>}
         </div>
         <div className="w-32">
           <SimilarityBar score={pair.similarity_score} />
@@ -284,75 +324,36 @@ const PairCard: React.FC<{
       </div>
 
       {/* Publications side by side */}
-      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-100">
-        {pubs.map((pub, idx) => (
-          <div key={pub.id} className="px-4 py-3">
-            <div className="flex items-start justify-between gap-2 mb-1">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Pub #{idx + 1} — ID {pub.id}
-              </span>
-              <a
-                href={`/productos/${pub.id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="p-1 rounded text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
-                title="Ver detalle"
-              >
-                <FiExternalLink size={12} />
-              </a>
-            </div>
-            <p className="text-sm font-semibold text-slate-800 leading-snug line-clamp-3">
-              {pub.title}
-            </p>
-            {pair.match_method === 'translated_title' && idx === 0 && pair.translated_title_1 && (
-              <p className="text-xs text-blue-500 mt-1 italic line-clamp-2">
-                ↳ {pair.translated_title_1}
-              </p>
-            )}
-            {pair.match_method === 'translated_title' && idx === 1 && pair.translated_title_2 && (
-              <p className="text-xs text-blue-500 mt-1 italic line-clamp-2">
-                ↳ {pair.translated_title_2}
-              </p>
-            )}
-            <div className="flex items-center gap-3 mt-2 flex-wrap">
-              {pub.year && <span className="text-xs text-slate-500">{pub.year}</span>}
-              {pub.doi && (
-                <a
-                  href={`https://doi.org/${pub.doi}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] text-blue-500 hover:underline font-mono flex items-center gap-0.5"
-                >
-                  {pub.doi} <FiExternalLink size={9} />
-                </a>
-              )}
-            </div>
-            {pub.authors && pub.authors.length > 0 && (
-              <p className="text-xs text-slate-400 mt-1 line-clamp-1">
-                {pub.authors.slice(0, 3).join(', ')}
-                {pub.authors.length > 3 && ` +${pub.authors.length - 3}`}
-              </p>
-            )}
-          </div>
-        ))}
+      <div className="grid grid-cols-1 divide-y divide-border md:grid-cols-2 md:divide-x md:divide-y-0">
+        <PubColumn
+          idx={0}
+          pub={{ id: pair.canonical_id_1, title: pair.title_1, doi: pair.doi_1, year: pair.year_1, authors: pair.authors_1 }}
+          translated={pair.match_method === 'translated_title' ? pair.translated_title_1 : null}
+        />
+        <PubColumn
+          idx={1}
+          pub={{ id: pair.canonical_id_2, title: pair.title_2, doi: pair.doi_2, year: pair.year_2, authors: pair.authors_2 }}
+          translated={pair.match_method === 'translated_title' ? pair.translated_title_2 : null}
+        />
       </div>
 
       {/* Actions */}
-      <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center gap-2 flex-wrap">
-        <button
+      <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-muted/40 px-4 py-3">
+        <Button
+          variant="danger"
+          size="sm"
           onClick={onMergeClick}
           disabled={dismissed}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-red-600 hover:bg-red-700 text-white transition-colors disabled:opacity-40"
+          leftIcon={<span className="material-symbols-outlined text-[14px]">merge</span>}
         >
           Fusionar
-        </button>
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 };
 
-// ── Page ──────────────────────────────────────────────────────────────────────
+/* ── Page ─────────────────────────────────────────────────────────────────── */
 
 export default function DQDuplicatesPage() {
   const navigate = useNavigate();
@@ -368,7 +369,6 @@ export default function DQDuplicatesPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Tab
   type Tab = 'all' | 'high' | 'medium' | 'low';
   const [activeTab, setActiveTab] = useState<Tab>('all');
 
@@ -383,14 +383,6 @@ export default function DQDuplicatesPage() {
   const [autoThreshold, setAutoThreshold] = useState(0.9);
   const [autoLoading, setAutoLoading] = useState(false);
   const [dryRunResult, setDryRunResult] = useState<AutoMergeResult | null>(null);
-
-  // Toasts
-  const [toasts, setToasts] = useState<Array<{ id: number; type: 'success' | 'error'; msg: string }>>([]);
-  const addToast = (type: 'success' | 'error', msg: string) => {
-    const id = Date.now();
-    setToasts((t) => [...t, { id, type, msg }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 4500);
-  };
 
   const pairKey = (p: DQDuplicatePair) =>
     `${Math.min(p.canonical_id_1, p.canonical_id_2)}-${Math.max(p.canonical_id_1, p.canonical_id_2)}`;
@@ -419,7 +411,7 @@ export default function DQDuplicatesPage() {
     setMerging(true);
     try {
       await api.mergePublicationsV2(keepId, removeId);
-      addToast('success', `Publicación ${removeId} fusionada en ${keepId}`);
+      toast.success(`Publicación ${removeId} fusionada en ${keepId}`);
       if (mergePair) {
         const key = pairKey(mergePair);
         setDismissedIds((s) => new Set([...s, key]));
@@ -430,12 +422,12 @@ export default function DQDuplicatesPage() {
                 total_pairs: Math.max(0, prev.total_pairs - 1),
                 pairs: prev.pairs.filter((p) => pairKey(p) !== key),
               }
-            : null
+            : null,
         );
       }
       setMergeOpen(false);
     } catch (err) {
-      addToast('error', err instanceof Error ? err.message : 'No se pudo fusionar');
+      toast.error(err instanceof Error ? err.message : 'No se pudo fusionar');
     } finally {
       setMerging(false);
     }
@@ -448,7 +440,7 @@ export default function DQDuplicatesPage() {
       const data = await api.autoMergeDuplicates({ min_similarity: autoThreshold, dry_run: true });
       setDryRunResult(data);
     } catch (err) {
-      addToast('error', err instanceof Error ? err.message : 'Error en simulación');
+      toast.error(err instanceof Error ? err.message : 'Error en simulación');
     } finally {
       setAutoLoading(false);
     }
@@ -459,57 +451,35 @@ export default function DQDuplicatesPage() {
     try {
       const data = await api.autoMergeDuplicates({ min_similarity: autoThreshold, dry_run: false });
       const count = data.merged_count ?? 0;
-      addToast('success', `Auto-fusión completada: ${count} par(es) fusionados`);
+      toast.success(`Auto-fusión completada: ${count} par(es) fusionados`);
       setAutoOpen(false);
       setDryRunResult(null);
       handleSearch();
     } catch (err) {
-      addToast('error', err instanceof Error ? err.message : 'Error en auto-fusión');
+      toast.error(err instanceof Error ? err.message : 'Error en auto-fusión');
     } finally {
       setAutoLoading(false);
     }
   };
 
   const filteredPairs = result?.pairs.filter((p) => {
-    if (activeTab === 'high')   return p.similarity_score >= 0.95;
+    if (activeTab === 'high') return p.similarity_score >= 0.95;
     if (activeTab === 'medium') return p.similarity_score >= 0.85 && p.similarity_score < 0.95;
-    if (activeTab === 'low')    return p.similarity_score < 0.85;
+    if (activeTab === 'low') return p.similarity_score < 0.85;
     return true;
   }) ?? [];
 
   const tabs: Array<{ id: Tab; label: string; count: number }> = result
     ? [
-        { id: 'all',    label: 'Todos',            count: result.total_pairs },
-        { id: 'high',   label: 'Alta (≥95%)',       count: result.high_confidence },
-        { id: 'medium', label: 'Media (85–95%)',    count: result.medium_confidence },
-        { id: 'low',    label: 'Baja (80–85%)',     count: result.low_confidence },
+        { id: 'all', label: 'Todos', count: result.total_pairs },
+        { id: 'high', label: 'Alta (≥95%)', count: result.high_confidence },
+        { id: 'medium', label: 'Media (85–95%)', count: result.medium_confidence },
+        { id: 'low', label: 'Baja (80–85%)', count: result.low_confidence },
       ]
     : [];
 
   return (
     <div className="space-y-5">
-      {/* Toasts */}
-      <div className="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl shadow-lg border text-sm font-semibold pointer-events-auto ${
-              t.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-red-50 border-red-200 text-red-800'
-            }`}
-          >
-            {t.type === 'success' ? (
-              <FiCheckCircle size={15} className="text-emerald-500" />
-            ) : (
-              <FiAlertCircle size={15} className="text-red-500" />
-            )}
-            {t.msg}
-          </div>
-        ))}
-      </div>
-
-      {/* Modals */}
       <MergeModal
         pair={mergePair}
         isOpen={mergeOpen}
@@ -529,57 +499,57 @@ export default function DQDuplicatesPage() {
       />
 
       {/* Back */}
-      <button
+      <Button
+        variant="link"
         onClick={() => navigate('/calidad')}
-        className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-800 transition-colors"
+        className="h-auto px-0 text-fg-muted hover:text-fg"
+        leftIcon={<span className="material-symbols-outlined text-[16px]">arrow_back</span>}
       >
-        <FiArrowLeft size={16} /> Calidad de Datos
-      </button>
+        Calidad de Datos
+      </Button>
 
       {/* Header */}
-      <div className="flex items-end justify-between flex-wrap gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Duplicados</h1>
-          <p className="text-sm text-slate-500 mt-1">
+          <h1 className="text-2xl font-bold tracking-tight text-fg">Duplicados</h1>
+          <p className="mt-1 text-sm text-fg-muted">
             Detección y resolución de publicaciones canónicas duplicadas
           </p>
         </div>
         {result && result.total_pairs > 0 && (
-          <button
+          <Button
+            variant="secondary"
             onClick={() => setAutoOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold bg-slate-800 hover:bg-slate-900 text-white transition-colors"
+            leftIcon={<span className="material-symbols-outlined text-[16px]">bolt</span>}
           >
-            <FiZap size={14} /> Auto-fusión
-          </button>
+            Auto-fusión
+          </Button>
         )}
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <FiSliders size={14} className="text-slate-400" />
-          <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
+      <Card className="p-4">
+        <div className="mb-3 flex items-center gap-2">
+          <span className="material-symbols-outlined text-[16px] text-fg-subtle">tune</span>
+          <span className="text-xs font-medium uppercase tracking-wider text-fg-subtle">
             Parámetros de detección
           </span>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 items-end">
+        <div className="grid grid-cols-2 items-end gap-4 md:grid-cols-4">
           {/* Similarity slider */}
           <div className="col-span-2">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Similitud mínima
-              </span>
-              <span className="text-sm font-bold text-blue-600">
-                {Math.round(minSimilarity * 100)}%
-              </span>
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-fg-subtle">Similitud mínima</span>
+              <span className="text-sm font-bold text-primary">{Math.round(minSimilarity * 100)}%</span>
             </div>
-            <input
-              type="range" min={50} max={100} step={5}
-              value={Math.round(minSimilarity * 100)}
-              onChange={(e) => setMinSimilarity(parseInt(e.target.value) / 100)}
-              className="w-full accent-blue-600"
+            <Slider
+              min={50}
+              max={100}
+              step={5}
+              value={[Math.round(minSimilarity * 100)]}
+              onValueChange={(v) => setMinSimilarity((v[0] ?? 80) / 100)}
             />
-            <div className="flex justify-between text-[9px] text-slate-400 mt-0.5">
+            <div className="mt-0.5 flex justify-between text-[9px] text-fg-subtle">
               <span>50%</span>
               <span>80% (rec.)</span>
               <span>100%</span>
@@ -588,115 +558,114 @@ export default function DQDuplicatesPage() {
 
           {/* Tipo */}
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">
-              Tipo
-            </span>
-            <input
-              type="text" value={pubType}
-              onChange={(e) => setPubType(e.target.value)}
-              placeholder="ej. article"
-              className="w-full px-2 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-            />
+            <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-fg-subtle">Tipo</span>
+            <Input value={pubType} onChange={(e) => setPubType(e.target.value)} placeholder="ej. article" />
           </div>
 
           {/* Año desde */}
           <div>
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">
-              Año desde
-            </span>
-            <select
-              value={yearFrom}
-              onChange={(e) => setYearFrom(e.target.value === '' ? '' : parseInt(e.target.value))}
-              className="w-full px-2 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+            <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-fg-subtle">Año desde</span>
+            <Select
+              value={yearFrom === '' ? 'all' : String(yearFrom)}
+              onValueChange={(v) => setYearFrom(v === 'all' ? '' : parseInt(v))}
             >
-              <option value="">Todos</option>
-              {YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
+              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                <SelectItem value="all">Todos</SelectItem>
+                {YEARS.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </div>
 
-        <div className="flex justify-end mt-4 pt-3 border-t border-slate-100">
-          <button
-            onClick={handleSearch}
-            disabled={loading}
-            className="flex items-center gap-2 px-5 py-2 rounded-lg text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white transition-colors disabled:opacity-60"
-          >
-            {loading ? <FiLoader size={14} className="animate-spin" /> : <FiSearch size={14} />}
-            {loading ? 'Buscando...' : 'Buscar duplicados'}
-          </button>
+        {/* Año hasta */}
+        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
+          <div className="md:col-start-4">
+            <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-fg-subtle">Año hasta</span>
+            <Select
+              value={yearTo === '' ? 'all' : String(yearTo)}
+              onValueChange={(v) => setYearTo(v === 'all' ? '' : parseInt(v))}
+            >
+              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                <SelectItem value="all">Todos</SelectItem>
+                {YEARS.map((y) => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
-      </div>
+
+        <div className="mt-4 flex justify-end border-t border-border pt-3">
+          <Button
+            variant="primary"
+            onClick={handleSearch}
+            loading={loading}
+            disabled={loading}
+            leftIcon={<span className="material-symbols-outlined text-[16px]">search</span>}
+          >
+            {loading ? 'Buscando…' : 'Buscar duplicados'}
+          </Button>
+        </div>
+      </Card>
 
       {/* Error */}
       {error && (
-        <div className="bg-red-50 border border-red-200 rounded-xl p-4 flex items-start gap-3">
-          <FiAlertCircle className="text-red-500 flex-shrink-0 mt-0.5" size={18} />
-          <div>
-            <p className="text-sm font-semibold text-red-700">Error al buscar duplicados</p>
-            <p className="text-xs text-red-500 mt-0.5 font-mono">{error}</p>
-          </div>
-        </div>
+        <Alert tone="danger">
+          <AlertTitle>Error al buscar duplicados</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
       )}
 
       {/* Results */}
       {result && (
         <>
           {/* Summary stats */}
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-            <StatCard value={result.total_pairs} label="Pares detectados" bg="bg-slate-50" text="text-slate-800" border="border-slate-200" />
-            <StatCard value={result.high_confidence} label="Alta confianza" sub="≥95%" bg="bg-red-50" text="text-red-700" border="border-red-200" />
-            <StatCard value={result.medium_confidence} label="Media confianza" sub="85–95%" bg="bg-amber-50" text="text-amber-700" border="border-amber-200" />
-            <StatCard value={result.low_confidence} label="Baja confianza" sub="80–85%" bg="bg-yellow-50" text="text-yellow-700" border="border-yellow-200" />
-            <StatCard value={result.same_doi_different_id} label="Mismo DOI" sub="ID diferente" bg="bg-rose-50" text="text-rose-700" border="border-rose-200" />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            <StatCard value={result.total_pairs} label="Pares detectados" />
+            <StatCard value={result.high_confidence} label="Alta confianza" sub="≥95%" valueClass="text-danger" />
+            <StatCard value={result.medium_confidence} label="Media confianza" sub="85–95%" valueClass="text-warning" />
+            <StatCard value={result.low_confidence} label="Baja confianza" sub="80–85%" valueClass="text-warning" />
+            <StatCard value={result.same_doi_different_id} label="Mismo DOI" sub="ID diferente" valueClass="text-danger" />
           </div>
 
           {result.total_pairs === 0 ? (
-            <div className="bg-white rounded-xl border border-slate-200 shadow-sm py-16 text-center">
-              <FiCheckCircle className="text-emerald-400 mx-auto mb-3" size={32} />
-              <p className="font-semibold text-slate-600">No se detectaron duplicados</p>
-              <p className="text-sm text-slate-400 mt-1">Prueba reduciendo el umbral de similitud</p>
-            </div>
+            <Card className="py-8">
+              <EmptyState
+                icon={<span className="material-symbols-outlined text-[32px] text-success">task_alt</span>}
+                title="No se detectaron duplicados"
+                description="Prueba reduciendo el umbral de similitud."
+              />
+            </Card>
           ) : (
             <>
               {/* Tabs */}
-              <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl w-fit overflow-x-auto">
-                {tabs.map(({ id, label, count }) => (
-                  <button
-                    key={id}
-                    onClick={() => setActiveTab(id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
-                      activeTab === id
-                        ? 'bg-white shadow-sm text-slate-900'
-                        : 'text-slate-500 hover:text-slate-700'
-                    }`}
-                  >
-                    {label}
-                    <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-bold ${
-                      activeTab === id ? 'bg-blue-600 text-white' : 'bg-slate-200 text-slate-500'
-                    }`}>
-                      {count}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as Tab)}>
+                <TabsList variant="pill">
+                  {tabs.map(({ id, label, count }) => (
+                    <TabsTrigger key={id} value={id} className="gap-1.5">
+                      {label}
+                      <Badge tone={activeTab === id ? 'primary' : 'neutral'} size="sm">{count}</Badge>
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </Tabs>
 
               {/* Pairs */}
               <div className="space-y-4">
                 {filteredPairs.length === 0 ? (
-                  <div className="bg-white rounded-xl border border-slate-200 shadow-sm py-10 text-center">
-                    <FiMinus className="text-slate-300 mx-auto mb-2" size={24} />
-                    <p className="text-sm text-slate-400">Sin pares en esta categoría</p>
-                  </div>
+                  <Card className="py-8">
+                    <EmptyState
+                      icon={<span className="material-symbols-outlined text-[28px] text-fg-subtle">remove</span>}
+                      title="Sin pares en esta categoría"
+                    />
+                  </Card>
                 ) : (
                   filteredPairs.map((pair) => (
                     <PairCard
                       key={pairKey(pair)}
                       pair={pair}
                       dismissed={dismissedIds.has(pairKey(pair))}
-                      onMergeClick={() => {
-                        setMergePair(pair);
-                        setMergeOpen(true);
-                      }}
+                      onMergeClick={() => { setMergePair(pair); setMergeOpen(true); }}
                     />
                   ))
                 )}
@@ -706,15 +675,22 @@ export default function DQDuplicatesPage() {
         </>
       )}
 
+      {/* Loading */}
+      {loading && !result && (
+        <Card className="flex flex-col items-center justify-center gap-3 py-16">
+          <Spinner size="lg" />
+          <p className="text-sm text-fg-muted">Buscando duplicados…</p>
+        </Card>
+      )}
+
       {/* Initial hint */}
       {!result && !loading && !error && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-4 flex items-start gap-3">
-          <FiSearch className="text-blue-400 flex-shrink-0 mt-0.5" size={16} />
-          <p className="text-sm text-blue-700">
-            Configura los parámetros y presiona "Buscar duplicados" para detectar pares de
-            publicaciones canónicas posiblemente idénticas.
-          </p>
-        </div>
+        <Alert tone="info">
+          <AlertDescription>
+            Configura los parámetros y presiona "Buscar duplicados" para detectar pares de publicaciones
+            canónicas posiblemente idénticas.
+          </AlertDescription>
+        </Alert>
       )}
     </div>
   );

@@ -188,6 +188,32 @@ export interface User {
   avatar?: string;
 }
 
+// ── Mantenimiento · realineación de fuentes por DOI ──────────────────────────
+
+/** Un movimiento individual de un registro de fuente entre canónicos. */
+export interface RealignSourceMove {
+  source: string;
+  record_id: number;
+  doi: string;
+  from_canonical: number;
+  to_canonical: number;
+}
+
+/** Respuesta de POST /publications/realign-sources-by-doi */
+export interface RealignSourcesResult {
+  dry_run: boolean;
+  /** Registros de fuente que se moverían (dry_run) / se movieron. */
+  total_relinked: number;
+  /** Desglose por fuente: { openalex: 418, scopus: 208, ... } */
+  relinked_by_source: Record<string, number>;
+  canonicals_affected: number;
+  /** Publicaciones que pasan de 0 fuentes a >0. */
+  empty_publications_recovered: number;
+  ambiguous_dois_skipped: number;
+  /** Muestra de movimientos (máx 50). */
+  sample_moves: RealignSourceMove[];
+}
+
 // Extended Researcher Profile Types
 export interface Publication {
   id: string;

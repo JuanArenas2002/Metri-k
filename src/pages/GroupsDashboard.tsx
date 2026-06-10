@@ -426,7 +426,7 @@ const GroupsDashboard: React.FC = () => {
         {/* Table */}
         <Card className="p-0 overflow-hidden">
           <div className="overflow-x-auto">
-            <Table>
+            <Table stackable>
               <TableHeader>
                 <TableRow>
                   <TableHead>Año</TableHead>
@@ -462,28 +462,28 @@ const GroupsDashboard: React.FC = () => {
                       pub.categoria_minciencias?.nme_tipologia_pd ?? pub.publication_type ?? '';
                     return (
                       <TableRow key={pub.id ?? `pub-${idx}`} className="group">
-                        <TableCell className="w-16">
+                        <TableCell label="Año" className="w-16">
                           <span className="font-mono font-medium text-sm text-primary tabular-nums">
                             {pub.publication_year ?? '—'}
                           </span>
                         </TableCell>
-                        <TableCell className="max-w-md">
+                        <TableCell label="Título" className="max-w-md">
                           <p className="text-sm font-medium text-fg line-clamp-2">{pub.title}</p>
                           {pub.source_journal && (
                             <p className="text-xs text-fg-muted mt-0.5 truncate">{pub.source_journal}</p>
                           )}
                         </TableCell>
-                        <TableCell>
+                        <TableCell label="Tipo">
                           {tipo ? (
                             <TypeBadge type={tipo} />
                           ) : (
                             <span className="text-xs text-fg-subtle">—</span>
                           )}
                         </TableCell>
-                        <TableCell className="hidden md:table-cell">
+                        <TableCell label="Subtipo" className="hidden md:table-cell">
                           <span className="text-xs text-fg-muted">{subtipo || '—'}</span>
                         </TableCell>
-                        <TableCell className="text-right">
+                        <TableCell label="Citas" className="text-right">
                           {pub.citation_count > 0 && (
                             <span className="text-xs font-medium text-fg-muted tabular-nums">
                               {pub.citation_count} cit.
