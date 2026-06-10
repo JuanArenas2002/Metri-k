@@ -297,7 +297,7 @@ const CentroDetail: React.FC = () => {
           />
         ) : (
           <div className="overflow-x-auto">
-            <Table>
+            <Table stackable>
               <TableHeader>
                 <TableRow>
                   <TableHead>Nombre</TableHead>
@@ -310,7 +310,7 @@ const CentroDetail: React.FC = () => {
               <TableBody>
                 {grupos.map((g) => (
                   <TableRow key={g.id}>
-                    <TableCell>
+                    <TableCell label="Nombre">
                       <Link
                         to={`/grupos/${g.cod_minciencias ?? g.nro_gruplac}`}
                         className="text-sm font-medium text-fg hover:text-primary transition-colors"
@@ -318,13 +318,13 @@ const CentroDetail: React.FC = () => {
                         {g.nombre}
                       </Link>
                     </TableCell>
-                    <TableCell className="text-xs font-mono text-fg-muted tabular-nums">
+                    <TableCell label="Nro GrupLAC" className="text-xs font-mono text-fg-muted tabular-nums">
                       {g.nro_gruplac}
                     </TableCell>
-                    <TableCell className="text-xs font-mono text-fg-muted tabular-nums">
+                    <TableCell label="Cód. Minciencias" className="text-xs font-mono text-fg-muted tabular-nums">
                       {g.cod_minciencias ?? '—'}
                     </TableCell>
-                    <TableCell>
+                    <TableCell label="Clasificación">
                       {g.clasificacion ? (
                         <Badge tone={CATEGORIA_TONE[g.clasificacion] ?? 'neutral'} size="sm">
                           {g.clasificacion}

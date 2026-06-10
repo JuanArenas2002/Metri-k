@@ -172,7 +172,7 @@ function SkeletonDetail() {
 function MetricRow({ metrica, highlighted }: { metrica: RevistaMetricaAnual; highlighted?: boolean }) {
   return (
     <TableRow className={highlighted ? 'bg-primary/5' : ''}>
-      <TableCell className="whitespace-nowrap">
+      <TableCell label="Año" className="whitespace-nowrap">
         <div className="flex items-center gap-1.5">
           <span className="text-sm font-bold font-mono text-fg">{metrica.anio}</span>
           {highlighted && (
@@ -182,20 +182,21 @@ function MetricRow({ metrica, highlighted }: { metrica: RevistaMetricaAnual; hig
           )}
         </div>
       </TableCell>
-      <TableCell>
+      <TableCell label="Cuartil">
         <CuartilBadge cuartil={metrica.cuartil} />
       </TableCell>
-      <TableCell className="text-sm font-mono text-fg-muted">
+      <TableCell label="SJR" className="text-sm font-mono text-fg-muted">
         {metrica.sjr != null ? metrica.sjr.toFixed(3) : '—'}
       </TableCell>
-      <TableCell className="text-sm font-semibold text-fg">{metrica.h_index ?? '—'}</TableCell>
-      <TableCell className="text-sm text-fg-muted">{metrica.total_docs ?? '—'}</TableCell>
-      <TableCell className="text-sm text-fg-muted">{metrica.total_docs_3years ?? '—'}</TableCell>
-      <TableCell className="text-sm text-fg-muted">{metrica.total_citas_3years ?? '—'}</TableCell>
-      <TableCell className="text-sm text-fg-muted">
+      <TableCell label="H-Index" className="text-sm font-semibold text-fg">{metrica.h_index ?? '—'}</TableCell>
+      <TableCell label="Docs" className="text-sm text-fg-muted">{metrica.total_docs ?? '—'}</TableCell>
+      <TableCell label="Docs 3a" className="text-sm text-fg-muted">{metrica.total_docs_3years ?? '—'}</TableCell>
+      <TableCell label="Citas 3a" className="text-sm text-fg-muted">{metrica.total_citas_3years ?? '—'}</TableCell>
+      <TableCell label="Citas/doc" className="text-sm text-fg-muted">
         {metrica.citas_por_doc != null ? metrica.citas_por_doc.toFixed(2) : '—'}
       </TableCell>
       <TableCell
+        label="Categorías"
         className="text-xs max-w-[200px] truncate text-fg-muted"
         title={formatCategorias(metrica.categorias)}
       >
@@ -548,7 +549,7 @@ export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
             {/* Tab content */}
             <TabsContent value="tabla" className="m-0">
               <div className="overflow-x-auto">
-                <Table className="min-w-[640px]">
+                <Table stackable className="sm:min-w-[640px]">
                   <TableHeader>
                     <TableRow>
                       {METRIC_HEADERS.map((h) => (

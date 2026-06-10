@@ -12,6 +12,7 @@ import {
   Separator,
   Switch,
   useTheme,
+  MetrikLogo,
 } from '@juanarenas31/metrik-ui';
 import {
   FiMail,
@@ -79,29 +80,17 @@ export default function LoginPage() {
     }, 1600);
   };
 
-  /* ── Marca reutilizable (mark plano, sin degradado) ────────────────── */
-  const Wordmark = ({ onDark = false }: { onDark?: boolean }) => (
-    <div className="flex items-center gap-2.5">
-      <span
-        className={[
-          'flex h-8 w-8 items-center justify-center rounded-md text-[13px] font-semibold leading-none tracking-tight',
-          onDark
-            ? 'bg-primary-fg/15 text-primary-fg ring-1 ring-inset ring-primary-fg/25'
-            : 'bg-primary text-primary-fg',
-        ].join(' ')}
-      >
-        Mk
-      </span>
-      <span
-        className={[
-          'font-display text-base font-semibold tracking-tight',
-          onDark ? 'text-primary-fg' : 'text-fg',
-        ].join(' ')}
-      >
-        Metri&#8209;K
-      </span>
-    </div>
-  );
+  /* ── Marca · logo institucional de metrik-ui ──────────────────────────
+   * En el panel teal (onDark) el lockup va sobre un badge claro para que el
+   * isotipo (puntos teal/coral) y el wordmark (text-fg) conserven contraste. */
+  const Wordmark = ({ onDark = false }: { onDark?: boolean }) =>
+    onDark ? (
+      <div className="inline-flex rounded-xl bg-primary-fg px-3.5 py-2.5 shadow-sm ring-1 ring-black/5">
+        <MetrikLogo size="sm" />
+      </div>
+    ) : (
+      <MetrikLogo />
+    );
 
   return (
     <div className="grid min-h-screen bg-bg lg:grid-cols-[1.05fr_1fr]">
