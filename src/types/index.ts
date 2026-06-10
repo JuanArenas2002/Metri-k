@@ -133,6 +133,8 @@ export interface KPIMetric {
   icon: string;
   period?: string;
   trend?: number;
+  secondaryValue?: number;
+  secondaryPeriod?: string;
 }
 
 // Secondary Metrics Types

@@ -247,10 +247,15 @@ function HighCategoryCard({
   );
 }
 
-function ActiveResearchersCard({ activos }: { activos: number }) {
+function ActiveResearchersCard({
+  activos,
+  contratados,
+}: {
+  activos: number;
+  contratados?: number;
+}) {
   return (
     <Card className="relative flex h-full flex-col overflow-hidden p-6">
-      {/* Acento de fondo sutil */}
       <div
         aria-hidden
         className="pointer-events-none absolute -right-16 -top-16 h-44 w-44 rounded-full opacity-10 blur-3xl"
@@ -259,18 +264,32 @@ function ActiveResearchersCard({ activos }: { activos: number }) {
 
       <Stack direction="row" align="center" justify="between" className="mb-4">
         <span className="text-xs font-medium uppercase tracking-wide text-fg-muted">
-          Investigadores activos
+          Investigadores
         </span>
         <span className="material-symbols-outlined text-[18px] text-fg-subtle">
           how_to_reg
         </span>
       </Stack>
 
-      <div className="flex flex-1 flex-col justify-center">
-        <span className="text-5xl font-semibold leading-none tracking-tight tabular-nums text-fg">
-          {activos.toLocaleString("es-CO")}
-        </span>
-        <p className="mt-3 text-sm text-fg-muted">Con vinculación activa</p>
+      <div className="flex flex-1 items-center gap-6">
+        <div className="flex-1">
+          <span className="text-4xl font-semibold leading-none tracking-tight tabular-nums text-fg">
+            {activos.toLocaleString("es-CO")}
+          </span>
+          <p className="mt-1.5 text-sm text-fg-muted">Con vinculación activa</p>
+        </div>
+
+        {contratados != null && (
+          <>
+            <div className="w-px self-stretch bg-[var(--metrik-border)]" />
+            <div className="flex-1">
+              <span className="text-4xl font-semibold leading-none tracking-tight tabular-nums text-fg">
+                {contratados.toLocaleString("es-CO")}
+              </span>
+              <p className="mt-1.5 text-sm text-fg-muted">Contratados</p>
+            </div>
+          </>
+        )}
       </div>
     </Card>
   );
@@ -305,6 +324,7 @@ const GroupsOverviewDashboard: React.FC = () => {
     activos: number;
   } | null>(null);
   const [isLoadingIntegrantes, setIsLoadingIntegrantes] = useState(true);
+  const [contratadosCount, setContratadosCount] = useState<number | null>(null);
 
   // Drilldown: click sobre una convocatoria del chart institucional
   const [selectedConv, setSelectedConv] = useState<{
@@ -349,6 +369,13 @@ const GroupsOverviewDashboard: React.FC = () => {
       .then((data) => setIntegrantesStats(data))
       .catch(() => setIntegrantesStats(null))
       .finally(() => setIsLoadingIntegrantes(false));
+  }, []);
+
+  useEffect(() => {
+    api
+      .getGrupalcContratadosCount()
+      .then((data) => setContratadosCount(data.contratados))
+      .catch(() => setContratadosCount(null));
   }, []);
 
   /* ── Chart institucional histórico ───────────────────────────────── */
@@ -676,7 +703,10 @@ const GroupsOverviewDashboard: React.FC = () => {
               <FeaturedCardSkeleton />
             ) : (
               integrantesStats && (
-                <ActiveResearchersCard activos={integrantesStats.activos} />
+                <ActiveResearchersCard
+                  activos={integrantesStats.activos}
+                  contratados={contratadosCount ?? undefined}
+                />
               )
             )}
           </div>

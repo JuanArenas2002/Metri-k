@@ -42,6 +42,8 @@ const MetricsSection: React.FC<MetricsSectionProps> = ({
             period={metric.period}
             variant="large"
             trend={metric.trend}
+            secondaryValue={metric.secondaryValue}
+            secondaryPeriod={metric.secondaryPeriod}
           />
         ))}
       </div>

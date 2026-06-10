@@ -273,6 +273,8 @@ export const useDashboardData = () => {
         ? groupData.institution.split(' · ').filter(Boolean).length
         : 0;
 
+      const grupoNumId = Number(grupoRaw.id);
+
       setKpiMetrics([
         { id: 'kpi-01', label: 'Investigadores', value: activeCount,                    icon: ICONS.PERSON,          period: 'Activos' },
         { id: 'kpi-02', label: 'Líneas',          value: groupData.researchLines.length, icon: ICONS.SCIENCE,         period: 'De investigación' },
@@ -280,6 +282,21 @@ export const useDashboardData = () => {
       ]);
 
       setSecondaryMetrics([]);
+
+      // Contratados — se carga en segundo plano y actualiza la KPI de Investigadores
+      if (!isNaN(grupoNumId)) {
+        api.getGrupalcGrupoContratados(grupoNumId)
+          .then(({ contratados }) => {
+            setKpiMetrics((prev) =>
+              prev.map((m) =>
+                m.id === 'kpi-01'
+                  ? { ...m, secondaryValue: contratados, secondaryPeriod: 'Contratados' }
+                  : m,
+              ),
+            );
+          })
+          .catch(() => { /* silencioso si la API externa no está disponible */ });
+      }
 
       // Publicaciones del grupo (usa cod_minciencias del grupo ya adaptado)
       if (groupData.code) {
