@@ -36,6 +36,8 @@ export default function JournalsList() {
 
   const [anioInput, setAnioInput] = useState(anioParam ?? '');
   const [noIssnItem, setNoIssnItem] = useState<RevistaSearchItem | null>(null);
+  const [selectedTitle, setSelectedTitle] = useState('');
+  const [searchKey, setSearchKey] = useState(0);
 
   useEffect(() => {
     setAnioInput(anioParam ?? '');
@@ -45,10 +47,12 @@ export default function JournalsList() {
     const issn = extractIssn(revista);
     if (!issn) {
       setNoIssnItem(revista);
+      setSelectedTitle(revista.titulo);
       setSearchParams({}, { replace: true });
       return;
     }
     setNoIssnItem(null);
+    setSelectedTitle(revista.titulo);
     const params: Record<string, string> = { issn };
     const anioNum = parseInt(anioInput, 10);
     if (anioInput && !isNaN(anioNum)) params.anio = String(anioNum);
@@ -58,19 +62,36 @@ export default function JournalsList() {
   function handleClear() {
     setAnioInput('');
     setNoIssnItem(null);
+    setSelectedTitle('');
+    setModo('buscar');
+    setSearchKey((k) => k + 1);
     setSearchParams({}, { replace: true });
   }
+
+  const breadcrumbChild =
+    modo === 'filtrar' ? 'Filtro avanzado' :
+    (issnParam || noIssnItem) ? (selectedTitle || issnParam || 'Revista') : null;
 
   return (
     <div className="space-y-6">
       {/* ── Breadcrumb ── */}
-      <Breadcrumb>
-        <BreadcrumbList>
-          <BreadcrumbItem>
-            <BreadcrumbPage>Revistas</BreadcrumbPage>
-          </BreadcrumbItem>
-        </BreadcrumbList>
-      </Breadcrumb>
+      {breadcrumbChild && (
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink asChild>
+                <button onClick={handleClear} className="hover:text-fg transition-colors">
+                  Revistas
+                </button>
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage className="max-w-[420px] truncate">{breadcrumbChild}</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+      )}
 
       {/* ── Page header ── */}
       <div className="flex items-center gap-3">
@@ -101,7 +122,7 @@ export default function JournalsList() {
         {/* ── Buscar mode ── */}
         <TabsContent value="buscar" className="space-y-6">
           <div className="flex flex-col gap-3">
-            <RevistaSearchInput onSelect={handleSelect} />
+            <RevistaSearchInput key={searchKey} onSelect={handleSelect} />
 
             <div className="flex items-center gap-3 flex-wrap">
               <div className="flex items-center gap-2">
@@ -145,7 +166,7 @@ export default function JournalsList() {
 
           {issnParam ? (
             <div className="animate-fade-in">
-              <RevistaDetail issn={issnParam} anio={anioValue} />
+              <RevistaDetail issn={issnParam} anio={anioValue} onTitleResolved={setSelectedTitle} />
             </div>
           ) : noIssnItem ? (
             <Card className="p-6 animate-fade-in">

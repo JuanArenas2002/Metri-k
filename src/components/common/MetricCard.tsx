@@ -5,15 +5,13 @@ interface MetricCardProps {
   label: string;
   value: string | number;
   icon: string;
-  /** Optional period label (e.g. "Últimos 30 días"). Renders as a pill. */
   period?: string;
-  /** "large" = hero KPI, "small" = compact grid item. */
   variant?: 'large' | 'small';
-  /** Percentage trend; positive renders success, negative renders danger. */
   trend?: number;
-  /** Deprecated: per-card accent override. Cards now follow the primary token. */
   accent?: string;
   className?: string;
+  secondaryValue?: number;
+  secondaryPeriod?: string;
 }
 
 const MetricCard: React.FC<MetricCardProps> = ({
@@ -24,6 +22,8 @@ const MetricCard: React.FC<MetricCardProps> = ({
   variant = 'large',
   trend,
   className = '',
+  secondaryValue,
+  secondaryPeriod,
 }) => {
   const isPositive = trend !== undefined && trend > 0;
   const isNegative = trend !== undefined && trend < 0;
@@ -89,38 +89,57 @@ const MetricCard: React.FC<MetricCardProps> = ({
           </div>
         </div>
 
-        {/* Value */}
-        <h3 className="text-3xl lg:text-4xl font-semibold tracking-tight text-fg tabular-nums leading-none">
-          {value}
-        </h3>
-
-        {/* Bottom row: period + trend */}
-        {(period || trend !== undefined) && (
-          <div className="flex items-center gap-2 flex-wrap">
-            {period && (
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-fg-muted">
-                <span className="material-symbols-outlined text-[12px] text-fg-subtle">schedule</span>
-                {period}
-              </span>
-            )}
-            {trend !== undefined && (
-              <span
-                className={[
-                  'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums',
-                  isPositive
-                    ? 'bg-success-soft text-success'
-                    : isNegative
-                      ? 'bg-danger-soft text-danger'
-                      : 'bg-surface-muted text-fg-muted',
-                ].join(' ')}
-              >
-                <span aria-hidden>
-                  {isPositive ? '↑' : isNegative ? '↓' : isNeutral ? '–' : '•'}
-                </span>
-                {Math.abs(trend)}%
-              </span>
-            )}
+        {/* Value — split horizontal when hay secondaryValue */}
+        {secondaryValue != null ? (
+          <div className="flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <h3 className="text-3xl lg:text-4xl font-semibold tracking-tight text-fg tabular-nums leading-none">
+                {typeof value === 'number' ? value.toLocaleString('es-CO') : value}
+              </h3>
+              {period && <p className="mt-1 text-xs text-fg-muted">{period}</p>}
+            </div>
+            <div className="w-px self-stretch bg-border" />
+            <div className="flex-1 min-w-0">
+              <h3 className="text-3xl lg:text-4xl font-semibold tracking-tight text-fg tabular-nums leading-none">
+                {secondaryValue.toLocaleString('es-CO')}
+              </h3>
+              {secondaryPeriod && <p className="mt-1 text-xs text-fg-muted">{secondaryPeriod}</p>}
+            </div>
           </div>
+        ) : (
+          <>
+            <h3 className="text-3xl lg:text-4xl font-semibold tracking-tight text-fg tabular-nums leading-none">
+              {value}
+            </h3>
+            {/* Bottom row: period + trend */}
+            {(period || trend !== undefined) && (
+              <div className="flex items-center gap-2 flex-wrap">
+                {period && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2 py-0.5 text-[11px] font-medium text-fg-muted">
+                    <span className="material-symbols-outlined text-[12px] text-fg-subtle">schedule</span>
+                    {period}
+                  </span>
+                )}
+                {trend !== undefined && (
+                  <span
+                    className={[
+                      'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold tabular-nums',
+                      isPositive
+                        ? 'bg-success-soft text-success'
+                        : isNegative
+                          ? 'bg-danger-soft text-danger'
+                          : 'bg-surface-muted text-fg-muted',
+                    ].join(' ')}
+                  >
+                    <span aria-hidden>
+                      {isPositive ? '↑' : isNegative ? '↓' : isNeutral ? '–' : '•'}
+                    </span>
+                    {Math.abs(trend)}%
+                  </span>
+                )}
+              </div>
+            )}
+          </>
         )}
       </div>
     </Card>

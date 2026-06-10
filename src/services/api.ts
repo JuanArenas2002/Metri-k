@@ -814,6 +814,24 @@ export const api = {
     return response.data;
   },
 
+  /**
+   * Conteo de investigadores únicos con contracted=True (desde cache_grupos.json).
+   * GET /gruplac/contratados/count → { contratados }
+   */
+  async getGrupalcContratadosCount(): Promise<{ contratados: number }> {
+    const response = await grupalcAxiosInstance.get('/gruplac/contratados/count');
+    return response.data;
+  },
+
+  /**
+   * Conteo de contratados para un grupo específico.
+   * GET /gruplac/grupos/{grupo_id}/contratados → { grupo_id, contratados }
+   */
+  async getGrupalcGrupoContratados(grupoId: string | number): Promise<{ grupo_id: number; contratados: number }> {
+    const response = await grupalcAxiosInstance.get(`/gruplac/grupos/${grupoId}/contratados`);
+    return response.data;
+  },
+
   async getGrupalcGrupoByCod(codMinciencias: string) {
     const response = await grupalcAxiosInstance.get(`/gruplac/grupos/cod/${codMinciencias}`);
     return response.data;

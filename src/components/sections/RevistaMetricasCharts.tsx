@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
-import { Card, Badge } from '@juanarenas31/metrik-ui';
+import { Card } from '@juanarenas31/metrik-ui';
 import { useThemeVersion } from '../../utils/chartTheme';
 import ChartDownloadButton from './ChartDownloadButton';
 import type { RevistaMetricaAnual } from '../../types';
@@ -64,10 +64,6 @@ function readMetrik(): MetrikChart {
   };
 }
 
-// Cuartil → tokens metrik (Q1 mejor teal → Q4 peor coral).
-function cuartilColors(t: MetrikChart): Record<string, string> {
-  return { Q1: t.success, Q2: t.teal300, Q3: t.warning, Q4: t.danger };
-}
 
 /**
  * Hook ECharts theme-aware con renderer SVG (necesario para que

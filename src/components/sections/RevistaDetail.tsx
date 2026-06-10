@@ -12,7 +12,7 @@ import {
 import ReactCountryFlag from 'react-country-flag';
 import openAccessLogo from '../../assets/open-access.svg';
 import closedAccessLogo from '../../assets/closed-access.svg';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Card,
   Badge,
@@ -213,11 +213,16 @@ const METRIC_HEADERS = ['Año', 'Cuartil', 'SJR', 'H-Index', 'Docs', 'Docs 3a', 
 interface RevistaDetailProps {
   issn: string;
   anio?: number;
+  onTitleResolved?: (title: string) => void;
 }
 
-export default function RevistaDetail({ issn, anio }: RevistaDetailProps) {
+export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDetailProps) {
   const [metricasTab, setMetricasTab] = useState<'tabla' | 'graficos'>('tabla');
   const { data, isLoading, error, notFound, refetch } = useRevistaByIssn(issn, anio);
+
+  useEffect(() => {
+    if (data?.titulo) onTitleResolved?.(data.titulo);
+  }, [data?.titulo]);
 
   if (isLoading) return <SkeletonDetail />;
 
