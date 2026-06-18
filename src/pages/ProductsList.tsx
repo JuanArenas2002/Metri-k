@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
-import { usePublications } from '../hooks';
+import { usePublications } from '../hooks/usePublications';
 import { api } from '../services/api';
 import type { PublicationRead, EstadoCatalog } from '../types';
 import {
@@ -114,6 +114,8 @@ function getEstadoMeta(id?: string | number | null): EstadoMeta | null {
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 const currentYear = new Date().getFullYear();
 const YEARS = Array.from({ length: currentYear - 1989 }, (_, i) => currentYear - i);
+/** Referencia estable para el fallback vacío (evita recálculo de useMemo([allItems])). */
+const EMPTY_ITEMS: never[] = [];
 
 // ── Source badge ───────────────────────────────────────────────────────────────
 
@@ -180,7 +182,7 @@ const EstadoSelector: React.FC<{
         disabled={busy}
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="focus:outline-none disabled:cursor-default">{trigger}</button>
+        <button type="button" className="focus:outline-none disabled:cursor-default">{trigger}</button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="start"
@@ -502,7 +504,7 @@ export default function ProductsList() {
   );
 
   // ── Datos derivados ───────────────────────────────────────────────────────
-  const allItems = data?.items ?? [];
+  const allItems = data?.items ?? EMPTY_ITEMS;
   const totalPages = data?.total_pages ?? data?.pages ?? 0;
   const totalCount = data?.total ?? 0;
 
@@ -583,7 +585,7 @@ export default function ProductsList() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate('/productos/duplicados')}
+            onClick={() => navigate('/calidad/duplicados')}
             leftIcon={<FiCopy size={13} />}
           >
             Duplicados

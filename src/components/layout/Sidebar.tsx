@@ -63,6 +63,15 @@ const BrandMark: React.FC<{ collapsed: boolean }> = ({ collapsed }) =>
 
 /* ── ChildItem (1st-level submenu, may have grandchildren) ──────────── */
 
+const baseLink = (active: boolean) =>
+  [
+    "flex items-center gap-2.5 px-2.5 py-1.5 rounded-md",
+    "text-[13px] transition-colors duration-fast cursor-pointer",
+    active
+      ? "bg-primary-soft text-primary font-medium"
+      : "text-fg-muted hover:text-fg hover:bg-surface-muted",
+  ].join(" ");
+
 interface ChildItemProps {
   child: SidebarChild;
   badgeCounts?: Record<string, number>;
@@ -75,22 +84,11 @@ const ChildItem: React.FC<ChildItemProps> = ({ child, badgeCounts }) => {
   const grandchildActive =
     hasGrandchildren &&
     grandchildren.some((g) => location.pathname.startsWith(g.href));
-  const [open, setOpen] = useState(grandchildActive);
-
-  useEffect(() => {
-    if (grandchildActive) setOpen(true);
-  }, [location.pathname, grandchildActive]);
+  // `null` → follow the active route; once the user toggles, their choice sticks.
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+  const open = manualOpen ?? grandchildActive;
 
   const badge = badgeCounts?.[child.id] ?? 0;
-
-  const baseLink = (active: boolean) =>
-    [
-      "flex items-center gap-2.5 px-2.5 py-1.5 rounded-md",
-      "text-[13px] transition-colors duration-fast cursor-pointer",
-      active
-        ? "bg-primary-soft text-primary font-medium"
-        : "text-fg-muted hover:text-fg hover:bg-surface-muted",
-    ].join(" ");
 
   if (!hasGrandchildren) {
     return (
@@ -164,14 +162,15 @@ const ChildItem: React.FC<ChildItemProps> = ({ child, badgeCounts }) => {
             );
           }}
         </NavLink>
-        <button
-          onClick={() => setOpen((v) => !v)}
+        <button type="button"
+          onClick={() => setManualOpen(!open)}
           className={[
             "flex-shrink-0 w-5 h-5 flex items-center justify-center rounded-sm",
             "transition-colors duration-fast cursor-pointer",
             "text-fg-subtle hover:text-fg hover:bg-surface-muted",
           ].join(" ")}
           title={open ? "Colapsar" : "Expandir"}
+          aria-label={open ? `Colapsar ${child.label}` : `Expandir ${child.label}`}
           aria-expanded={open}
         >
           <svg
@@ -257,15 +256,9 @@ const NavItem: React.FC<NavItemProps> = ({
   const children = getChildren(item);
   const hasChildren = children.length > 0;
   const childActive = hasActiveChild(item, location.pathname);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    if (childActive) setOpen(true);
-  }, [location.pathname, childActive]);
-
-  useEffect(() => {
-    if (isCollapsed) setOpen(false);
-  }, [isCollapsed]);
+  // `null` → follow the active route; once the user toggles, their choice sticks.
+  const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+  const open = manualOpen ?? childActive;
 
   // Sum of children badges as the parent badge (when collapsed)
   const parentBadge = hasChildren
@@ -333,14 +326,15 @@ const NavItem: React.FC<NavItemProps> = ({
         </NavLink>
 
         {!isCollapsed && hasChildren && (
-          <button
-            onClick={() => setOpen((v) => !v)}
+          <button type="button"
+            onClick={() => setManualOpen(!open)}
             className={[
               "flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-sm",
               "transition-colors duration-fast cursor-pointer",
               "text-fg-subtle hover:text-fg hover:bg-surface-muted",
             ].join(" ")}
             title={open ? "Colapsar" : "Expandir"}
+            aria-label={open ? `Colapsar ${item.label}` : `Expandir ${item.label}`}
             aria-expanded={open}
             aria-controls={`submenu-${item.id}`}
           >
@@ -423,24 +417,19 @@ const Sidebar: React.FC<SidebarProps> = ({
   const asideRef = useRef<HTMLElement | null>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(
-    () => collapsed ?? defaultCollapsed ?? false,
+  // Patrón controlado/no-controlado: si `collapsed` es boolean el estado es
+  // externo (se deriva de la prop); si no, se usa el estado interno. Así se
+  // evita duplicar la prop en estado + efecto de sincronización.
+  const isControlled = typeof collapsed === "boolean";
+  const [internalCollapsed, setInternalCollapsed] = useState<boolean>(
+    () => defaultCollapsed ?? false,
   );
-
-  // Sync when `collapsed` prop is controlled
-  useEffect(() => {
-    if (typeof collapsed === "boolean") setIsCollapsed(collapsed);
-  }, [collapsed]);
+  const isCollapsed = typeof collapsed === "boolean" ? collapsed : internalCollapsed;
 
   const toggleCollapse = () => {
     const next = !isCollapsed;
-    // If controlled from outside, don't set state locally
-    if (typeof collapsed === "boolean") {
-      onCollapsedChange?.(next);
-    } else {
-      setIsCollapsed(next);
-      onCollapsedChange?.(next);
-    }
+    if (!isControlled) setInternalCollapsed(next);
+    onCollapsedChange?.(next);
   };
 
   // Separate items by `section` instead of slicing

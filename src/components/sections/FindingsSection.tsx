@@ -37,7 +37,7 @@ const FindingGroup: React.FC<FindingGroupProps> = ({
   const t = TONE_TOKENS[tone];
   return (
     <div className="w-full card overflow-hidden">
-      <button
+      <button type="button"
         onClick={onToggle}
         className="w-full px-5 py-4 flex items-center justify-between gap-3 transition-colors duration-fast"
         style={{ background: t.soft }}
@@ -69,8 +69,8 @@ const FindingGroup: React.FC<FindingGroupProps> = ({
 
       {open && (
         <div className="px-5 py-4 space-y-3 bg-surface">
-          {items.map((item, index) => (
-            <div key={index} className="flex gap-3">
+          {items.map((item) => (
+            <div key={item} className="flex gap-3">
               <span className="flex-shrink-0 mt-0.5" style={{ color: t.solid }}>
                 {icon}
               </span>

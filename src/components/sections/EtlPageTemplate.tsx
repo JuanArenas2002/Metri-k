@@ -234,6 +234,7 @@ export default function EtlPageTemplate({
                 ref={fileInputRef}
                 type="file"
                 accept={acceptedFileTypes}
+                aria-label="Seleccionar archivo"
                 className="sr-only"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
@@ -249,7 +250,7 @@ export default function EtlPageTemplate({
                   <p className="text-xs text-fg-muted">
                     {(selectedFile.size / 1024 / 1024).toFixed(2)} MB
                   </p>
-                  <button
+                  <button type="button"
                     className="text-xs text-primary underline mt-1 cursor-pointer"
                     onClick={(e) => { e.stopPropagation(); setSelectedFile(null); }}
                   >
@@ -304,7 +305,7 @@ export default function EtlPageTemplate({
           </h2>
           <ol className="space-y-2.5">
             {steps.map((step, i) => (
-              <li key={i} className="flex gap-3 items-start text-sm">
+              <li key={step} className="flex gap-3 items-start text-sm">
                 <span className="flex-shrink-0 w-5 h-5 rounded-full bg-primary-soft text-primary text-[11px] font-semibold flex items-center justify-center mt-0.5">
                   {i + 1}
                 </span>
@@ -318,7 +319,7 @@ export default function EtlPageTemplate({
       {/* Columnas */}
       {columns.length > 0 && (
         <Card className="p-5">
-          <button
+          <button type="button"
             className="w-full flex items-center justify-between text-sm font-semibold text-fg cursor-pointer"
             onClick={() => setColsExpanded((v) => !v)}
           >

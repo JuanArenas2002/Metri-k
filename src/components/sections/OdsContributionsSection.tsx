@@ -12,8 +12,11 @@ interface OdsContributionsSectionProps {
  * Same visual language as ODSSection (grid of cards with UN brand colour
  * preserved per ODS), card chrome from tokens.
  */
+/** Referencia estable para el default de array. */
+const EMPTY: never[] = [];
+
 const OdsContributionsSection: React.FC<OdsContributionsSectionProps> = ({
-  odsContributions = [],
+  odsContributions = EMPTY,
   isLoading = false,
 }) => {
   if (isLoading) {

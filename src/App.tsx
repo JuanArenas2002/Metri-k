@@ -10,6 +10,12 @@ import BackToTopButton from './components/common/BackToTopButton';
 import { api } from './services/api';
 import type { User } from './types';
 
+function getTitleFromPath(path: string): string {
+  if (path.includes('investigador')) return 'Investigador';
+  if (path.includes('grupos')) return 'Grupos de Investigación';
+  return 'Panel de Métricas';
+}
+
 function App() {
   const location = useLocation();
   const [currentUser, setCurrentUser] = useState<User | null>(null);
@@ -21,12 +27,6 @@ function App() {
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
-
-  const getTitleFromPath = (path: string): string => {
-    if (path.includes('investigador')) return 'Investigador';
-    if (path.includes('grupos')) return 'Grupos de Investigación';
-    return 'Panel de Métricas';
-  };
 
   useEffect(() => {
     const fetchCurrentUser = async () => {

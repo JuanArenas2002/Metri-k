@@ -57,7 +57,3 @@ export function categoriasOrdenadas(cats: Iterable<string>): string[] {
   return [...conocidas, ...otras];
 }
 
-/** Ordinal o null si la categoría no está mapeada. */
-export function categoriaOrdinal(cat: string): number | null {
-  return cat in CATEGORIA_ORDINAL ? CATEGORIA_ORDINAL[cat] : null;
-}

@@ -3,6 +3,7 @@ import { api } from '../services/api';
 import type { QsBroadArea, RevistaFiltroItem, ClasificacionSeleccion } from '../types';
 
 export const QS_BROAD_IDS_VALIDOS = [1, 2, 3, 4, 5] as const;
+const QS_BROAD_IDS_SET = new Set<number>(QS_BROAD_IDS_VALIDOS);
 export type QsBroadId = typeof QS_BROAD_IDS_VALIDOS[number];
 
 export const COBERTURA_MIN  = 1800;
@@ -10,10 +11,11 @@ export const COBERTURA_MAX  = new Date().getFullYear();
 export const APC_MAX_LIMIT  = 10_000;
 
 export const CUARTILES_VALIDOS = ['Q1', 'Q2', 'Q3', 'Q4'] as const;
+const CUARTILES_SET = new Set<string>(CUARTILES_VALIDOS);
 export type Cuartil = typeof CUARTILES_VALIDOS[number];
 
-export const EDITORIAL_DEBOUNCE_MS = 300;
-export const EDITORIAL_LIMIT       = 20;
+const EDITORIAL_DEBOUNCE_MS = 300;
+const EDITORIAL_LIMIT       = 20;
 
 export interface FiltroState {
   clasificacion: ClasificacionSeleccion;
@@ -37,7 +39,7 @@ function sanitizeQsBroadIds(raw: unknown): QsBroadId[] {
   for (const v of raw) {
     const n = typeof v === 'number' ? v : Number(v);
     if (!Number.isInteger(n)) continue;
-    if (!(QS_BROAD_IDS_VALIDOS as readonly number[]).includes(n)) continue;
+    if (!QS_BROAD_IDS_SET.has(n)) continue;
     if (seen.has(n)) continue;
     seen.add(n);
     out.push(n as QsBroadId);
@@ -45,7 +47,7 @@ function sanitizeQsBroadIds(raw: unknown): QsBroadId[] {
   return out;
 }
 
-export const FILTRO_INICIAL: FiltroState = {
+const FILTRO_INICIAL: FiltroState = {
   clasificacion: { broadIds: [], subjectIds: [], asjcCodes: [] },
   tipo: '',
   open_access: null,
@@ -60,7 +62,7 @@ export const FILTRO_INICIAL: FiltroState = {
   qsBroadIds: [],
 };
 
-export const LIMIT = 50;
+const LIMIT = 50;
 
 function normalizeCuartiles(raw: unknown): Cuartil[] {
   if (!Array.isArray(raw)) return [];
@@ -68,7 +70,7 @@ function normalizeCuartiles(raw: unknown): Cuartil[] {
   for (const v of raw) {
     if (typeof v !== 'string') continue;
     const u = v.toUpperCase();
-    if ((CUARTILES_VALIDOS as readonly string[]).includes(u)) {
+    if (CUARTILES_SET.has(u)) {
       out.push(u as Cuartil);
     }
   }

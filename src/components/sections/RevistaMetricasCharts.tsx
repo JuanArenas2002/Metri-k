@@ -216,6 +216,9 @@ export const SJRChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }) =>
 
 // ── Heatmap Cuartil × Año × Categoría ──────────────────────────────────────────
 
+const numToQ = (n: number): string =>
+  n === 4 ? 'Q1' : n === 3 ? 'Q2' : n === 2 ? 'Q3' : n === 1 ? 'Q4' : '';
+
 export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }) => {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -240,7 +243,6 @@ export const CuartilChart: React.FC<{ data: RevistaMetricaAnual[] }> = ({ data }
     });
   });
 
-  const numToQ = (n: number): string => (n === 4 ? 'Q1' : n === 3 ? 'Q2' : n === 2 ? 'Q3' : n === 1 ? 'Q4' : '');
   const empty = categorias.length === 0 || sortedYears.length === 0;
   const chartHeight = empty ? 280 : Math.max(200, Math.min(800, categorias.length * 38 + 80));
 

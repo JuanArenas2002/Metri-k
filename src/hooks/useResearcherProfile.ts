@@ -248,4 +248,3 @@ export const useResearcherProfile = (researcherId?: string) => {
   };
 };
 
-export default useResearcherProfile;

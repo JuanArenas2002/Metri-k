@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Button, Alert, Badge, Spinner } from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
-import type { DQDuplicatesSummary, PublicationsPaginatedResponse } from '../types';
+import { useAsync } from '../hooks/useAsync';
+import type { PublicationsPaginatedResponse } from '../types';
 import {
   FiAlertTriangle,
   FiCopy,
@@ -13,6 +14,8 @@ import {
   FiShield,
   FiInfo,
 } from 'react-icons/fi';
+
+const dqError = (e: unknown) => (e instanceof Error ? e.message : 'Error');
 
 type Tone = 'warning' | 'danger' | 'primary';
 
@@ -126,52 +129,63 @@ const QualityCard: React.FC<QualityCardProps> = ({
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
+const quickLinks = [
+  {
+    href: '/calidad/conflictos',
+    label: 'Revisar conflictos de campos',
+    sub: 'Ver publicaciones con valores contradictorios entre fuentes',
+    icon: <FiAlertTriangle size={15} className="text-warning" />,
+  },
+  {
+    href: '/calidad/duplicados',
+    label: 'Gestionar duplicados',
+    sub: 'Fusionar o descartar pares de publicaciones duplicadas',
+    icon: <FiCopy size={15} className="text-danger" />,
+  },
+  {
+    href: '/calidad/huerfanos',
+    label: 'Resolver huérfanos',
+    sub: 'Enriquecer o rechazar publicaciones sin registros fuente',
+    icon: <FiLink size={15} className="text-primary" />,
+  },
+];
+
 export default function DataQualityDashboard() {
-  const [duplicates, setDuplicates] = useState<DQDuplicatesSummary | null>(null);
-  const [duplicatesLoading, setDuplicatesLoading] = useState(true);
-  const [duplicatesError, setDuplicatesError] = useState<string | null>(null);
+  // Cada métrica del dashboard es una operación async {data, loading, error}
+  // independiente; `useAsync` elimina el patrón repetido sin alterar la UI.
+  const {
+    data: duplicates,
+    loading: duplicatesLoading,
+    error: duplicatesError,
+    execute: loadDuplicates,
+  } = useAsync(() => api.getDQDuplicates({ min_similarity: 0.8 }), {
+    initialLoading: true,
+    getErrorMessage: dqError,
+  });
 
-  const [orphansTotal, setOrphansTotal] = useState<number | null>(null);
-  const [orphansLoading, setOrphansLoading] = useState(true);
-  const [orphansError, setOrphansError] = useState<string | null>(null);
-
-  const [conflictsCount, setConflictsCount] = useState<number | null>(null);
-  const [conflictsLoading, setConflictsLoading] = useState(true);
-  const [conflictsError, setConflictsError] = useState<string | null>(null);
-
-  const loadDuplicates = async () => {
-    setDuplicatesLoading(true);
-    setDuplicatesError(null);
-    try {
-      const data = await api.getDQDuplicates({ min_similarity: 0.8 });
-      setDuplicates(data);
-    } catch (err) {
-      setDuplicatesError(err instanceof Error ? err.message : 'Error');
-    } finally {
-      setDuplicatesLoading(false);
-    }
-  };
-
-  const loadOrphans = async () => {
-    setOrphansLoading(true);
-    setOrphansError(null);
-    try {
+  const {
+    data: orphansTotal,
+    loading: orphansLoading,
+    error: orphansError,
+    execute: loadOrphans,
+  } = useAsync(
+    async () => {
       const data: PublicationsPaginatedResponse = await api.getOrphanPublications({
         page: 1,
         page_size: 1,
       });
-      setOrphansTotal(data.total);
-    } catch (err) {
-      setOrphansError(err instanceof Error ? err.message : 'Error');
-    } finally {
-      setOrphansLoading(false);
-    }
-  };
+      return data.total;
+    },
+    { initialLoading: true, getErrorMessage: dqError },
+  );
 
-  const loadConflicts = async () => {
-    setConflictsLoading(true);
-    setConflictsError(null);
-    try {
+  const {
+    data: conflictsCount,
+    loading: conflictsLoading,
+    error: conflictsError,
+    execute: loadConflicts,
+  } = useAsync(
+    async () => {
       const data: PublicationsPaginatedResponse = await api.getPublications({
         page: 1,
         page_size: 200,
@@ -180,42 +194,18 @@ export default function DataQualityDashboard() {
         (item) =>
           item.field_conflicts &&
           typeof item.field_conflicts === 'object' &&
-          Object.keys(item.field_conflicts).length > 0
+          Object.keys(item.field_conflicts).length > 0,
       );
-      setConflictsCount(withConflicts.length);
-    } catch (err) {
-      setConflictsError(err instanceof Error ? err.message : 'Error');
-    } finally {
-      setConflictsLoading(false);
-    }
-  };
+      return withConflicts.length;
+    },
+    { initialLoading: true, getErrorMessage: dqError },
+  );
 
   useEffect(() => {
     loadDuplicates();
     loadOrphans();
     loadConflicts();
-  }, []);
-
-  const quickLinks = [
-    {
-      href: '/calidad/conflictos',
-      label: 'Revisar conflictos de campos',
-      sub: 'Ver publicaciones con valores contradictorios entre fuentes',
-      icon: <FiAlertTriangle size={15} className="text-warning" />,
-    },
-    {
-      href: '/calidad/duplicados',
-      label: 'Gestionar duplicados',
-      sub: 'Fusionar o descartar pares de publicaciones duplicadas',
-      icon: <FiCopy size={15} className="text-danger" />,
-    },
-    {
-      href: '/calidad/huerfanos',
-      label: 'Resolver huérfanos',
-      sub: 'Enriquecer o rechazar publicaciones sin registros fuente',
-      icon: <FiLink size={15} className="text-primary" />,
-    },
-  ];
+  }, [loadDuplicates, loadOrphans, loadConflicts]);
 
   return (
     <div className="space-y-6">

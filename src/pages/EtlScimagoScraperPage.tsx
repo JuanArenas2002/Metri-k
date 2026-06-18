@@ -24,21 +24,21 @@ const COLUMNS = [
   { name: 'categories', desc: 'Categorías con cuartil asignado' },
 ];
 
+function isValidIssn(raw: string): boolean {
+  const digits = raw.replace(/[-\s]/g, '');
+  return /^\d{7}[\dX]$/i.test(digits);
+}
+
 export default function EtlScimagoScraperPage() {
   const [isRunning, setIsRunning] = useState(false);
   const [issnText, setIssnText] = useState('');
   const [colsExpanded, setColsExpanded] = useState(false);
 
-  function isValidIssn(raw: string): boolean {
-    const digits = raw.replace(/[-\s]/g, '');
-    return /^\d{7}[\dX]$/i.test(digits);
-  }
-
   async function handleExecute() {
-    const issns = issnText
-      .split(/[\n,;]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const issns = issnText.split(/[\n,;]+/).flatMap((s) => {
+      const t = s.trim();
+      return t ? [t] : [];
+    });
 
     if (issns.length === 0) {
       toast.error('Ingresa al menos un ISSN.');
@@ -87,7 +87,10 @@ export default function EtlScimagoScraperPage() {
     }
   }
 
-  const issnCount = issnText.split(/[\n,;]+/).map((s) => s.trim()).filter(Boolean).length;
+  const issnCount = issnText.split(/[\n,;]+/).flatMap((s) => {
+    const t = s.trim();
+    return t ? [t] : [];
+  }).length;
 
   return (
     <div className="space-y-6">
@@ -169,7 +172,7 @@ export default function EtlScimagoScraperPage() {
       </div>
 
       <Card className="p-5">
-        <button
+        <button type="button"
           className="w-full flex items-center justify-between text-sm font-semibold text-fg cursor-pointer"
           onClick={() => setColsExpanded((v) => !v)}
         >

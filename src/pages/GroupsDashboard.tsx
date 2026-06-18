@@ -140,7 +140,7 @@ function GroupSelector({ groups, currentCod, onSelect, className }: GroupSelecto
               visible.map((g) => {
                 const isActive = g.code === currentCod || g.id === currentCod;
                 return (
-                  <button
+                  <button type="button"
                     key={g.id}
                     onClick={() => {
                       onSelect(g.code || g.id);

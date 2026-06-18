@@ -14,7 +14,6 @@ const ResearcherProfile            = lazy(() => import('./pages/ResearcherProfil
 const ResearchersList              = lazy(() => import('./pages/ResearchersList'))
 const ProductsList                 = lazy(() => import('./pages/ProductsList'))
 const PublicationDetail            = lazy(() => import('./pages/PublicationDetail'))
-const PublicationDuplicates        = lazy(() => import('./pages/PublicationDuplicates'))
 const ManualReview                 = lazy(() => import('./pages/ManualReview'))
 const JournalsList                 = lazy(() => import('./pages/JournalsList'))
 const FormatsList                  = lazy(() => import('./pages/FormatsList'))
@@ -95,10 +94,6 @@ export const router = createBrowserRouter([
       {
         path: 'productos',
         element: <ProductsList />
-      },
-      {
-        path: 'productos/duplicados',
-        element: <PublicationDuplicates />
       },
       {
         path: 'productos/revision',

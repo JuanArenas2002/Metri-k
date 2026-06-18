@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Button,
   Badge,
@@ -11,7 +11,6 @@ import {
   Spinner,
   Progress,
   Slider,
-  Input,
   Select,
   SelectTrigger,
   SelectValue,
@@ -29,6 +28,7 @@ import {
   toast,
 } from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
+import { useCachedSearch } from '../hooks/useCachedSearch';
 import type { DQDuplicatesSummary, DQDuplicatePair, AutoMergeResult } from '../types';
 
 /* ── Helpers ──────────────────────────────────────────────────────────────── */
@@ -43,6 +43,16 @@ function simTones(score: number): { badge: Tone; bar: BarTone } {
 }
 
 const YEARS = Array.from({ length: new Date().getFullYear() - 1989 }, (_, i) => new Date().getFullYear() - i);
+
+/** Lee la similitud desde la URL, acotada al rango válido del backend [0.5, 1]. */
+const clampSim = (v: number): number => (Number.isFinite(v) ? Math.min(1, Math.max(0.5, v)) : 0.8);
+
+/** Lee un año desde la URL; '' si está ausente o es inválido. */
+const parseYear = (raw: string | null): number | '' => {
+  if (!raw) return '';
+  const n = parseInt(raw, 10);
+  return Number.isFinite(n) ? n : '';
+};
 
 /* ── Sub-components ───────────────────────────────────────────────────────── */
 
@@ -153,7 +163,7 @@ const MergeModal: React.FC<{
                 {pubs.map((pub) => {
                   const isKeep = selectedKeep === pub.id;
                   return (
-                    <button
+                    <button type="button"
                       key={pub.id}
                       onClick={() => setKeepId(pub.id)}
                       className={`rounded-xl border-2 p-4 text-left transition-all ${
@@ -305,12 +315,12 @@ const AutoMergeModal: React.FC<{
 
 /* ── Pair Card ────────────────────────────────────────────────────────────── */
 
-const PairCard: React.FC<{ pair: DQDuplicatePair; onMergeClick: () => void; dismissed: boolean }> = ({
-  pair, onMergeClick, dismissed,
+const PairCard: React.FC<{ pair: DQDuplicatePair; onMergeClick: () => void }> = ({
+  pair, onMergeClick,
 }) => {
   const { badge } = simTones(pair.similarity_score);
   return (
-    <Card className={`overflow-hidden p-0 ${dismissed ? 'opacity-50' : ''}`}>
+    <Card className="overflow-hidden p-0">
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
@@ -343,7 +353,6 @@ const PairCard: React.FC<{ pair: DQDuplicatePair; onMergeClick: () => void; dism
           variant="danger"
           size="sm"
           onClick={onMergeClick}
-          disabled={dismissed}
           leftIcon={<span className="material-symbols-outlined text-[14px]">merge</span>}
         >
           Fusionar
@@ -355,28 +364,80 @@ const PairCard: React.FC<{ pair: DQDuplicatePair; onMergeClick: () => void; dism
 
 /* ── Page ─────────────────────────────────────────────────────────────────── */
 
+type Tab = 'all' | 'high' | 'medium' | 'low';
+const TABS: Tab[] = ['all', 'high', 'medium', 'low'];
+
+const pairKey = (p: DQDuplicatePair) =>
+  `${Math.min(p.canonical_id_1, p.canonical_id_2)}-${Math.max(p.canonical_id_1, p.canonical_id_2)}`;
+
 export default function DQDuplicatesPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Filters
-  const [minSimilarity, setMinSimilarity] = useState(0.8);
-  const [pubType, setPubType] = useState('');
-  const [yearFrom, setYearFrom] = useState<number | ''>('');
-  const [yearTo, setYearTo] = useState<number | ''>('');
+  /* ── Filtros y tab activo viven en la URL: link compartible, reproducible,
+   *    sobrevive recarga (F5) y back/forward del navegador. ───────────────── */
+  const minSimilarity = clampSim(parseFloat(searchParams.get('sim') ?? '0.8'));
+  const pubType = searchParams.get('type') ?? '';
+  const yearFrom = parseYear(searchParams.get('from'));
+  const yearTo = parseYear(searchParams.get('to'));
+  const activeTab: Tab = TABS.includes(searchParams.get('tab') as Tab)
+    ? (searchParams.get('tab') as Tab)
+    : 'all';
 
-  // Data
-  const [result, setResult] = useState<DQDuplicatesSummary | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const patchParams = (updates: Record<string, string | null>) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [k, v] of Object.entries(updates)) {
+          if (v === null || v === '') next.delete(k);
+          else next.set(k, v);
+        }
+        return next;
+      },
+      { replace: true },
+    );
+  };
 
-  type Tab = 'all' | 'high' | 'medium' | 'low';
-  const [activeTab, setActiveTab] = useState<Tab>('all');
+  const setMinSimilarity = (v: number) => patchParams({ sim: String(v) });
+  const setPubType = (v: string) => patchParams({ type: v || null });
+  const setYearFrom = (v: number | '') => patchParams({ from: v === '' ? null : String(v) });
+  const setYearTo = (v: number | '') => patchParams({ to: v === '' ? null : String(v) });
+  const setActiveTab = (tab: Tab) => patchParams({ tab: tab === 'all' ? null : tab });
+
+  /* ── Resultados cacheados en sessionStorage, indexados por filtros. ─────── */
+  const { data: result, loading, error, run, patch, invalidate } =
+    useCachedSearch<DQDuplicatesSummary>({ namespace: 'dq:dup', version: 1 });
+
+  // Clave de caché = filtros que afectan al backend (el tab filtra en cliente).
+  const cacheKey = `${minSimilarity}|${pubType}|${yearFrom}|${yearTo}`;
+
+  const fetchDuplicates = () =>
+    api.getDQDuplicates({
+      min_similarity: minSimilarity,
+      publication_type: pubType || undefined,
+      year_from: yearFrom !== '' ? yearFrom : undefined,
+      year_to: yearTo !== '' ? yearTo : undefined,
+    }) as Promise<DQDuplicatesSummary>;
+
+  // Al montar: hidrata desde caché si la clave actual existe; no dispara la búsqueda cara.
+  const didHydrate = useRef(false);
+  useEffect(() => {
+    if (didHydrate.current) return;
+    didHydrate.current = true;
+    run(cacheKey, fetchDuplicates, { cacheOnly: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Catálogo de tipos de publicación (mismo endpoint que usa el filtro de /productos).
+  const [pubTypes, setPubTypes] = useState<string[]>([]);
+  useEffect(() => {
+    api.getPublicationTypes().then(setPubTypes).catch(() => setPubTypes([]));
+  }, []);
 
   // Merge
   const [mergePair, setMergePair] = useState<DQDuplicatePair | null>(null);
   const [mergeOpen, setMergeOpen] = useState(false);
   const [merging, setMerging] = useState(false);
-  const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
 
   // Auto-merge
   const [autoOpen, setAutoOpen] = useState(false);
@@ -384,27 +445,9 @@ export default function DQDuplicatesPage() {
   const [autoLoading, setAutoLoading] = useState(false);
   const [dryRunResult, setDryRunResult] = useState<AutoMergeResult | null>(null);
 
-  const pairKey = (p: DQDuplicatePair) =>
-    `${Math.min(p.canonical_id_1, p.canonical_id_2)}-${Math.max(p.canonical_id_1, p.canonical_id_2)}`;
-
-  const handleSearch = async () => {
-    setLoading(true);
-    setError(null);
-    setResult(null);
+  const handleSearch = () => {
     setActiveTab('all');
-    try {
-      const data = await api.getDQDuplicates({
-        min_similarity: minSimilarity,
-        publication_type: pubType || undefined,
-        year_from: yearFrom !== '' ? yearFrom : undefined,
-        year_to: yearTo !== '' ? yearTo : undefined,
-      });
-      setResult(data);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al buscar duplicados');
-    } finally {
-      setLoading(false);
-    }
+    run(cacheKey, fetchDuplicates, { force: true }); // el botón siempre refresca
   };
 
   const handleMerge = async (keepId: number, removeId: number) => {
@@ -414,8 +457,8 @@ export default function DQDuplicatesPage() {
       toast.success(`Publicación ${removeId} fusionada en ${keepId}`);
       if (mergePair) {
         const key = pairKey(mergePair);
-        setDismissedIds((s) => new Set([...s, key]));
-        setResult((prev) =>
+        // Quita el par fusionado del resultado Y reescribe el caché (consistencia).
+        patch(cacheKey, (prev) =>
           prev
             ? {
                 ...prev,
@@ -454,7 +497,9 @@ export default function DQDuplicatesPage() {
       toast.success(`Auto-fusión completada: ${count} par(es) fusionados`);
       setAutoOpen(false);
       setDryRunResult(null);
-      handleSearch();
+      // La auto-fusión pudo afectar pares fuera del filtro actual → invalida todo el namespace.
+      invalidate();
+      run(cacheKey, fetchDuplicates, { force: true });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Error en auto-fusión');
     } finally {
@@ -559,7 +604,16 @@ export default function DQDuplicatesPage() {
           {/* Tipo */}
           <div>
             <span className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-fg-subtle">Tipo</span>
-            <Input value={pubType} onChange={(e) => setPubType(e.target.value)} placeholder="ej. article" />
+            <Select
+              value={pubType === '' ? 'all' : pubType}
+              onValueChange={(v) => setPubType(v === 'all' ? '' : v)}
+            >
+              <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+              <SelectContent className="max-h-72">
+                <SelectItem value="all">Todos</SelectItem>
+                {pubTypes.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
 
           {/* Año desde */}
@@ -664,7 +718,6 @@ export default function DQDuplicatesPage() {
                     <PairCard
                       key={pairKey(pair)}
                       pair={pair}
-                      dismissed={dismissedIds.has(pairKey(pair))}
                       onMergeClick={() => { setMergePair(pair); setMergeOpen(true); }}
                     />
                   ))

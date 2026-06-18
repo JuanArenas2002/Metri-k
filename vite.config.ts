@@ -14,7 +14,6 @@ export default defineConfig({
           react: ['react', 'react-dom', 'react-router-dom'],
           echarts: ['echarts'],
           recharts: ['recharts'],
-          pdf: ['jspdf', 'html2canvas'],
         },
       },
     },

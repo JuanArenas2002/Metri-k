@@ -20,9 +20,9 @@ export function subtipoInstKey(subtipo: string | null): SubtipoInstKey {
 /** Clasificaciones de grupo presentes en el grafo, ordenadas por mérito (A1 primero). */
 export function clasificacionesDisponibles(data: GrafoResponse | null): string[] {
   if (!data) return [];
-  const cats = data.nodos
-    .filter((n) => n.tipo === 'grupo' && n.subtipo)
-    .map((n) => n.subtipo as string);
+  const cats = data.nodos.flatMap((n) =>
+    n.tipo === 'grupo' && n.subtipo ? [n.subtipo as string] : [],
+  );
   return categoriasOrdenadas(cats);
 }
 
@@ -49,7 +49,7 @@ export function filtrarGrafo(data: GrafoResponse | null, f: FiltrosCliente): Gra
     return true;
   };
 
-  const keep = new Set(data.nodos.filter(passNode).map((n) => n.id));
+  const keep = new Set(data.nodos.flatMap((n) => (passNode(n) ? [n.id] : [])));
 
   let aristas = data.aristas.filter((a) => keep.has(a.source) && keep.has(a.target));
   if (f.soloAvaladas) aristas = aristas.filter((a) => a.avalado);

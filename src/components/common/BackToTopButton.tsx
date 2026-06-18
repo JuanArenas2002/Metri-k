@@ -8,6 +8,11 @@ interface Props {
   label?: string;
 }
 
+function handleClick() {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollTo({ top: 0, left: 0, behavior: reduced ? 'auto' : 'smooth' });
+}
+
 export default function BackToTopButton({
   threshold = 280,
   position = 'bottom-right',
@@ -21,11 +26,6 @@ export default function BackToTopButton({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [threshold]);
-
-  const handleClick = () => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, left: 0, behavior: reduced ? 'auto' : 'smooth' });
-  };
 
   return (
     <Button

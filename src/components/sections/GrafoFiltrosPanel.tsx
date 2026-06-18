@@ -175,9 +175,10 @@ const GrafoFiltrosPanel: React.FC<Props> = ({
       </div>
 
       {/* Solo avaladas */}
-      <label className="flex items-center justify-between gap-2 text-[13px] text-fg-muted cursor-pointer select-none">
+      <label htmlFor="gfp-avaladas" className="flex items-center justify-between gap-2 text-[13px] text-fg-muted cursor-pointer select-none">
         Solo relaciones avaladas
         <Switch
+          id="gfp-avaladas"
           checked={filtros.soloAvaladas}
           onCheckedChange={(v) => set({ soloAvaladas: v })}
         />

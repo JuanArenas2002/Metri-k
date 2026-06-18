@@ -107,11 +107,11 @@ export default function AuthorCollaborationPage() {
         {/* ── coautores ── */}
         <TabsContent value="coautores">
           <Card className="p-4 mb-4">
-            <label className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
+            <label htmlFor="acp-investigador" className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
               Investigador
             </label>
             <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <div className="flex-1"><AuthorSearchInput onSelect={handleBaseSelect} /></div>
+              <div className="flex-1"><AuthorSearchInput inputId="acp-investigador" onSelect={handleBaseSelect} /></div>
               <label className="flex items-center gap-2 text-[12px] text-fg-muted whitespace-nowrap">
                 <input
                   type="checkbox"
@@ -177,10 +177,11 @@ export default function AuthorCollaborationPage() {
         <TabsContent value="compartidas">
           <Card className="p-4 mb-4 space-y-4">
             <div>
-              <label className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
+              <label htmlFor="acp-personas" className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
                 Personas a comparar
               </label>
               <AuthorSearchInput
+                inputId="acp-personas"
                 placeholder="Añade investigadores (acepta perfiles secundarios)…"
                 excludeIds={peopleIds}
                 onSelect={addPerson}
@@ -192,7 +193,7 @@ export default function AuthorCollaborationPage() {
                 {people.map((p) => (
                   <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-muted px-2.5 py-1 text-[12px] text-fg">
                     {p.name}
-                    <button onClick={() => removePerson(p.id)} aria-label="Quitar" className="text-fg-subtle hover:text-danger">
+                    <button type="button" onClick={() => removePerson(p.id)} aria-label="Quitar" className="text-fg-subtle hover:text-danger">
                       <span className="material-symbols-outlined text-[14px] align-middle">close</span>
                     </button>
                   </span>

@@ -3,7 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import type { PublicationDetailRead, EstadoCatalog, ExternalRecord, PublicationAuthor } from '../types';
 import CitationsBadge from '../components/common/CitationsBadge';
-import { useEnrichByDoi } from '../hooks';
+import { useEnrichByDoi } from '../hooks/useEnrichByDoi';
 import {
   Card,
   Button,
@@ -163,7 +163,7 @@ const EstadoDropdown: React.FC<{
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild disabled={busy}>
-        <button className="focus:outline-none disabled:cursor-default">{trigger}</button>
+        <button type="button" className="focus:outline-none disabled:cursor-default">{trigger}</button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-48">
         <DropdownMenuLabel>Cambiar estado</DropdownMenuLabel>
@@ -194,7 +194,7 @@ const AuthorRow: React.FC<{ author: PublicationAuthor; pos: number }> = ({ autho
       <TableCell label="Nombre">
         <div className="flex items-center gap-2">
           {author.is_institutional ? (
-            <button
+            <button type="button"
               onClick={() => navigate(`/investigador/${author.author_id}`)}
               className="text-sm font-semibold text-left text-primary transition-colors cursor-pointer hover:underline"
               title={`Ver perfil de ${author.author_name}`}

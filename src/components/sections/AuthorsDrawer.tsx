@@ -62,6 +62,7 @@ const AuthorsDrawer: React.FC<AuthorsDrawerProps> = ({ isOpen, onClose, authors,
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Buscar autor por nombre..."
+            aria-label="Buscar autor por nombre"
             className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-[var(--color-surface)] text-[15px] text-[var(--color-on-surface)] focus:ring-2 focus:ring-[var(--color-primary)] focus:border-transparent outline-none shadow-sm"
             style={{ fontFamily: 'Inter, sans-serif' }}
           />
@@ -104,7 +105,7 @@ const AuthorsDrawer: React.FC<AuthorsDrawerProps> = ({ isOpen, onClose, authors,
                 <div className="flex-1 min-w-0">
                   {/* Name — clickable for institutional */}
                   {a.is_institutional ? (
-                    <button
+                    <button type="button"
                       onClick={() => { onClose(); navigate(`/investigador/${a.author_id}`); }}
                       className="font-bold truncate text-[14px] text-left cursor-pointer hover:underline transition-colors block w-full"
                       style={{ color: '#1E40AF', background: 'none', border: 'none', padding: 0 }}

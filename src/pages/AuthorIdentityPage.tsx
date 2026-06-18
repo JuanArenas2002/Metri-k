@@ -147,10 +147,10 @@ export default function AuthorIdentityPage() {
 
       {/* search */}
       <Card className="p-4">
-        <label className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
+        <label htmlFor="aip-buscar" className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
           Buscar persona
         </label>
-        <AuthorSearchInput onSelect={handleSelect} autoFocus={selectedId == null} />
+        <AuthorSearchInput inputId="aip-buscar" onSelect={handleSelect} autoFocus={selectedId == null} />
       </Card>
 
       {/* states */}
@@ -299,9 +299,10 @@ export default function AuthorIdentityPage() {
                 <h2 className="text-sm font-semibold text-fg">Producción</h2>
                 {!loadingPubs && <Badge tone="neutral" size="sm">{pubs.length}</Badge>}
               </div>
-              <label className="flex items-center gap-2.5 cursor-pointer select-none">
+              <label htmlFor="aip-consolidado" className="flex items-center gap-2.5 cursor-pointer select-none">
                 <span className="text-[13px] text-fg-muted">Ver producción consolidada del grupo</span>
                 <Switch
+                  id="aip-consolidado"
                   checked={consolidated}
                   onCheckedChange={setConsolidated}
                   disabled={group.linked.length === 0}

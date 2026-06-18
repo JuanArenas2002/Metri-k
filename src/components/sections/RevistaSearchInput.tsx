@@ -2,6 +2,7 @@ import { useRef, useEffect, useState } from 'react';
 import { FiSearch, FiX, FiAlertCircle } from 'react-icons/fi';
 import { Input, Button, Spinner } from '@juanarenas31/metrik-ui';
 import { useRevistaSearch } from '../../hooks/useRevistaSearch';
+import { extractIssn } from '../../utils/issn';
 import type { RevistaSearchItem } from '../../types';
 
 interface RevistaSearchInputProps {
@@ -12,15 +13,10 @@ function isIssnLike(value: string): boolean {
   return /^\d{4}-?\d{3}[\dXx]$/.test(value.trim());
 }
 
-function validIssn(v?: string): string {
-  if (!v) return '';
-  const t = v.trim();
-  return t === '-' || t.toLowerCase() === 'n/a' || t === '' ? '' : t;
-}
-
-export function extractIssn(r: { issn_print?: string; eissn?: string }): string {
-  return validIssn(r.issn_print) || validIssn(r.eissn) || '';
-}
+const secondaryLine = (r: RevistaSearchItem) => {
+  const parts = [r.issn_print || r.eissn, r.pais].filter(Boolean);
+  return parts.join(' · ');
+};
 
 export const RevistaSearchInput = ({ onSelect }: RevistaSearchInputProps) => {
   const { query, setQuery, resultados, loading, error, select } = useRevistaSearch();
@@ -73,11 +69,6 @@ export const RevistaSearchInput = ({ onSelect }: RevistaSearchInputProps) => {
     setQuery('');
     setOpen(false);
     inputRef.current?.focus();
-  };
-
-  const secondaryLine = (r: RevistaSearchItem) => {
-    const parts = [r.issn_print || r.eissn, r.pais].filter(Boolean);
-    return parts.join(' · ');
   };
 
   return (
@@ -140,7 +131,7 @@ export const RevistaSearchInput = ({ onSelect }: RevistaSearchInputProps) => {
             resultados.map((r) => {
               const hasIssn = !!extractIssn(r);
               return (
-                <button
+                <button type="button"
                   key={r.source_id}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => commitSelect(r)}
@@ -165,4 +156,3 @@ export const RevistaSearchInput = ({ onSelect }: RevistaSearchInputProps) => {
   );
 };
 
-export default RevistaSearchInput;

@@ -24,4 +24,3 @@ export const useAuthorMetrics = () => {
   return { data, isLoading, error, fetchMetrics };
 };
 
-export default useAuthorMetrics;

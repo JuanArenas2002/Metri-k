@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { useAuthorChartsAnalysis } from '../../hooks';
+import { useAuthorChartsAnalysis } from '../../hooks/useAuthorChartsAnalysis';
 import PublicationsAndCitationsChart from './PublicationsAndCitationsChartECharts';
 import PublicationsByYearChart from './PublicationsByYearChartECharts';
 import PublicationTypesChart from './PublicationTypesChartECharts';
@@ -24,6 +24,8 @@ import {
   FiZap,
   FiCheck,
 } from 'react-icons/fi';
+import type { ScopusAnalysisResponse } from '../../types';
+import { buildAnalysisChartData, type AnalysisChartData } from '../../utils/analysisChartData';
 
 interface AuthorAnalysisChartsProps {
   authorId: string | number;
@@ -146,77 +148,72 @@ const HeroBanner: React.FC<{ children: React.ReactNode }> = ({ children }) => (
 );
 
 // ── Main component ─────────────────────────────────────────────────────────────
-const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId }) => {
-  const [hasRequested, setHasRequested] = useState(false);
-  const [yearFrom, setYearFrom] = useState<number | ''>('');
-  const [yearTo, setYearTo] = useState<number | ''>('');
-  const [campo, setCampo] = useState('CIENCIAS_SALUD');
-  const [showFilters, setShowFilters] = useState(false);
-  const { analysisData, isLoading, error, fetchAuthorAnalysis } = useAuthorChartsAnalysis();
-  const [exportMessage, setExportMessage] = useState<string>('');
+const LOADING_STEPS = [
+  { label: 'Consultando datos de autor en Scopus', active: false, done: true },
+  { label: 'Procesando publicaciones y citaciones', active: true, done: false },
+  { label: 'Generando hallazgos con inteligencia artificial', active: false, done: false },
+];
 
-  const handleGenerateAnalysis = async () => {
-    setHasRequested(true);
-    setShowFilters(false);
-    await fetchAuthorAnalysis(
-      authorId,
-      yearFrom !== '' ? yearFrom : undefined,
-      yearTo !== '' ? yearTo : undefined,
-      campo,
-    );
-  };
+function AnalysisFilters({
+  yearFrom,
+  yearTo,
+  campo,
+  onYearFromChange,
+  onYearToChange,
+  onCampoChange,
+}: {
+  yearFrom: number | '';
+  yearTo: number | '';
+  campo: string;
+  onYearFromChange: (v: number | '') => void;
+  onYearToChange: (v: number | '') => void;
+  onCampoChange: (v: string) => void;
+}) {
+  return (
+    <>
+              <YearSelect label="Año inicial" value={yearFrom} onChange={onYearFromChange} />
+              <YearSelect label="Año final" value={yearTo} onChange={onYearToChange} />
+              <div>
+                <label htmlFor="aac-campo" className="block text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-1.5">
+                  Campo disciplinar
+                </label>
+                <select
+                  id="aac-campo"
+                  value={campo}
+                  onChange={(e) => onCampoChange(e.target.value)}
+                  className="w-full px-3 py-2 border border-border rounded-md text-sm bg-surface focus:border-accent focus:shadow-focus outline-none text-text font-medium hover:border-border-strong transition-colors"
+                >
+                  {CAMPOS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+    </>
+  );
+}
 
-  const handleResetFilters = () => {
-    setYearFrom('');
-    setYearTo('');
-    setCampo('CIENCIAS_SALUD');
-  };
-
-  const transformedData = useMemo(() => {
-    if (!analysisData) return null;
-
-    const publicationTypesArray = Object.entries(
-      analysisData.publication_types_distribution || {},
-    ).map(([type, count]) => ({
-      type,
-      count,
-      percentage:
-        analysisData.total_publications > 0
-          ? (count / analysisData.total_publications) * 100
-          : 0,
-    }));
-
-    const journalsArray = Object.entries(analysisData.journals_distribution || {}).map(
-      ([journal, publications]) => {
-        const journalCitations =
-          analysisData.publications_detail
-            ?.filter((pub) => pub.source_journal?.includes(journal))
-            .reduce((sum, pub) => sum + (pub.citations || 0), 0) || 0;
-        return { journal, publications, citations: journalCitations, h_index: undefined };
-      },
-    );
-
-    const combinedData =
-      analysisData.publications_by_year?.map((pubYear) => ({
-        year: pubYear.year,
-        publications: pubYear.count,
-        citations: pubYear.citations,
-        cpp: pubYear.avg_citations_per_publication,
-      })) || [];
-
-    return {
-      publicationTypes: publicationTypesArray,
-      journals: journalsArray,
-      publicationsAndCitations: combinedData,
-    };
-  }, [analysisData]);
-
-  const isValidResponse =
-    analysisData?.success && analysisData.statistics && analysisData.total_publications > 0;
-
-  // ── Initial / Hero state ────────────────────────────────────────────────────
-  if (!hasRequested) {
-    return (
+function AnalysisIntro({
+  yearFrom,
+  yearTo,
+  campo,
+  onYearFromChange,
+  onYearToChange,
+  onCampoChange,
+  onGenerate,
+  onReset,
+}: {
+  yearFrom: number | '';
+  yearTo: number | '';
+  campo: string;
+  onYearFromChange: (v: number | '') => void;
+  onYearToChange: (v: number | '') => void;
+  onCampoChange: (v: string) => void;
+  onGenerate: () => void;
+  onReset: () => void;
+}) {
+  return (
       <div className="card overflow-hidden">
         <HeroBanner>
           <div className="flex items-start gap-4">
@@ -257,48 +254,150 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
               <span className="text-xs font-normal text-text-muted">— puedes dejar los valores predeterminados</span>
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <YearSelect label="Año inicial" value={yearFrom} onChange={setYearFrom} />
-              <YearSelect label="Año final" value={yearTo} onChange={setYearTo} />
-              <div>
-                <label className="block text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-1.5">
-                  Campo disciplinar
-                </label>
-                <select
-                  value={campo}
-                  onChange={(e) => setCampo(e.target.value)}
-                  className="w-full px-3 py-2 border border-border rounded-md text-sm bg-surface focus:border-accent focus:shadow-focus outline-none text-text font-medium hover:border-border-strong transition-colors"
-                >
-                  {CAMPOS.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                <AnalysisFilters
+                  yearFrom={yearFrom}
+                  yearTo={yearTo}
+                  campo={campo}
+                  onYearFromChange={onYearFromChange}
+                  onYearToChange={onYearToChange}
+                  onCampoChange={onCampoChange}
+                />
             </div>
           </div>
 
           <div className="flex items-center justify-between gap-4 pt-2 border-t border-border">
-            <button onClick={handleResetFilters} className="btn btn-ghost text-sm">
+            <button type="button" onClick={onReset} className="btn btn-ghost text-sm">
               Restablecer filtros
             </button>
-            <button onClick={handleGenerateAnalysis} className="btn btn-primary">
+            <button type="button" onClick={onGenerate} className="btn btn-primary">
               <FiBarChart2 size={17} />
               Generar Análisis
             </button>
           </div>
         </div>
       </div>
+  );
+}
+
+function AnalysisCharts({
+  analysisData,
+  charts,
+}: {
+  analysisData: ScopusAnalysisResponse;
+  charts: AnalysisChartData | null;
+}) {
+  return (
+    <>
+      {/* Charts */}
+      <CollapsibleSection
+        title="Producción Investigativa"
+        subtitle="Publicaciones, citaciones y tendencias por año"
+        icon={<FiBarChart2 size={18} />}
+        defaultOpen={true}
+      >
+        <div className="w-full space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {charts && <PublicationsByYearChart data={analysisData.publications_by_year} />}
+            {charts && <PublicationTypesChart data={charts.publicationTypes} />}
+          </div>
+          {charts && (
+            <PublicationsAndCitationsChart data={charts.publicationsAndCitations} />
+          )}
+        </div>
+      </CollapsibleSection>
+
+      <CollapsibleSection
+        title="Distribución de Revistas Científicas"
+        subtitle="Top 10 revistas por número de publicaciones"
+        icon={<FiBookOpen size={18} />}
+      >
+        {charts && <JournalsDistributionChart data={charts.journals} />}
+      </CollapsibleSection>
+
+      {((analysisData.findings_positive?.length ?? 0) > 0 ||
+        (analysisData.findings_negative?.length ?? 0) > 0 ||
+        (analysisData.findings_notes?.length ?? 0) > 0) && (
+        <CollapsibleSection
+          title="Análisis Profesional"
+          subtitle="Hallazgos generados por IA: aspectos positivos, mejoras y notas"
+          icon={<FiFileText size={18} />}
+        >
+          <FindingsSection
+            positive={analysisData.findings_positive || []}
+            negative={analysisData.findings_negative || []}
+            notes={analysisData.findings_notes || []}
+          />
+        </CollapsibleSection>
+      )}
+
+      {/* Footer */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-lg text-xs bg-bg-soft border border-border">
+        <span className="text-text-muted">
+          Generado el{' '}
+          <strong className="text-text font-medium">
+            {new Date(analysisData.generated_at).toLocaleDateString('es-ES', {
+              day: '2-digit',
+              month: 'long',
+              year: 'numeric',
+            })}
+          </strong>
+        </span>
+        <span className="flex items-center gap-1.5 text-text-faint">
+          <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
+          <span className="font-mono truncate max-w-[220px]">{analysisData.query_used}</span>
+        </span>
+      </div>
+    </>
+  );
+}
+
+const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId }) => {
+  const [hasRequested, setHasRequested] = useState(false);
+  const [yearFrom, setYearFrom] = useState<number | ''>('');
+  const [yearTo, setYearTo] = useState<number | ''>('');
+  const [campo, setCampo] = useState('CIENCIAS_SALUD');
+  const [showFilters, setShowFilters] = useState(false);
+  const { analysisData, isLoading, error, fetchAuthorAnalysis } = useAuthorChartsAnalysis();
+  const [exportMessage, setExportMessage] = useState<string>('');
+
+  const handleGenerateAnalysis = async () => {
+    setHasRequested(true);
+    setShowFilters(false);
+    await fetchAuthorAnalysis(
+      authorId,
+      yearFrom !== '' ? yearFrom : undefined,
+      yearTo !== '' ? yearTo : undefined,
+      campo,
+    );
+  };
+
+  const handleResetFilters = () => {
+    setYearFrom('');
+    setYearTo('');
+    setCampo('CIENCIAS_SALUD');
+  };
+  const transformedData = useMemo(() => buildAnalysisChartData(analysisData), [analysisData]);
+
+  const isValidResponse =
+    analysisData?.success && analysisData.statistics && analysisData.total_publications > 0;
+
+  if (!hasRequested) {
+    return (
+      <AnalysisIntro
+        yearFrom={yearFrom}
+        yearTo={yearTo}
+        campo={campo}
+        onYearFromChange={setYearFrom}
+        onYearToChange={setYearTo}
+        onCampoChange={setCampo}
+        onGenerate={handleGenerateAnalysis}
+        onReset={handleResetFilters}
+      />
     );
   }
 
   // ── Loading state ────────────────────────────────────────────────────────────
   if (isLoading) {
-    const steps = [
-      { label: 'Consultando datos de autor en Scopus', active: false, done: true },
-      { label: 'Procesando publicaciones y citaciones', active: true, done: false },
-      { label: 'Generando hallazgos con inteligencia artificial', active: false, done: false },
-    ];
     return (
       <div className="card overflow-hidden">
         <div className="px-6 lg:px-8 py-5 border-b border-border bg-bg-soft">
@@ -311,8 +410,8 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
           </div>
         </div>
         <div className="p-6 lg:p-8 space-y-5">
-          {steps.map((step, i) => (
-            <div key={i} className="flex items-center gap-3">
+          {LOADING_STEPS.map((step) => (
+            <div key={step.label} className="flex items-center gap-3">
               <div
                 className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border ${
                   step.done
@@ -361,7 +460,7 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
           <div className="p-4 bg-danger-soft rounded-lg text-sm text-danger-fg font-mono leading-relaxed break-words">
             {errorMessage}
           </div>
-          <button onClick={() => setHasRequested(false)} className="btn btn-secondary text-sm">
+          <button type="button" onClick={() => setHasRequested(false)} className="btn btn-secondary text-sm">
             <FiRefreshCw size={14} />
             Volver e intentar de nuevo
           </button>
@@ -382,7 +481,7 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
           No se encontraron publicaciones para este autor con los filtros aplicados. Intenta
           ampliar el rango de años o cambia el campo disciplinar.
         </p>
-        <button onClick={() => setHasRequested(false)} className="btn btn-primary text-sm">
+        <button type="button" onClick={() => setHasRequested(false)} className="btn btn-primary text-sm">
           Ajustar filtros
         </button>
       </div>
@@ -451,11 +550,11 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
       <div className="card px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <button onClick={() => setHasRequested(false)} className="btn btn-secondary text-xs" title="Volver al panel inicial">
+            <button type="button" onClick={() => setHasRequested(false)} className="btn btn-secondary text-xs" title="Volver al panel inicial">
               <FiRefreshCw size={13} />
               Nueva consulta
             </button>
-            <button
+            <button type="button"
               onClick={() => setShowFilters(!showFilters)}
               className={`btn text-xs ${showFilters ? 'btn-primary' : 'btn-secondary'}`}
               title="Ajustar filtros y regenerar"
@@ -467,11 +566,11 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
           </div>
           <div className="flex items-center gap-2">
             {exportMessage && <span className="text-xs font-medium text-success">{exportMessage}</span>}
-            <button onClick={handleExportJSON} className="btn btn-secondary text-xs" title="Descargar como JSON">
+            <button type="button" onClick={handleExportJSON} className="btn btn-secondary text-xs" title="Descargar como JSON">
               <FiDownload size={13} />
               JSON
             </button>
-            <button onClick={handleCopyJSON} className="btn btn-ghost text-xs" title="Copiar al portapapeles">
+            <button type="button" onClick={handleCopyJSON} className="btn btn-ghost text-xs" title="Copiar al portapapeles">
               <FiCopy size={13} />
               Copiar
             </button>
@@ -481,30 +580,20 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
         {showFilters && (
           <div className="mt-3 pt-3 border-t border-border space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <YearSelect label="Año inicial" value={yearFrom} onChange={setYearFrom} />
-              <YearSelect label="Año final" value={yearTo} onChange={setYearTo} />
-              <div>
-                <label className="block text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-1.5">
-                  Campo disciplinar
-                </label>
-                <select
-                  value={campo}
-                  onChange={(e) => setCampo(e.target.value)}
-                  className="w-full px-3 py-2 border border-border rounded-md text-sm bg-surface focus:border-accent focus:shadow-focus outline-none text-text font-medium hover:border-border-strong transition-colors"
-                >
-                  {CAMPOS.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <AnalysisFilters
+                yearFrom={yearFrom}
+                yearTo={yearTo}
+                campo={campo}
+                onYearFromChange={setYearFrom}
+                onYearToChange={setYearTo}
+                onCampoChange={setCampo}
+              />
             </div>
             <div className="flex items-center gap-2">
-              <button onClick={handleResetFilters} className="btn btn-secondary text-xs">
+              <button type="button" onClick={handleResetFilters} className="btn btn-secondary text-xs">
                 Limpiar filtros
               </button>
-              <button onClick={handleGenerateAnalysis} className="btn btn-primary text-xs">
+              <button type="button" onClick={handleGenerateAnalysis} className="btn btn-primary text-xs">
                 <FiRefreshCw size={12} />
                 Regenerar análisis
               </button>
@@ -513,65 +602,7 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
         )}
       </div>
 
-      {/* Charts */}
-      <CollapsibleSection
-        title="Producción Investigativa"
-        subtitle="Publicaciones, citaciones y tendencias por año"
-        icon={<FiBarChart2 size={18} />}
-        defaultOpen={true}
-      >
-        <div className="w-full space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {transformedData && <PublicationsByYearChart data={analysisData.publications_by_year} />}
-            {transformedData && <PublicationTypesChart data={transformedData.publicationTypes} />}
-          </div>
-          {transformedData && (
-            <PublicationsAndCitationsChart data={transformedData.publicationsAndCitations} />
-          )}
-        </div>
-      </CollapsibleSection>
-
-      <CollapsibleSection
-        title="Distribución de Revistas Científicas"
-        subtitle="Top 10 revistas por número de publicaciones"
-        icon={<FiBookOpen size={18} />}
-      >
-        {transformedData && <JournalsDistributionChart data={transformedData.journals} />}
-      </CollapsibleSection>
-
-      {((analysisData.findings_positive?.length ?? 0) > 0 ||
-        (analysisData.findings_negative?.length ?? 0) > 0 ||
-        (analysisData.findings_notes?.length ?? 0) > 0) && (
-        <CollapsibleSection
-          title="Análisis Profesional"
-          subtitle="Hallazgos generados por IA: aspectos positivos, mejoras y notas"
-          icon={<FiFileText size={18} />}
-        >
-          <FindingsSection
-            positive={analysisData.findings_positive || []}
-            negative={analysisData.findings_negative || []}
-            notes={analysisData.findings_notes || []}
-          />
-        </CollapsibleSection>
-      )}
-
-      {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-lg text-xs bg-bg-soft border border-border">
-        <span className="text-text-muted">
-          Generado el{' '}
-          <strong className="text-text font-medium">
-            {new Date(analysisData.generated_at).toLocaleDateString('es-ES', {
-              day: '2-digit',
-              month: 'long',
-              year: 'numeric',
-            })}
-          </strong>
-        </span>
-        <span className="flex items-center gap-1.5 text-text-faint">
-          <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
-          <span className="font-mono truncate max-w-[220px]">{analysisData.query_used}</span>
-        </span>
-      </div>
+        <AnalysisCharts analysisData={analysisData} charts={transformedData} />
     </div>
   );
 };

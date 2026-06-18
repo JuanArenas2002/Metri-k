@@ -34,9 +34,10 @@ export function useCascadaFiltrada(
     if (broadIds.length > 0) {
       // UNION de todos los subjects cuyas referencias broads incluyen alguno de los broadIds seleccionados
       const subjectSet = new Set<number>();
+      const broadIdSet = new Set(broadIds);
       for (const subject of allSubjects) {
         for (const broad of subject.broads) {
-          if (broadIds.includes(broad.id)) {
+          if (broadIdSet.has(broad.id)) {
             subjectSet.add(subject.id);
             break;
           }
@@ -59,9 +60,10 @@ export function useCascadaFiltrada(
     if (subjectIdsValidos.length > 0) {
       // UNION: todos los ASJC cuyas referencias qs_subjects incluyen alguno de los seleccionados
       const asjcSet = new Set<string>();
+      const subjectIdValidoSet = new Set(subjectIdsValidos);
       for (const asjc of allAsjc) {
         for (const subj of asjc.qs_subjects) {
-          if (subjectIdsValidos.includes(subj.id)) {
+          if (subjectIdValidoSet.has(subj.id)) {
             asjcSet.add(asjc.asjc_code);
             break;
           }

@@ -18,10 +18,14 @@ interface AuthorSearchInputProps {
   /** ids ya seleccionados, para marcarlos en el dropdown. */
   excludeIds?: number[];
   autoFocus?: boolean;
+  /** id del input interno, para asociarlo con un <label htmlFor>. */
+  inputId?: string;
 }
 
 const DEBOUNCE_MS = 300;
 const MIN_CHARS = 2;
+/** Referencia estable para el default de array (evita re-render de hijos memoizados). */
+const EMPTY: never[] = [];
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 function normalize(raw: any): AuthorHit {
@@ -54,8 +58,9 @@ function extract(response: unknown): AuthorHit[] {
 export default function AuthorSearchInput({
   onSelect,
   placeholder = 'Buscar autor por nombre u ORCID…',
-  excludeIds = [],
+  excludeIds = EMPTY,
   autoFocus,
+  inputId,
 }: AuthorSearchInputProps) {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<AuthorHit[]>([]);
@@ -124,6 +129,7 @@ export default function AuthorSearchInput({
         </span>
         <Input
           ref={inputRef}
+          id={inputId}
           type="text"
           value={query}
           autoFocus={autoFocus}

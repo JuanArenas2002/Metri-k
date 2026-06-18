@@ -58,4 +58,3 @@ export function useGrafoRelaciones(foco?: GrafoFoco) {
   };
 }
 
-export default useGrafoRelaciones;

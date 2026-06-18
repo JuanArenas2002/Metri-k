@@ -31,8 +31,8 @@ function InstitutionList({ raw }: { raw: string }) {
   return (
     <div>
       <Grid cols={1} className="sm:grid-cols-2 gap-x-6 gap-y-2">
-        {visible.map((inst, i) => (
-          <Stack key={i} direction="row" align="center" gap="sm" className="min-w-0">
+        {visible.map((inst) => (
+          <Stack key={inst} direction="row" align="center" gap="sm" className="min-w-0">
             <span className="material-symbols-outlined text-[16px] flex-shrink-0 text-fg-subtle">
               apartment
             </span>
@@ -162,7 +162,7 @@ const InvestigadoresDrawerBody: React.FC<InvestigadoresDrawerBodyProps> = ({ res
             className="pl-8 pr-8"
           />
           {query && (
-            <button
+            <button type="button"
               onClick={() => setQuery('')}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg transition-colors"
               aria-label="Limpiar búsqueda"
@@ -222,46 +222,12 @@ const InvestigadoresDrawerBody: React.FC<InvestigadoresDrawerBodyProps> = ({ res
 
 /* ── GroupHeaderSection ──────────────────────────────────────────────── */
 
-const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
-  group,
-  researchers = [],
-  isLoading = false,
-}) => {
-  const [showModal, setShowModal] = useState(false);
-  const [histResearcher, setHistResearcher] = useState<Researcher | null>(null);
+/** Referencia estable para el default de array. */
+const EMPTY: never[] = [];
 
-  // Solo investigadores activos — se ocultan los inactivos
-  const activeResearchers = researchers.filter((r) => r.active !== false);
 
-  if (isLoading) {
-    return (
-      <Card className="p-6 lg:p-7">
-        <Skeleton className="h-7 w-2/3 mb-5" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-5" />
-          ))}
-        </div>
-        <Skeleton className="h-32 rounded-lg" />
-      </Card>
-    );
-  }
-
-  if (!group) {
-    return (
-      <Card className="p-12 flex flex-col items-center justify-center text-center">
-        <span className="material-symbols-outlined text-4xl text-fg-subtle mb-2">{ICONS.GROUP}</span>
-        <p className="text-sm text-fg-muted">No hay información del grupo disponible</p>
-      </Card>
-    );
-  }
-
+function GroupInfoColumn({ group }: { group: ResearchGroup }) {
   return (
-    <>
-      <Card className="overflow-hidden p-0">
-        <div className="p-5 sm:p-6 lg:p-7">
-          <Grid cols={1} className="lg:grid-cols-3 gap-6 lg:gap-8">
-            {/* Left: Group info */}
             <Stack gap="lg" className="lg:col-span-2 min-w-0">
               {/* Header — identidad principal + metadatos en línea */}
               <Stack direction="row" align="start" className="gap-3.5">
@@ -428,8 +394,8 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
               {group.researchLines && group.researchLines.length > 0 && (
                 <SectionBlock label="Líneas de investigación" count={group.researchLines.length}>
                   <Stack direction="row" wrap className="gap-1.5">
-                    {group.researchLines.map((line, i) => (
-                      <Badge key={i} tone="success" size="sm">
+                    {group.researchLines.map((line) => (
+                      <Badge key={line} tone="success" size="sm">
                         {line}
                       </Badge>
                     ))}
@@ -437,15 +403,26 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                 </SectionBlock>
               )}
             </Stack>
+  );
+}
 
-            {/* Right: Researchers panel */}
+function GroupResearchersPanel({
+  researchers,
+  onSelectResearcher,
+  onViewAll,
+}: {
+  researchers: Researcher[];
+  onSelectResearcher: (r: Researcher) => void;
+  onViewAll: () => void;
+}) {
+  return (
             <div className="rounded-xl p-4 self-start bg-surface-muted border border-border">
               <div className="flex justify-between items-center mb-3">
                 <p className="text-2xs uppercase tracking-wider font-medium text-fg-muted inline-flex items-center gap-2">
                   Investigadores activos
-                  {activeResearchers.length > 0 && (
+                  {researchers.length > 0 && (
                     <span className="text-2xs font-semibold text-fg-subtle tabular-nums px-1.5 py-0.5 rounded bg-surface">
-                      {activeResearchers.length}
+                      {researchers.length}
                     </span>
                   )}
                 </p>
@@ -453,7 +430,7 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                   variant="link"
                   size="sm"
                   className="h-auto px-0 gap-0.5 text-2xs"
-                  onClick={() => setShowModal(true)}
+                  onClick={() => onViewAll()}
                   rightIcon={<span className="material-symbols-outlined text-[14px]">arrow_forward</span>}
                 >
                   Ver todos
@@ -461,17 +438,17 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
               </div>
 
               <ul className="space-y-1 max-h-80 overflow-y-auto pr-1">
-                {activeResearchers.length > 0 ? (
-                  activeResearchers.slice(0, 12).map((r) => (
+                {researchers.length > 0 ? (
+                  researchers.slice(0, 12).map((r) => (
                     <li
                       key={r.id}
                       role="button"
                       tabIndex={0}
-                      onClick={() => setHistResearcher(r)}
+                      onClick={() => onSelectResearcher(r)}
                       onKeyDown={(e) => {
                         if (e.key === 'Enter' || e.key === ' ') {
                           e.preventDefault();
-                          setHistResearcher(r);
+                          onSelectResearcher(r);
                         }
                       }}
                       title="Ver historial de categorías"
@@ -501,18 +478,66 @@ const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
                 )}
               </ul>
 
-              {activeResearchers.length > 12 && (
+              {researchers.length > 12 && (
                 <Button
                   variant="ghost"
                   size="sm"
                   fullWidth
                   className="mt-2 text-xs font-medium text-fg-muted"
-                  onClick={() => setShowModal(true)}
+                  onClick={() => onViewAll()}
                 >
-                  + {activeResearchers.length - 12} más
+                  + {researchers.length - 12} más
                 </Button>
               )}
             </div>
+  );
+}
+
+const GroupHeaderSection: React.FC<GroupHeaderSectionProps> = ({
+  group,
+  researchers = EMPTY,
+  isLoading = false,
+}) => {
+  const [showModal, setShowModal] = useState(false);
+  const [histResearcher, setHistResearcher] = useState<Researcher | null>(null);
+
+  // Solo investigadores activos — se ocultan los inactivos
+  const activeResearchers = researchers.filter((r) => r.active !== false);
+
+  if (isLoading) {
+    return (
+      <Card className="p-6 lg:p-7">
+        <Skeleton className="h-7 w-2/3 mb-5" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-5" />
+          ))}
+        </div>
+        <Skeleton className="h-32 rounded-lg" />
+      </Card>
+    );
+  }
+
+  if (!group) {
+    return (
+      <Card className="p-12 flex flex-col items-center justify-center text-center">
+        <span className="material-symbols-outlined text-4xl text-fg-subtle mb-2">{ICONS.GROUP}</span>
+        <p className="text-sm text-fg-muted">No hay información del grupo disponible</p>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Card className="overflow-hidden p-0">
+        <div className="p-5 sm:p-6 lg:p-7">
+          <Grid cols={1} className="lg:grid-cols-3 gap-6 lg:gap-8">
+            <GroupInfoColumn group={group} />
+            <GroupResearchersPanel
+              researchers={activeResearchers}
+              onSelectResearcher={setHistResearcher}
+              onViewAll={() => setShowModal(true)}
+            />
           </Grid>
         </div>
       </Card>

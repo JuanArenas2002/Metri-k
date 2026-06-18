@@ -171,7 +171,7 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({
               </span>
             )}
           </div>
-          <button
+          <button type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors flex-shrink-0 ml-4 cursor-pointer"
           >
@@ -271,7 +271,7 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({
                 Publicación canónica{item.suggested_canonical_id ? ` #${item.suggested_canonical_id}` : ''}
               </p>
               {item.suggested_canonical_id && (
-                <button
+                <button type="button"
                   onClick={() => { onClose(); onNavigate(item.suggested_canonical_id!); }}
                   className="text-[11px] text-blue-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
                 >
@@ -382,7 +382,7 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({
 
         {/* Footer */}
         <div className="flex items-center justify-between px-6 py-4 border-t border-slate-100 bg-white flex-shrink-0">
-          <button
+          <button type="button"
             onClick={() => { onResolve(item, 'reset_pending'); onClose(); }}
             disabled={resolving}
             className="text-[12px] font-medium text-slate-500 hover:text-slate-700 transition-colors disabled:opacity-40 cursor-pointer"
@@ -391,7 +391,7 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({
           </button>
 
           <div className="flex items-center gap-2">
-            <button
+            <button type="button"
               onClick={() => { onResolve(item, 'reject'); onClose(); }}
               disabled={resolving}
               className="px-4 py-2 text-[13px] font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-40 cursor-pointer"
@@ -400,7 +400,7 @@ const ComparisonModal: React.FC<ComparisonModalProps> = ({
             </button>
 
             {item.suggested_canonical_id && (
-              <button
+              <button type="button"
                 onClick={() => { onResolve(item, 'link', item.suggested_canonical_id!); onClose(); }}
                 disabled={resolving}
                 className="flex items-center gap-2 px-5 py-2 text-[13px] font-bold text-white rounded-lg transition-colors disabled:opacity-40 cursor-pointer"

@@ -87,7 +87,7 @@ const GroupsTable: React.FC<GroupsTableProps> = ({ grupos, pageSize = 15 }) => {
       if (g.clasificacion) acc[g.clasificacion] = (acc[g.clasificacion] ?? 0) + 1;
       return acc;
     }, {});
-    const present = new Set(grupos.map((g) => g.clasificacion).filter(Boolean) as string[]);
+    const present = new Set(grupos.flatMap((g) => (g.clasificacion ? [g.clasificacion] : [])));
     const ordered = [
       ...CAT_ORDER.filter((c) => present.has(c)),
       ...Array.from(present).filter((c) => !CAT_ORDER.includes(c)),

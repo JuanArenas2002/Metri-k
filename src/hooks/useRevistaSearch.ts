@@ -24,8 +24,9 @@ export const useRevistaSearch = (): UseRevistaSearchResult => {
   const [error, setError]                = useState<string | null>(null);
   const [seleccionada, setSeleccionada]  = useState<RevistaSearchItem | null>(null);
 
-  const fetchRef = useRef(
-    debounce(async (q: string) => {
+  const fetchRef = useRef<ReturnType<typeof debounce>>();
+  if (!fetchRef.current) {
+    fetchRef.current = debounce(async (q: string) => {
       if (q.length < MIN_CHARS) {
         setResultados([]);
         setLoading(false);
@@ -55,12 +56,12 @@ export const useRevistaSearch = (): UseRevistaSearchResult => {
       setError(lastErr instanceof Error ? lastErr.message : 'Error al buscar');
       setResultados([]);
       setLoading(false);
-    }, DEBOUNCE_MS)
-  );
+    }, DEBOUNCE_MS);
+  }
 
   useEffect(() => {
     const debounced = fetchRef.current;
-    return () => { debounced.cancel(); };
+    return () => { debounced?.cancel(); };
   }, []);
 
   const setQuery = useCallback((v: string) => {
@@ -69,11 +70,11 @@ export const useRevistaSearch = (): UseRevistaSearchResult => {
       setResultados([]);
       setError(null);
       setSeleccionada(null);
-      fetchRef.current.cancel();
+      fetchRef.current?.cancel();
       setLoading(false);
     } else {
       setLoading(true);
-      fetchRef.current(v);
+      fetchRef.current?.(v);
     }
   }, []);
 
@@ -93,4 +94,3 @@ export const useRevistaSearch = (): UseRevistaSearchResult => {
   return { query, setQuery, resultados, loading, error, seleccionada, select, clearSelection };
 };
 
-export default useRevistaSearch;

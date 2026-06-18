@@ -91,6 +91,10 @@ function buildRevistaQuery(
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
 const API_TIMEOUT = parseInt(import.meta.env.VITE_API_TIMEOUT as string);
 
+// Llave para el header X-API-Key que exigen los servicios :8000 y :8001
+// (toda ruta salvo /docs, /health). Configurada en .env, nunca hardcoded.
+const API_KEY = import.meta.env.VITE_API_KEY as string;
+
 /**
  * Axios instance with default configuration
  */
@@ -99,6 +103,7 @@ const axiosInstance: AxiosInstance = axios.create({
   timeout: API_TIMEOUT,
   headers: {
     'Content-Type': 'application/json',
+    'X-API-Key': API_KEY,
   },
 });
 
@@ -139,7 +144,7 @@ axiosInstance.interceptors.response.use(
 export const grupalcAxiosInstance: AxiosInstance = axios.create({
   baseURL: (import.meta.env.VITE_GRUPLAC_BASE_URL as string) || 'http://localhost:8001',
   timeout: API_TIMEOUT,
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
 });
 
 grupalcAxiosInstance.interceptors.response.use(
@@ -447,30 +452,6 @@ export const api = {
    */
   async getPublicationsFieldCoverage() {
     const response = await axiosInstance.get('/publications/field-coverage');
-    return response.data;
-  },
-
-  /**
-   * Detect duplicate canonical publication pairs using fuzzy matching
-   */
-  async getPublicationDuplicates(params?: {
-    min_similarity?: number;
-    year?: number;
-    publication_type?: string;
-    limit?: number;
-  }) {
-    const response = await axiosInstance.get('/publications/duplicates', { params });
-    return response.data;
-  },
-
-  /**
-   * Merge two canonical publications. keep_id absorbs merge_id.
-   */
-  async mergePublications(keepId: number, mergeId: number) {
-    const response = await axiosInstance.post('/publications/merge', {
-      keep_id: keepId,
-      merge_id: mergeId,
-    });
     return response.data;
   },
 

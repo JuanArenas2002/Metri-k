@@ -20,7 +20,8 @@ import {
   BreadcrumbSeparator,
 } from '@juanarenas31/metrik-ui';
 import RevistaDetail from '../components/sections/RevistaDetail';
-import { RevistaSearchInput, extractIssn } from '../components/sections/RevistaSearchInput';
+import { RevistaSearchInput } from '../components/sections/RevistaSearchInput';
+import { extractIssn } from '../utils/issn';
 import RevistaAdvancedFilter from '../components/sections/RevistaAdvancedFilter';
 import type { RevistaSearchItem } from '../types';
 
@@ -80,7 +81,7 @@ export default function JournalsList() {
           <BreadcrumbList>
             <BreadcrumbItem>
               <BreadcrumbLink asChild>
-                <button onClick={handleClear} className="hover:text-fg transition-colors">
+                <button type="button" onClick={handleClear} className="hover:text-fg transition-colors">
                   Revistas
                 </button>
               </BreadcrumbLink>

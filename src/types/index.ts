@@ -564,39 +564,6 @@ export interface EnrichByDoiResponse {
   publication: Record<string, unknown> | null;
 }
 
-// ── Duplicates Types ──────────────────────────────────────────────────────────
-
-export interface DuplicatePair {
-  canonical_id_1: number;
-  canonical_id_2: number;
-  title_1: string;
-  title_2: string;
-  doi_1?: string | null;
-  doi_2?: string | null;
-  year_1?: number | null;
-  year_2?: number | null;
-  similarity_score: number;
-  same_doi: boolean;
-  same_year: boolean;
-  recommendation: 'merge' | 'review' | 'keep_both';
-  author_similarity: number;
-}
-
-export interface DuplicatesResponse {
-  total_pairs: number;
-  high_confidence: number;
-  medium_confidence: number;
-  low_confidence: number;
-  same_doi_different_id: number;
-  pairs: DuplicatePair[];
-}
-
-export interface DuplicateFilters {
-  min_similarity?: number;
-  year?: number;
-  publication_type?: string;
-  limit?: number;
-}
 
 // ── Statistics Types ──────────────────────────────────────────────────────────
 

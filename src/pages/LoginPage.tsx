@@ -45,6 +45,18 @@ const METRICS = [
   { value: 'A1', label: 'Máxima categoría' },
 ] as const;
 
+/* ── Marca · logo institucional de metrik-ui ──────────────────────────
+ * En el panel teal (onDark) el lockup va sobre un badge claro para que el
+ * isotipo (puntos teal/coral) y el wordmark (text-fg) conserven contraste. */
+const Wordmark = ({ onDark = false }: { onDark?: boolean }) =>
+  onDark ? (
+    <div className="inline-flex rounded-xl bg-primary-fg px-3.5 py-2.5 shadow-sm ring-1 ring-black/5">
+      <MetrikLogo size="sm" />
+    </div>
+  ) : (
+    <MetrikLogo />
+  );
+
 export default function LoginPage() {
   const { resolvedTheme, toggleTheme } = useTheme();
 
@@ -79,18 +91,6 @@ export default function LoginPage() {
       );
     }, 1600);
   };
-
-  /* ── Marca · logo institucional de metrik-ui ──────────────────────────
-   * En el panel teal (onDark) el lockup va sobre un badge claro para que el
-   * isotipo (puntos teal/coral) y el wordmark (text-fg) conserven contraste. */
-  const Wordmark = ({ onDark = false }: { onDark?: boolean }) =>
-    onDark ? (
-      <div className="inline-flex rounded-xl bg-primary-fg px-3.5 py-2.5 shadow-sm ring-1 ring-black/5">
-        <MetrikLogo size="sm" />
-      </div>
-    ) : (
-      <MetrikLogo />
-    );
 
   return (
     <div className="grid min-h-screen bg-bg lg:grid-cols-[1.05fr_1fr]">

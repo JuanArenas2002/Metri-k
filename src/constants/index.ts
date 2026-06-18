@@ -75,7 +75,6 @@ export const SIDEBAR_ITEMS = [
     href: '/productos',
     section: 'menu',
     children: [
-      { id: 'duplicados', label: 'Duplicados', icon: 'content_copy', href: '/productos/duplicados' },
       { id: 'revision', label: 'Revisión Manual', icon: ICONS.RATE_REVIEW, href: '/productos/revision' },
     ],
   },
@@ -179,14 +178,3 @@ export const ODS_ITEMS = [
   },
 ] as const;
 
-// Colors Palette
-export const COLORS = {
-  PRIMARY: '#002442',
-  SECONDARY: '#496177',
-  TERTIARY: '#311f00',
-  ERROR: '#ba1a1a',
-  SURFACE: '#f8f9fa',
-  BACKGROUND: '#F0F7FF',
-  ON_SURFACE: '#191c1d',
-  OUTLINE: '#73777e',
-} as const;

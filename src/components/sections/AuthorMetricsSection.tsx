@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
-import { useAuthorMetrics } from '../../hooks';
+import { useAuthorMetrics } from '../../hooks/useAuthorMetrics';
 import type { PlatformMetrics } from '../../types';
 import { readChartTheme, useThemeVersion, type ChartTheme } from '../../utils/chartTheme';
 import {
@@ -187,7 +187,7 @@ const ChartCard: React.FC<{
         {icon} {title}
       </h4>
       {onExpand && (
-        <button
+        <button type="button"
           onClick={onExpand}
           title="Ver en pantalla completa"
           className="p-1 rounded-md text-text-faint hover:text-accent hover:bg-accent-soft transition-colors"
@@ -440,7 +440,7 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
           <div>
             <p className="font-semibold text-danger-fg text-sm mb-1">Error al cargar métricas</p>
             <p className="text-xs text-danger-fg font-mono opacity-80">{error}</p>
-            <button
+            <button type="button"
               onClick={() => fetchMetrics(authorId)}
               className="btn mt-3 text-xs"
               style={{ background: 'var(--color-danger)', color: '#fff' }}
@@ -475,7 +475,7 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
     return (
       <div className="flex flex-col h-full">
         <div className="flex items-center gap-3 px-4 sm:px-5 py-3 bg-surface border-b border-border flex-shrink-0">
-          <button onClick={() => setExpanded(null)} className="btn btn-secondary text-xs">
+          <button type="button" onClick={() => setExpanded(null)} className="btn btn-secondary text-xs">
             <FiArrowLeft size={13} /> Volver
           </button>
           <span className="text-xs font-medium text-text-muted truncate">{CHART_TITLES[expanded]}</span>

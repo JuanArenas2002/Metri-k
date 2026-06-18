@@ -71,4 +71,3 @@ export const useUnifiedSync = () => {
   return { status, result, error, sync, syncByOrcid, reset };
 };
 
-export default useUnifiedSync;

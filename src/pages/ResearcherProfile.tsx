@@ -9,7 +9,7 @@ import AuthorInventorySection from '../components/sections/AuthorInventorySectio
 import AuthorMetricsSection from '../components/sections/AuthorMetricsSection';
 import Drawer from '../components/ui/Drawer';
 import { useResearcherProfile } from '../hooks/useResearcherProfile';
-import { useUnifiedSync } from '../hooks';
+import { useUnifiedSync } from '../hooks/useUnifiedSync';
 import type { ProductionMetrics } from '../types';
 
 // ── Production bars ──────────────────────────────────────────────────────────
@@ -78,7 +78,7 @@ const ResearcherProfile: React.FC = () => {
     <>
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 mb-6">
-        <button
+        <button type="button"
           onClick={() => navigate('/investigadores')}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:text-accent-hover transition-colors cursor-pointer"
         >
@@ -100,25 +100,25 @@ const ResearcherProfile: React.FC = () => {
               <span className="inline-flex items-center gap-1.5 text-xs font-medium rounded-md px-3 py-1.5 bg-success-soft text-success-fg">
                 <FiCheckCircle size={13} />
                 Sincronizado — {syncResult.totalPublications} pubs · {syncResult.totalCitations.toLocaleString()} citas
-                <button onClick={resetSync} className="ml-1 opacity-60 hover:opacity-100 cursor-pointer">✕</button>
+                <button type="button" onClick={resetSync} className="ml-1 opacity-60 hover:opacity-100 cursor-pointer">✕</button>
               </span>
             )}
             {syncStatus === 'error' && (
               <span className="inline-flex items-center gap-1.5 text-xs font-medium rounded-md px-3 py-1.5 bg-danger-soft text-danger-fg">
                 <FiAlertCircle size={13} />
                 {syncError}
-                <button onClick={resetSync} className="ml-1 opacity-60 hover:opacity-100 cursor-pointer">✕</button>
+                <button type="button" onClick={resetSync} className="ml-1 opacity-60 hover:opacity-100 cursor-pointer">✕</button>
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
-            <button onClick={() => sync(id)} disabled={syncStatus === 'loading'} className="btn btn-secondary text-sm" title="Sincroniza todas las plataformas">
+            <button type="button" onClick={() => sync(id)} disabled={syncStatus === 'loading'} className="btn btn-secondary text-sm" title="Sincroniza todas las plataformas">
               <FiRefreshCw size={15} className={syncStatus === 'loading' ? 'animate-spin' : ''} />
               {syncStatus === 'loading' ? 'Sincronizando…' : 'Sincronizar'}
             </button>
 
-            <button onClick={() => setShowMetrics(true)} className="btn btn-primary text-sm">
+            <button type="button" onClick={() => setShowMetrics(true)} className="btn btn-primary text-sm">
               <FiBarChart2 size={15} />
               Ver métricas
             </button>

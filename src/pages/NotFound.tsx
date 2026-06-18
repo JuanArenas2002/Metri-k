@@ -26,7 +26,7 @@ export default function NotFound() {
         </Button>
 
         <div className="mt-8 flex justify-center">
-          <MetrikLogo variant="wordmark" size="sm" />
+          <MetrikLogo />
         </div>
       </Card>
     </div>

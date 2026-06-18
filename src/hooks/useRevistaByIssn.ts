@@ -50,5 +50,3 @@ export const useRevistaByIssn = (issn: string, anio?: number): UseRevistaByIssnR
     refetch: () => fetchRevista(issn, anio),
   };
 };
-
-export default useRevistaByIssn;

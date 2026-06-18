@@ -89,9 +89,10 @@ function groupByGrupo(rows: HistorialRow[]): GrupoRowData[] {
   }
   for (const g of map.values()) {
     g.trayectoria.sort((a, b) => a.anio - b.anio || a.numero - b.numero);
-    if (g.trayectoria.length >= 2) {
-      const prev = g.trayectoria[g.trayectoria.length - 2];
-      const last = g.trayectoria[g.trayectoria.length - 1];
+    const tray = g.trayectoria;
+    if (tray.length >= 2) {
+      const prev = tray[tray.length - 2];
+      const last = tray[tray.length - 1];
       const op = CATEGORIA_ORDINAL[prev.categoria];
       const ol = CATEGORIA_ORDINAL[last.categoria];
       if (op != null && ol != null) {
@@ -189,8 +190,8 @@ function UploadResultSummary({ result }: { result: UploadResult }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {result.fallidos.map((f, i) => (
-                      <tr key={i} className="border-t border-border">
+                    {result.fallidos.map((f) => (
+                      <tr key={`${f.fila}-${f.codigo}`} className="border-t border-border">
                         <td className="px-3 py-2 tabular-nums">{f.fila}</td>
                         <td className="px-3 py-2 font-mono">{f.codigo}</td>
                         <td className="px-3 py-2 text-fg-muted">{f.grupo ?? '—'}</td>
@@ -378,14 +379,13 @@ const HistorialConvocatoriasPage: React.FC = () => {
 
   const sortedConvs = useMemo(() => sortConvocatorias(convocatorias), [convocatorias]);
 
-  // Defaults para matriz: dos convs más recientes
-  useEffect(() => {
-    if (sortedConvs.length >= 2 && (!convA || !convB)) {
-      const n = sortedConvs.length;
-      setConvA((c) => c || String(sortedConvs[n - 2].id));
-      setConvB((c) => c || String(sortedConvs[n - 1].id));
-    }
-  }, [sortedConvs, convA, convB]);
+  // Defaults para la matriz: las dos convocatorias más recientes. Se derivan en
+  // render (sin duplicar en estado); la selección explícita del usuario las
+  // sobreescribe vía `convA`/`convB`.
+  const effectiveConvA =
+    convA || (sortedConvs.length >= 2 ? String(sortedConvs[sortedConvs.length - 2].id) : '');
+  const effectiveConvB =
+    convB || (sortedConvs.length >= 2 ? String(sortedConvs[sortedConvs.length - 1].id) : '');
 
   // Categorías presentes en el dataset
   const catsPresentes = useMemo(() => {
@@ -861,7 +861,7 @@ const HistorialConvocatoriasPage: React.FC = () => {
               </p>
             </div>
             <Stack direction="row" gap="sm" align="center" wrap>
-              <Select value={convA} onValueChange={setConvA}>
+              <Select value={effectiveConvA} onValueChange={setConvA}>
                 <SelectTrigger className="w-44">
                   <SelectValue placeholder="Convocatoria origen" />
                 </SelectTrigger>
@@ -874,7 +874,7 @@ const HistorialConvocatoriasPage: React.FC = () => {
                 </SelectContent>
               </Select>
               <span className="material-symbols-outlined text-[18px] text-fg-subtle">arrow_forward</span>
-              <Select value={convB} onValueChange={setConvB}>
+              <Select value={effectiveConvB} onValueChange={setConvB}>
                 <SelectTrigger className="w-44">
                   <SelectValue placeholder="Convocatoria destino" />
                 </SelectTrigger>
@@ -890,8 +890,8 @@ const HistorialConvocatoriasPage: React.FC = () => {
           </Stack>
           <TransitionMatrix
             rows={rows}
-            convA={sortedConvs.find((c) => String(c.id) === convA) ?? null}
-            convB={sortedConvs.find((c) => String(c.id) === convB) ?? null}
+            convA={sortedConvs.find((c) => String(c.id) === effectiveConvA) ?? null}
+            convB={sortedConvs.find((c) => String(c.id) === effectiveConvB) ?? null}
           />
         </Card>
       )}

@@ -142,22 +142,19 @@ interface InvestigadorHistorialModalProps {
   onClose: () => void;
 }
 
-const InvestigadorHistorialModal: React.FC<InvestigadorHistorialModalProps> = ({
-  researcher,
-  onClose,
-}) => {
-  const open = !!researcher;
+/**
+ * Cuerpo del modal. Se monta (con `key={researcher.id}`) sólo cuando hay un
+ * investigador seleccionado, de modo que su estado arranca fresco en cada
+ * apertura y el fetch ocurre en el efecto de montaje, sin resetear estado desde
+ * un efecto que reacciona a la prop.
+ */
+const HistorialBody: React.FC<{ researcher: Researcher }> = ({ researcher }) => {
   const [data, setData] = useState<HistorialCategoriaItem[] | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!researcher) return;
-    setLoading(true);
-    setData(null);
-    setNotFound(false);
-    setError(null);
     let cancelled = false;
     api
       .getIntegranteHistorialCategorias(researcher.id)
@@ -176,49 +173,58 @@ const InvestigadorHistorialModal: React.FC<InvestigadorHistorialModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [researcher]);
+  }, [researcher.id]);
 
   const isEmpty = notFound || (data !== null && data.length === 0);
   // Última categoría obtenida = registro más reciente (array ya ordenado por año).
   const latest = data && data.length > 0 ? data[data.length - 1] : null;
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 flex-wrap pr-6">
-            <span className="truncate">{researcher?.name ?? 'Investigador'}</span>
-            {latest && (
-              <Badge tone={toneDeCategoria(latest.categoria)} size="sm">
-                {latest.categoria}
-              </Badge>
-            )}
-          </DialogTitle>
-          <DialogDescription>Historial de categorías Minciencias por convocatoria</DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogHeader>
+        <DialogTitle className="flex items-center gap-2 flex-wrap pr-6">
+          <span className="truncate">{researcher.name}</span>
+          {latest && (
+            <Badge tone={toneDeCategoria(latest.categoria)} size="sm">
+              {latest.categoria}
+            </Badge>
+          )}
+        </DialogTitle>
+        <DialogDescription>Historial de categorías Minciencias por convocatoria</DialogDescription>
+      </DialogHeader>
 
-        <div className="mt-2 min-h-[200px]">
-          {loading ? (
-            <div className="flex flex-col items-center justify-center gap-3 py-16 text-fg-muted">
-              <Spinner size="lg" />
-              <p className="text-sm">Cargando historial…</p>
-            </div>
-          ) : error ? (
-            <Alert tone="danger">{error}</Alert>
-          ) : isEmpty ? (
-            <EmptyState
-              icon={<span className="material-symbols-outlined text-[28px]">timeline</span>}
-              title="Sin historial de categorías"
-              description="Este investigador no tiene registros de categoría en las convocatorias."
-              className="py-12"
-            />
-          ) : data ? (
-            <CategoriaChart data={data} />
-          ) : null}
-        </div>
-      </DialogContent>
-    </Dialog>
+      <div className="mt-2 min-h-[200px]">
+        {loading ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-fg-muted">
+            <Spinner size="lg" />
+            <p className="text-sm">Cargando historial…</p>
+          </div>
+        ) : error ? (
+          <Alert tone="danger">{error}</Alert>
+        ) : isEmpty ? (
+          <EmptyState
+            icon={<span className="material-symbols-outlined text-[28px]">timeline</span>}
+            title="Sin historial de categorías"
+            description="Este investigador no tiene registros de categoría en las convocatorias."
+            className="py-12"
+          />
+        ) : data ? (
+          <CategoriaChart data={data} />
+        ) : null}
+      </div>
+    </>
   );
 };
+
+const InvestigadorHistorialModal: React.FC<InvestigadorHistorialModalProps> = ({
+  researcher,
+  onClose,
+}) => (
+  <Dialog open={!!researcher} onOpenChange={(o) => !o && onClose()}>
+    <DialogContent className="max-w-2xl">
+      {researcher && <HistorialBody key={researcher.id} researcher={researcher} />}
+    </DialogContent>
+  </Dialog>
+);
 
 export default InvestigadorHistorialModal;

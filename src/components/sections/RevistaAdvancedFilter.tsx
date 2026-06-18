@@ -205,8 +205,8 @@ function ResultCard({ revista, onClick, filtroAplicado }: { revista: RevistaFilt
           {revista.cobertura_periodos && revista.cobertura_periodos.length > 0 && (
             <div className={`flex flex-wrap gap-1 ${areas.length ? 'mb-1' : ''}`}>
               <span className="text-xs text-fg-muted self-center">Cobertura:</span>
-              {revista.cobertura_periodos.map((p, i) => (
-                <Badge key={i} tone="neutral" size="sm">
+              {revista.cobertura_periodos.map((p) => (
+                <Badge key={`${p.inicio}-${p.fin ?? 'presente'}`} tone="neutral" size="sm">
                   {p.inicio} – {p.fin ?? 'presente'}
                 </Badge>
               ))}
@@ -402,8 +402,9 @@ export default function RevistaAdvancedFilter() {
   if (filtroAplicado.editorial.trim()) {
     chips.push({ key: 'editorial', label: 'Editorial', value: `"${filtroAplicado.editorial.trim()}"`, remove: (prev) => ({ ...prev, editorial: '' }) });
   }
+  const qsBroadAreaById = new Map(qsBroadAreasDisponibles.map((a) => [a.id, a]));
   for (const id of filtroAplicado.qsBroadIds) {
-    const area = qsBroadAreasDisponibles.find((a) => a.id === id);
+    const area = qsBroadAreaById.get(id);
     chips.push({
       key: `qs-broad-${id}`,
       label: 'QS',
@@ -458,6 +459,7 @@ export default function RevistaAdvancedFilter() {
         <Card className={`h-[calc(100vh-32px)] overflow-y-auto ${panelColapsado ? 'p-2 overflow-hidden' : 'p-4'}`}>
           {panelColapsado ? (
             <button
+              type="button"
               onClick={() => setPanelColapsado(false)}
               title="Expandir filtros"
               className="flex flex-col items-center gap-2 w-full"
