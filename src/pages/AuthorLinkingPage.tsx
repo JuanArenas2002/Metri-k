@@ -44,6 +44,63 @@ function toCandidate(a: AuthorRead | SimilarAuthor | AuthorHit, meta?: string): 
   };
 }
 
+interface CandidateRowProps {
+  c: Candidate;
+  inTray: boolean;
+  isPrincipal: boolean;
+  onSetPrincipal: (c: Candidate) => void;
+  onAddSecondary: (c: Candidate) => void;
+}
+
+/* ── candidate row ── */
+function CandidateRow({
+  c,
+  inTray,
+  isPrincipal,
+  onSetPrincipal,
+  onAddSecondary,
+}: CandidateRowProps) {
+  const isSecondaryProfile = c.primary_author_id != null;
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 bg-surface">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="material-symbols-outlined text-[15px] text-fg-subtle">
+            {c.is_institutional ? 'verified_user' : 'person'}
+          </span>
+          <span className="text-[13px] font-medium text-fg truncate">{c.name}</span>
+          <span className="text-[11px] font-mono text-fg-subtle">#{c.id}</span>
+          {isSecondaryProfile && <Badge tone="warning" size="sm">ya vinculado</Badge>}
+        </div>
+        <p className="mt-0.5 ml-6 text-[11px] text-fg-subtle truncate">
+          {c.orcid ? `ORCID ${c.orcid}` : 'sin ORCID'}{c.meta ? `  ·  ${c.meta}` : ''}
+        </p>
+      </div>
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <Button
+          type="button"
+          variant={isPrincipal ? 'primary' : 'ghost'}
+          size="sm"
+          onClick={() => onSetPrincipal(c)}
+          title="Marcar como principal"
+        >
+          Principal
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={inTray && !isPrincipal}
+          onClick={() => onAddSecondary(c)}
+          title="Añadir como secundario"
+        >
+          + Secundario
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function normalizeDuplicates(res: unknown): DuplicateGroup[] {
   if (Array.isArray(res)) return res as DuplicateGroup[];
   if (res && typeof res === 'object') {
@@ -162,48 +219,6 @@ export default function AuthorLinkingPage() {
     }
   };
 
-  /* ── candidate row ── */
-  const CandidateRow = ({ c }: { c: Candidate }) => {
-    const inTray = trayIds.includes(c.id);
-    const isSecondaryProfile = c.primary_author_id != null;
-    return (
-      <div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2.5 bg-surface">
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="material-symbols-outlined text-[15px] text-fg-subtle">
-              {c.is_institutional ? 'verified_user' : 'person'}
-            </span>
-            <span className="text-[13px] font-medium text-fg truncate">{c.name}</span>
-            <span className="text-[11px] font-mono text-fg-subtle">#{c.id}</span>
-            {isSecondaryProfile && <Badge tone="warning" size="sm">ya vinculado</Badge>}
-          </div>
-          <p className="mt-0.5 ml-6 text-[11px] text-fg-subtle truncate">
-            {c.orcid ? `ORCID ${c.orcid}` : 'sin ORCID'}{c.meta ? `  ·  ${c.meta}` : ''}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          <Button
-            variant={principal?.id === c.id ? 'primary' : 'ghost'}
-            size="sm"
-            onClick={() => setAsPrincipal(c)}
-            title="Marcar como principal"
-          >
-            Principal
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={inTray && principal?.id !== c.id}
-            onClick={() => addSecondary(c)}
-            title="Añadir como secundario"
-          >
-            + Secundario
-          </Button>
-        </div>
-      </div>
-    );
-  };
-
   return (
     <div className="space-y-6">
       <Breadcrumb>
@@ -256,9 +271,19 @@ export default function AuthorLinkingPage() {
                           Grupo {i + 1} · {g.authors?.length ?? 0} perfiles
                         </p>
                         <div className="space-y-2">
-                          {(g.authors ?? []).map((a) => (
-                            <CandidateRow key={a.id} c={toCandidate(a)} />
-                          ))}
+                          {(g.authors ?? []).map((a) => {
+                            const c = toCandidate(a);
+                            return (
+                              <CandidateRow
+                                key={c.id}
+                                c={c}
+                                inTray={trayIds.includes(c.id)}
+                                isPrincipal={principal?.id === c.id}
+                                onSetPrincipal={setAsPrincipal}
+                                onAddSecondary={addSecondary}
+                              />
+                            );
+                          })}
                         </div>
                       </div>
                     ))}
@@ -271,10 +296,11 @@ export default function AuthorLinkingPage() {
             <TabsContent value="similares">
               <Card className="p-4 space-y-4">
                 <div>
-                  <label className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
+                  <label htmlFor="alp-autor-base" className="block text-[11px] uppercase tracking-widest font-medium text-fg-subtle mb-2">
                     Autor base
                   </label>
                   <AuthorSearchInput
+                    inputId="alp-autor-base"
                     placeholder="Busca un autor para encontrar similares…"
                     onSelect={(a) => { const c = toCandidate(a); setBase(c); loadSimilar(c); }}
                   />
@@ -295,7 +321,17 @@ export default function AuthorLinkingPage() {
                         {similar.map((s) => {
                           const score = s.similarity ?? s.score;
                           const meta = score != null ? `similitud ${(score <= 1 ? score * 100 : score).toFixed(0)}%` : undefined;
-                          return <CandidateRow key={s.id} c={toCandidate(s, meta)} />;
+                          const c = toCandidate(s, meta);
+                          return (
+                            <CandidateRow
+                              key={c.id}
+                              c={c}
+                              inTray={trayIds.includes(c.id)}
+                              isPrincipal={principal?.id === c.id}
+                              onSetPrincipal={setAsPrincipal}
+                              onAddSecondary={addSecondary}
+                            />
+                          );
                         })}
                       </div>
                     )}

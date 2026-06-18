@@ -25,7 +25,7 @@ const CoverageMetricItem: React.FC<CoverageMetricItemProps> = ({
 
   return (
     <div className="border-t border-border first:border-t-0">
-      <button
+      <button type="button"
         onClick={onToggle}
         className={[
           'w-full px-5 py-4 text-left cursor-pointer transition-colors duration-fast',

@@ -22,7 +22,7 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
 
   return (
     <div className="card overflow-hidden">
-      <button
+      <button type="button"
         onClick={() => setIsOpen(!isOpen)}
         className="w-full px-5 lg:px-6 py-4 flex items-center justify-between gap-4 hover:bg-bg-soft transition-colors duration-fast group"
         aria-expanded={isOpen}
