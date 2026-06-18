@@ -2,7 +2,7 @@
  * Mapeo de nombre de país (varias grafías) → ISO 3166-1 alpha-2.
  * Usado para renderizar banderas con `react-country-flag`.
  */
-export const PAIS_ISO2: Record<string, string> = {
+const PAIS_ISO2: Record<string, string> = {
   // A
   'Afghanistan':'AF','Albania':'AL','Algeria':'DZ','Andorra':'AD','Angola':'AO',
   'Antigua and Barbuda':'AG','Argentina':'AR','Armenia':'AM','Australia':'AU',

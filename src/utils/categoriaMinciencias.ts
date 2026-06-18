@@ -8,7 +8,7 @@ import type { BadgeProps } from '@juanarenas31/metrik-ui';
 export const NIVEL_LABELS = ['No clasificado', 'Junior', 'Asociado', 'Senior', 'Emérito'];
 
 // Nivel ordinal → tono del badge (mejor categoría = tono más fuerte).
-export const NIVEL_TONE: Array<NonNullable<BadgeProps['tone']>> = [
+const NIVEL_TONE: Array<NonNullable<BadgeProps['tone']>> = [
   'neutral',
   'neutral',
   'accent',
@@ -24,7 +24,7 @@ const CATEGORIA_NIVEL: Record<string, number> = {
   'investigador emerito': 4,
 };
 
-export function normalizaCategoria(s: string): string {
+function normalizaCategoria(s: string): string {
   return s
     .toLowerCase()
     .normalize('NFD')
