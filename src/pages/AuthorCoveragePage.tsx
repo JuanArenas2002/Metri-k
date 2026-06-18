@@ -26,6 +26,7 @@ import {
   BreadcrumbSeparator,
 } from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
+import { useAsync } from '../hooks/useAsync';
 import ChartDownloadButton from '../components/sections/ChartDownloadButton';
 import type { IdsCoverage } from '../types/authors';
 
@@ -47,22 +48,18 @@ const ROWS: Row[] = [
 
 export default function AuthorCoveragePage() {
   const [byPerson, setByPerson] = useState(true); // include_linked=true → personas
-  const [data, setData] = useState<IdsCoverage | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const chartRef = useRef<HTMLDivElement>(null);
+  const { data, loading, error, execute } = useAsync(
+    (includeLinked: boolean) => api.getAuthorIdsCoverage({ include_linked: includeLinked }),
+    {
+      initialLoading: true,
+      getErrorMessage: (e) => (e instanceof Error ? e.message : 'Error al cargar la cobertura'),
+    },
+  );
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    setError(null);
-    api
-      .getAuthorIdsCoverage({ include_linked: byPerson })
-      .then((res) => { if (!cancelled) setData(res); })
-      .catch((e) => { if (!cancelled) setError(e instanceof Error ? e.message : 'Error al cargar la cobertura'); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [byPerson]);
+    execute(byPerson);
+  }, [byPerson, execute]);
 
   const total = data?.total ?? 0;
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
@@ -241,7 +238,7 @@ function CoverageBarChart({
             dataKey="count"
             position="right"
             formatter={(v: number) => v.toLocaleString()}
-            style={{ fill: '#0f172a', fontSize: 11, fontWeight: 600 }}
+            style={{ fill: '#0f172a', fontSize: 12, fontWeight: 600 }}
           />
         </Bar>
       </BarChart>
