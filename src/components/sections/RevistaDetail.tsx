@@ -31,8 +31,8 @@ import {
   TableCell,
   type BadgeProps,
 } from '@juanarenas31/metrik-ui';
-import { useRevistaByIssn } from '../../hooks';
-import type { RevistaMetricaAnual, RevistaCategoriaMetrica } from '../../types';
+import { useRevistaByIssn } from '../../hooks/useRevistaByIssn';
+import type { RevistaRead, RevistaMetricaAnual, RevistaCategoriaMetrica } from '../../types';
 import { SJRChart, CuartilChart, DocsChart } from './RevistaMetricasCharts';
 import { getCountryISO2 } from '../../utils/paisISO';
 
@@ -208,73 +208,18 @@ function MetricRow({ metrica, highlighted }: { metrica: RevistaMetricaAnual; hig
 
 const METRIC_HEADERS = ['Año', 'Cuartil', 'SJR', 'H-Index', 'Docs', 'Docs 3a', 'Citas 3a', 'Citas/doc', 'Categorías'];
 
-// ── Main component ────────────────────────────────────────────────────────────
 
-interface RevistaDetailProps {
-  issn: string;
-  anio?: number;
-  onTitleResolved?: (title: string) => void;
-}
-
-export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDetailProps) {
-  const [metricasTab, setMetricasTab] = useState<'tabla' | 'graficos'>('tabla');
-  const { data, isLoading, error, notFound, refetch } = useRevistaByIssn(issn, anio);
-
-  useEffect(() => {
-    if (data?.titulo) onTitleResolved?.(data.titulo);
-  }, [data?.titulo]);
-
-  if (isLoading) return <SkeletonDetail />;
-
-  if (notFound) {
-    return (
-      <Alert tone="danger" className="items-center gap-3">
-        <FiAlertCircle size={16} className="flex-shrink-0" />
-        <div>
-          <p className="text-sm font-semibold">Revista no encontrada</p>
-          <p className="text-xs mt-0.5">
-            No existe ninguna revista con ISSN <span className="font-mono font-bold">{issn}</span>
-          </p>
-        </div>
-      </Alert>
-    );
-  }
-
-  if (error) {
-    return (
-      <Alert tone="warning" className="items-start gap-3">
-        <FiAlertCircle size={16} className="flex-shrink-0 mt-0.5" />
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold">
-            {error?.includes('500') ? 'Error del servidor' : 'Error al cargar la revista'}
-          </p>
-          <p className="text-xs mt-0.5">
-            {error?.includes('500')
-              ? 'El servidor no pudo procesar esta revista. Prueba con un año distinto o intenta más tarde.'
-              : error}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={refetch} leftIcon={<FiRefreshCw size={11} />}>
-          Reintentar
-        </Button>
-      </Alert>
-    );
-  }
-
-  if (!data) return null;
-
-  const sortedMetrics = (data.metricas_anuales ?? []).slice().sort((a, b) => b.anio - a.anio);
-  const latestMetric = sortedMetrics[0] ?? null;
-
-  const yearMismatch =
-    data.anio_consultado != null && data.anio_encontrado != null && data.anio_consultado !== data.anio_encontrado;
+function RevistaHeaderCard({
+  data,
+  latestMetric,
+}: {
+  data: RevistaRead;
+  latestMetric: RevistaMetricaAnual | null;
+}) {
   const areasDisplay = formatAreasT(data.areas_tematicas);
   const openAccess = data.open_access != null;
   const oaPositive = isOA(data.open_access);
-
   return (
-    <div className="space-y-5">
-      {/* ── Header card ──────────────────────────────────────────────────── */}
       <Card className="overflow-hidden p-0">
         <div className="px-4 sm:px-6 pt-5 sm:pt-6 pb-5">
           <div className="flex flex-col xl:flex-row xl:items-start gap-4">
@@ -321,11 +266,11 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
                     {data.cobertura
                       .slice()
                       .sort((a, b) => a.anio_inicio - b.anio_inicio)
-                      .map((c, i) => {
+                      .map((c) => {
                         const sameYear = c.anio_inicio === c.anio_fin;
                         const span = sameYear ? 1 : c.anio_fin - c.anio_inicio + 1;
                         return (
-                          <Badge key={i} tone="primary" size="sm" className="gap-1.5 rounded-full font-mono">
+                          <Badge key={`${c.anio_inicio}-${c.anio_fin}`} tone="primary" size="sm" className="gap-1.5 rounded-full font-mono">
                             <FiCalendar size={10} />
                             {sameYear ? c.anio_inicio : `${c.anio_inicio} – ${c.anio_fin}`}
                             <span className="text-2xs font-bold uppercase tracking-wider">
@@ -409,8 +354,8 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
               {(Array.isArray(data.areas_tematicas)
                 ? data.areas_tematicas
                 : (data.areas_tematicas as string).split(',').map((a) => a.trim())
-              ).map((area, i) => (
-                <Badge key={i} tone="primary" size="sm" className="rounded-full">
+              ).map((area) => (
+                <Badge key={area} tone="primary" size="sm" className="rounded-full">
                   {area}
                 </Badge>
               ))}
@@ -473,10 +418,10 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
                   {(Array.isArray(data.indizaciones)
                     ? data.indizaciones
                     : (data.indizaciones as string).split(/(?<=[a-z\d\)])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/)
-                  ).map((idx, i) => (
-                    <li key={i} className="flex items-start gap-1.5 text-fg">
+                  ).map((indizacion) => (
+                    <li key={indizacion} className="flex items-start gap-1.5 text-fg">
                       <span className="mt-1.5 flex-shrink-0 w-1 h-1 rounded-full bg-fg-muted" />
-                      {idx.trim()}
+                      {indizacion.trim()}
                     </li>
                   ))}
                 </ul>
@@ -491,20 +436,22 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
           </div>
         )}
       </Card>
+  );
+}
 
-      {/* ── Year mismatch banner ───────────────────────────────────────────── */}
-      {yearMismatch && (
-        <Alert tone="warning" className="items-center gap-2.5">
-          <FiInfo size={14} className="flex-shrink-0" />
-          <p className="text-sm">
-            No hay métricas para <span className="font-bold">{data.anio_consultado}</span>. Mostrando el año más
-            cercano: <span className="font-bold">{data.anio_encontrado}</span>.
-          </p>
-        </Alert>
-      )}
-
-      {/* ── Métrica del año ───────────────────────────────────────────────── */}
-      {data.metrica_del_anio && (
+function RevistaMetricsSection({
+  metrics,
+  metricaDelAnio,
+  issn,
+}: {
+  metrics: RevistaMetricaAnual[];
+  metricaDelAnio: RevistaMetricaAnual | null;
+  issn: string;
+}) {
+  const [metricasTab, setMetricasTab] = useState<'tabla' | 'graficos'>('tabla');
+  return (
+    <>
+      {metricaDelAnio && (
         <Card className="overflow-hidden p-0 border-primary/25">
           <div className="px-4 sm:px-5 py-3 flex items-center gap-2 bg-primary/5 border-b border-primary/15">
             <FiTrendingUp size={14} className="text-primary" />
@@ -520,15 +467,13 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
                 </TableRow>
               </TableHeader>
               <TableBody>
-                <MetricRow metrica={data.metrica_del_anio} highlighted />
+                <MetricRow metrica={metricaDelAnio} highlighted />
               </TableBody>
             </Table>
           </div>
         </Card>
       )}
-
-      {/* ── Métricas anuales ──────────────────────────────────────────────── */}
-      {sortedMetrics.length > 0 && (
+      {metrics.length > 0 && (
         <Card className="overflow-hidden p-0">
           <Tabs value={metricasTab} onValueChange={(v) => setMetricasTab(v as 'tabla' | 'graficos')}>
             {/* Header + tabs */}
@@ -536,7 +481,7 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
               <div className="flex items-center gap-3">
                 <p className="text-2xs font-bold uppercase tracking-widest text-fg-muted">Métricas anuales</p>
                 <Badge tone="neutral" size="sm">
-                  {sortedMetrics.length} {sortedMetrics.length === 1 ? 'año' : 'años'}
+                  {metrics.length} {metrics.length === 1 ? 'año' : 'años'}
                 </Badge>
               </div>
               <TabsList variant="pill">
@@ -563,7 +508,7 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {sortedMetrics.map((m) => (
+                    {metrics.map((m) => (
                       <MetricRow key={m.anio} metrica={m} />
                     ))}
                   </TableBody>
@@ -573,15 +518,99 @@ export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDe
             <TabsContent value="graficos" className="m-0">
               <div className="p-3 sm:p-5 space-y-4" key={`charts-${issn}`}>
                 <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                  <SJRChart data={sortedMetrics} key={`sjr-${issn}`} />
-                  <DocsChart data={sortedMetrics} key={`docs-${issn}`} />
+                  <SJRChart data={metrics} key={`sjr-${issn}`} />
+                  <DocsChart data={metrics} key={`docs-${issn}`} />
                 </div>
-                <CuartilChart data={sortedMetrics} key={`cuartil-${issn}`} />
+                <CuartilChart data={metrics} key={`cuartil-${issn}`} />
               </div>
             </TabsContent>
           </Tabs>
         </Card>
       )}
+    </>
+  );
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+
+interface RevistaDetailProps {
+  issn: string;
+  anio?: number;
+  onTitleResolved?: (title: string) => void;
+}
+
+export default function RevistaDetail({ issn, anio, onTitleResolved }: RevistaDetailProps) {
+  const { data, isLoading, error, notFound, refetch } = useRevistaByIssn(issn, anio);
+
+  useEffect(() => {
+    if (data?.titulo) onTitleResolved?.(data.titulo);
+  }, [data?.titulo]);
+
+  if (isLoading) return <SkeletonDetail />;
+
+  if (notFound) {
+    return (
+      <Alert tone="danger" className="items-center gap-3">
+        <FiAlertCircle size={16} className="flex-shrink-0" />
+        <div>
+          <p className="text-sm font-semibold">Revista no encontrada</p>
+          <p className="text-xs mt-0.5">
+            No existe ninguna revista con ISSN <span className="font-mono font-bold">{issn}</span>
+          </p>
+        </div>
+      </Alert>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert tone="warning" className="items-start gap-3">
+        <FiAlertCircle size={16} className="flex-shrink-0 mt-0.5" />
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-semibold">
+            {error?.includes('500') ? 'Error del servidor' : 'Error al cargar la revista'}
+          </p>
+          <p className="text-xs mt-0.5">
+            {error?.includes('500')
+              ? 'El servidor no pudo procesar esta revista. Prueba con un año distinto o intenta más tarde.'
+              : error}
+          </p>
+        </div>
+        <Button variant="outline" size="sm" onClick={refetch} leftIcon={<FiRefreshCw size={11} />}>
+          Reintentar
+        </Button>
+      </Alert>
+    );
+  }
+
+  if (!data) return null;
+
+  const sortedMetrics = (data.metricas_anuales ?? []).slice().sort((a, b) => b.anio - a.anio);
+  const latestMetric = sortedMetrics[0] ?? null;
+
+  const yearMismatch =
+    data.anio_consultado != null && data.anio_encontrado != null && data.anio_consultado !== data.anio_encontrado;
+
+  return (
+    <div className="space-y-5">
+      <RevistaHeaderCard data={data} latestMetric={latestMetric} />
+
+      {/* ── Year mismatch banner ───────────────────────────────────────────── */}
+      {yearMismatch && (
+        <Alert tone="warning" className="items-center gap-2.5">
+          <FiInfo size={14} className="flex-shrink-0" />
+          <p className="text-sm">
+            No hay métricas para <span className="font-bold">{data.anio_consultado}</span>. Mostrando el año más
+            cercano: <span className="font-bold">{data.anio_encontrado}</span>.
+          </p>
+        </Alert>
+      )}
+
+      <RevistaMetricsSection
+        metrics={sortedMetrics}
+        metricaDelAnio={data.metrica_del_anio ?? null}
+        issn={issn}
+      />
     </div>
   );
 }

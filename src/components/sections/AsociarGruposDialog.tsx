@@ -34,32 +34,48 @@ interface AsociarGruposDialogProps {
   onAsociado: () => void;
 }
 
-const AsociarGruposDialog: React.FC<AsociarGruposDialogProps> = ({
-  open,
-  onOpenChange,
+/**
+ * Cuerpo del diálogo. Se monta sólo cuando el diálogo está abierto, de modo que
+ * su estado (selección, búsqueda) arranca fresco en cada apertura sin necesidad
+ * de resetearlo desde un efecto que reacciona a la prop `open`.
+ */
+interface AsociarGruposBodyProps {
+  centroId: number;
+  yaAsociados: number[];
+  onAsociado: () => void;
+  onClose: () => void;
+}
+
+const AsociarGruposBody: React.FC<AsociarGruposBodyProps> = ({
   centroId,
   yaAsociados,
   onAsociado,
+  onClose,
 }) => {
   const [grupos, setGrupos] = useState<GrupoLite[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
-    setSelected(new Set());
-    setQuery('');
-    setLoading(true);
-    setError(null);
+    let active = true;
     api
       .getGrupalcGrupos()
-      .then((data: GrupoLite[]) => setGrupos(Array.isArray(data) ? data : []))
-      .catch(() => setError('No se pudo cargar la lista de grupos'))
-      .finally(() => setLoading(false));
-  }, [open]);
+      .then((data: GrupoLite[]) => {
+        if (active) setGrupos(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        if (active) setError('No se pudo cargar la lista de grupos');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const yaSet = useMemo(() => new Set(yaAsociados), [yaAsociados]);
 
@@ -99,7 +115,7 @@ const AsociarGruposDialog: React.FC<AsociarGruposDialogProps> = ({
       } else {
         toast.success(`${res.asociados} grupo(s) asociado(s) al centro`);
       }
-      onOpenChange(false);
+      onClose();
       onAsociado();
     } catch (err) {
       const e = err as { response?: { status?: number; data?: { detail?: string } } };
@@ -111,16 +127,15 @@ const AsociarGruposDialog: React.FC<AsociarGruposDialogProps> = ({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Asociar grupos</DialogTitle>
-          <DialogDescription>
-            Selecciona uno o más grupos para asociarlos a este centro.
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <DialogHeader>
+        <DialogTitle>Asociar grupos</DialogTitle>
+        <DialogDescription>
+          Selecciona uno o más grupos para asociarlos a este centro.
+        </DialogDescription>
+      </DialogHeader>
 
-        <div className="mt-2 space-y-3">
+      <div className="mt-2 space-y-3">
           <Input
             type="text"
             size="sm"
@@ -176,22 +191,42 @@ const AsociarGruposDialog: React.FC<AsociarGruposDialogProps> = ({
           </div>
         </div>
 
-        <DialogFooter className="mt-2">
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={saving}>
-            Cancelar
-          </Button>
-          <Button
-            variant="primary"
-            onClick={handleAsociar}
-            loading={saving}
-            disabled={selected.size === 0 || saving}
-          >
-            Asociar{selected.size > 0 ? ` (${selected.size})` : ''}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <DialogFooter className="mt-2">
+        <Button variant="ghost" onClick={onClose} disabled={saving}>
+          Cancelar
+        </Button>
+        <Button
+          variant="primary"
+          onClick={handleAsociar}
+          loading={saving}
+          disabled={selected.size === 0 || saving}
+        >
+          Asociar{selected.size > 0 ? ` (${selected.size})` : ''}
+        </Button>
+      </DialogFooter>
+    </>
   );
 };
+
+const AsociarGruposDialog: React.FC<AsociarGruposDialogProps> = ({
+  open,
+  onOpenChange,
+  centroId,
+  yaAsociados,
+  onAsociado,
+}) => (
+  <Dialog open={open} onOpenChange={onOpenChange}>
+    <DialogContent className="max-w-lg">
+      {open && (
+        <AsociarGruposBody
+          centroId={centroId}
+          yaAsociados={yaAsociados}
+          onAsociado={onAsociado}
+          onClose={() => onOpenChange(false)}
+        />
+      )}
+    </DialogContent>
+  </Dialog>
+);
 
 export default AsociarGruposDialog;

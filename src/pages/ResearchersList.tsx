@@ -20,7 +20,7 @@ import {
   TableCell,
 } from '@juanarenas31/metrik-ui';
 import useResearchers, { type Author } from '../hooks/useResearchers';
-import { useUnifiedSync } from '../hooks';
+import { useUnifiedSync } from '../hooks/useUnifiedSync';
 import { platformUrl } from '../config/externalLinks';
 import ModalOverlay from '../components/ui/ModalOverlay';
 import Drawer from '../components/ui/Drawer';
@@ -240,26 +240,7 @@ export default function ResearchersList() {
   const { researchers, isLoading, error, query, search } = useResearchers({ limit: 50 });
 
   const [showAdd, setShowAdd] = useState(false);
-  const [orcidInput, setOrcidInput] = useState('');
-  const [reconcile, setReconcile] = useState(true);
-  const { status: addStatus, result: addResult, error: addError, syncByOrcid, reset: resetAdd } =
-    useUnifiedSync();
-
   const [showCoverageDrawer, setShowCoverageDrawer] = useState(false);
-
-  const orcidNorm = normalizeOrcid(orcidInput);
-  const orcidValid = ORCID_RE.test(orcidNorm);
-
-  function handleCloseAdd() {
-    setShowAdd(false);
-    setOrcidInput('');
-    resetAdd();
-  }
-
-  function handleAdd() {
-    if (!orcidValid) return;
-    syncByOrcid(orcidNorm, reconcile);
-  }
 
   const prevRef = useRef<Author[]>([]);
   useEffect(() => {
@@ -352,6 +333,7 @@ export default function ResearchersList() {
             />
             {query && !isLoading && (
               <button
+                type="button"
                 onClick={() => search('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-fg-subtle hover:text-fg transition-colors"
               >
@@ -442,10 +424,61 @@ export default function ResearchersList() {
         )}
       </div>
 
-      {/* Add researcher modal */}
+      {/* Alta de investigador por ORCID */}
+      <AddResearcherByOrcidModal isOpen={showAdd} onClose={() => setShowAdd(false)} />
+
+      {/* Coverage drawer */}
+      <Drawer
+        isOpen={showCoverageDrawer}
+        onClose={() => setShowCoverageDrawer(false)}
+        title="Cobertura de Identificadores"
+        subtitle="Distribución de plataformas académicas entre investigadores"
+        icon="insights"
+        width="min(800px, 100vw)"
+      >
+        <AuthorIdsCoverageWidget authors={researchers} loading={isLoading} />
+      </Drawer>
+    </>
+  );
+}
+
+
+function AddResearcherByOrcidModal({
+  isOpen,
+  onClose,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+}) {
+  const navigate = useNavigate();
+  const [orcidInput, setOrcidInput] = useState('');
+  const [reconcile, setReconcile] = useState(true);
+  const {
+    status: addStatus,
+    result: addResult,
+    error: addError,
+    syncByOrcid,
+    reset: resetAdd,
+  } = useUnifiedSync();
+
+  const orcidNorm = normalizeOrcid(orcidInput);
+  const orcidValid = ORCID_RE.test(orcidNorm);
+
+  function handleClose() {
+    setOrcidInput('');
+    resetAdd();
+    onClose();
+  }
+
+  function handleAdd() {
+    if (!orcidValid) return;
+    syncByOrcid(orcidNorm, reconcile);
+  }
+
+  return (
       <ModalOverlay
-        isOpen={showAdd}
-        onClose={handleCloseAdd}
+        isOpen={isOpen}
+        onClose={handleClose}
         title="Agregar investigador por ORCID"
         subtitle="Detecta si es institucional, crea el registro y extrae información de todas las plataformas"
         maxWidth="min(520px, 95vw)"
@@ -454,10 +487,11 @@ export default function ResearchersList() {
         {addStatus !== 'success' ? (
           <div className="space-y-5">
             <div>
-              <label className="block text-[11px] font-medium text-fg-muted uppercase tracking-widest mb-1.5">
+              <label htmlFor="rl-orcid" className="block text-[11px] font-medium text-fg-muted uppercase tracking-widest mb-1.5">
                 ORCID del investigador
               </label>
               <Input
+                id="rl-orcid"
                 type="text"
                 value={orcidInput}
                 onChange={(e) => setOrcidInput(e.target.value)}
@@ -593,7 +627,7 @@ export default function ResearchersList() {
                     variant="primary"
                     className="flex-1"
                     onClick={() => {
-                      handleCloseAdd();
+                      handleClose();
                       navigate(`/investigador/${addResult.authorId}`);
                     }}
                     leftIcon={<MS name="open_in_new" />}
@@ -601,7 +635,7 @@ export default function ResearchersList() {
                     Ver perfil del investigador
                   </Button>
                 )}
-                <Button variant="secondary" onClick={handleCloseAdd}>
+                <Button variant="secondary" onClick={handleClose}>
                   Cerrar
                 </Button>
               </div>
@@ -609,18 +643,5 @@ export default function ResearchersList() {
           )
         )}
       </ModalOverlay>
-
-      {/* Coverage drawer */}
-      <Drawer
-        isOpen={showCoverageDrawer}
-        onClose={() => setShowCoverageDrawer(false)}
-        title="Cobertura de Identificadores"
-        subtitle="Distribución de plataformas académicas entre investigadores"
-        icon="insights"
-        width="min(800px, 100vw)"
-      >
-        <AuthorIdsCoverageWidget authors={researchers} loading={isLoading} />
-      </Drawer>
-    </>
   );
 }
