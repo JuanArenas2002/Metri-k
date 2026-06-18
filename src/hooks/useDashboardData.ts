@@ -342,4 +342,3 @@ export const useDashboardData = () => {
   };
 };
 
-export default useDashboardData;

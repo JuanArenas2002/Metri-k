@@ -18,6 +18,8 @@ interface BarChartProps {
  * Las barras usan la paleta chart-N (tokens metrik), por lo que el theming
  * (incl. dark mode) aplica automáticamente. Hover eleva la barra y muestra el valor.
  */
+const colorFor = (index: number): string => `var(--chart-${(index % 8) + 1})`;
+
 const BarChart: React.FC<BarChartProps> = ({
   title,
   subtitle,
@@ -48,8 +50,6 @@ const BarChart: React.FC<BarChartProps> = ({
     Math.round(maxValue * 0.25),
     0,
   ];
-
-  const colorFor = (index: number): string => `var(--chart-${(index % 8) + 1})`;
 
   return (
     <Card className="p-5 lg:p-6">

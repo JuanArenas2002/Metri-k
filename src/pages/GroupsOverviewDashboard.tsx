@@ -308,6 +308,9 @@ function FeaturedCardSkeleton() {
 
 /* ── Overview dashboard ──────────────────────────────────────────────── */
 
+const catConfig: ChartConfig = { count: { label: "Grupos" } };
+const centroConfig: ChartConfig = { count: { label: "Grupos" } };
+
 const GroupsOverviewDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [grupos, setGrupos] = useState<GrupoItem[]>([]);
@@ -592,9 +595,6 @@ const GroupsOverviewDashboard: React.FC = () => {
   };
 
   const pct = (n: number) => (total > 0 ? Math.round((n / total) * 100) : 0);
-
-  const catConfig: ChartConfig = { count: { label: "Grupos" } };
-  const centroConfig: ChartConfig = { count: { label: "Grupos" } };
 
   // Refs para descarga PNG (uno por chart)
   const institucionalRef = useRef<HTMLDivElement>(null);

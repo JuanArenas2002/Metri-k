@@ -24,4 +24,3 @@ export const usePublications = () => {
   return { data, isLoading, error, fetchPublications };
 };
 
-export default usePublications;

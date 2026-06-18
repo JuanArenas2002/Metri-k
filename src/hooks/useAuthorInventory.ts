@@ -39,4 +39,3 @@ export const useAuthorInventory = () => {
   return { data, isLoading, error, fetchInventory, reset };
 };
 
-export default useAuthorInventory;

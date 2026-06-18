@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Card,
@@ -28,6 +28,28 @@ import { api } from '../services/api';
 import CentroFormDialog from '../components/sections/CentroFormDialog';
 import type { Centro } from '../types';
 
+/** Estado de carga del listado de centros (data + loading + error van siempre juntos). */
+type CentrosState = { centros: Centro[]; isLoading: boolean; error: string | null };
+type CentrosAction =
+  | { type: 'start' }
+  | { type: 'success'; centros: Centro[] }
+  | { type: 'error'; error: string };
+
+const centrosInitial: CentrosState = { centros: [], isLoading: true, error: null };
+
+function centrosReducer(state: CentrosState, action: CentrosAction): CentrosState {
+  switch (action.type) {
+    case 'start':
+      return { ...state, isLoading: true, error: null };
+    case 'success':
+      return { centros: action.centros, isLoading: false, error: null };
+    case 'error':
+      return { ...state, isLoading: false, error: action.error };
+    default:
+      return state;
+  }
+}
+
 function EstadoBadge({ estado }: { estado: string }) {
   const activo = estado?.toLowerCase() === 'activo';
   return (
@@ -39,22 +61,18 @@ function EstadoBadge({ estado }: { estado: string }) {
 
 const CentrosList: React.FC = () => {
   const navigate = useNavigate();
-  const [centros, setCentros] = useState<Centro[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [{ centros, isLoading, error }, dispatch] = useReducer(centrosReducer, centrosInitial);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Centro | null>(null);
   const [deleting, setDeleting] = useState<Centro | null>(null);
 
   const fetchCentros = useCallback(() => {
-    setIsLoading(true);
-    setError(null);
+    dispatch({ type: 'start' });
     api
       .listCentros()
-      .then((data) => setCentros(Array.isArray(data) ? data : []))
-      .catch(() => setError('No se pudo cargar la lista de centros'))
-      .finally(() => setIsLoading(false));
+      .then((data) => dispatch({ type: 'success', centros: Array.isArray(data) ? data : [] }))
+      .catch(() => dispatch({ type: 'error', error: 'No se pudo cargar la lista de centros' }));
   }, []);
 
   useEffect(() => {

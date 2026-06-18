@@ -14,8 +14,11 @@ interface MetricsSectionProps {
  * All visuals consume tokens via MetricCard. Skeletons use `shimmer` utility
  * so they follow the active theme.
  */
+/** Referencia estable para el default de array. */
+const EMPTY: never[] = [];
+
 const MetricsSection: React.FC<MetricsSectionProps> = ({
-  kpiMetrics = [],
+  kpiMetrics = EMPTY,
   isLoading = false,
 }) => {
   if (isLoading) {

@@ -12,6 +12,12 @@ function tierColor(pct: number): string {
   return 'var(--color-danger)';
 }
 
+const KPI_TOKENS = {
+  accent: { bg: 'var(--color-accent-soft)', fg: 'var(--color-accent)' },
+  success: { bg: 'var(--color-success-soft)', fg: 'var(--color-success-fg)' },
+  warning: { bg: 'var(--color-warning-soft)', fg: 'var(--color-warning-fg)' },
+};
+
 const CoverageStatsHeader: React.FC<CoverageStatsHeaderProps> = ({ stats }) => {
   const pct = stats.avgCoverage;
   const color = tierColor(pct);
@@ -21,12 +27,6 @@ const CoverageStatsHeader: React.FC<CoverageStatsHeaderProps> = ({ stats }) => {
     { label: 'Completo', value: stats.fullyCovered, variant: 'success' as const },
     { label: 'Parcial', value: stats.partialCoverage, variant: 'warning' as const },
   ];
-
-  const KPI_TOKENS = {
-    accent: { bg: 'var(--color-accent-soft)', fg: 'var(--color-accent)' },
-    success: { bg: 'var(--color-success-soft)', fg: 'var(--color-success-fg)' },
-    warning: { bg: 'var(--color-warning-soft)', fg: 'var(--color-warning-fg)' },
-  };
 
   return (
     <div className="p-5 space-y-5">
