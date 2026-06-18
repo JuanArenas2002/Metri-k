@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Secretos de entorno (la API key vive aquí; usar .env.example como plantilla)
+.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
