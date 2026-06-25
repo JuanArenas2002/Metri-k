@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button, Input, Checkbox, ChipSelector, Switch, Spinner, Alert, Badge, Separator, Combobox } from '@juanarenas31/metrik-ui';
+import { Button, Input, Checkbox, ChipSelector, Switch, Spinner, Alert, Badge, Separator } from '@juanarenas31/metrik-ui';
+import { Combobox } from '@juanarenas31/metrik-ui/command';
 import type { FiltrosCliente, GrafoFocusMode, SubtipoInstKey } from '../../types/grafo';
 import type { CatalogoState } from '../../hooks/useGrafoCatalogos';
 

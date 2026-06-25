@@ -1,32 +1,36 @@
 /**
  * Descarga el primer <svg> que cuelgue del contenedor como PNG.
  *
- * Los charts usan tokens CSS (`var(--metrik-*)`) en `fill` y `stroke`.
- * Estos no resuelven en un SVG aislado (fuera del documento), así que
- * inyectamos un `<style>` dentro del SVG clonado con los valores concretos
- * de los tokens para que se rastericen correctamente.
+ * Los charts colorean con tokens CSS (`var(--chart-N)`, `var(--metrik-*)`,
+ * `var(--color-*)`). Estos NO resuelven en un SVG aislado (fuera del documento),
+ * así que recorremos el SVG clonado y reemplazamos cada `var(...)` en
+ * fill/stroke/stop-color/style por su color CONCRETO antes de rasterizar.
  */
 
-const TOKEN_NAMES = [
-  '--metrik-teal-300',
-  '--metrik-teal-500',
-  '--metrik-teal-600',
-  '--metrik-teal-700',
-  '--metrik-coral-300',
-  '--metrik-coral-500',
-  '--metrik-coral-600',
-  '--metrik-coral-700',
-  '--metrik-amber-500',
-  '--metrik-slate-300',
-  '--metrik-slate-400',
-  '--metrik-slate-500',
-  '--metrik-primary',
-  '--metrik-fg',
-  '--metrik-fg-muted',
-  '--metrik-fg-subtle',
-  '--metrik-border',
-  '--metrik-surface',
-];
+const COLOR_ATTRS = ['fill', 'stroke', 'stop-color', 'flood-color', 'color'];
+
+/** Resuelve cualquier valor con `var()` a su rgb() concreto vía elemento sonda. */
+function makeColorResolver() {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  const cache = new Map<string, string>();
+  return {
+    resolve(value: string): string {
+      if (!value || !value.includes('var(')) return value;
+      const hit = cache.get(value);
+      if (hit) return hit;
+      probe.style.color = '';
+      probe.style.color = value;
+      const out = getComputedStyle(probe).color || value;
+      cache.set(value, out);
+      return out;
+    },
+    dispose() {
+      probe.remove();
+    },
+  };
+}
 
 export async function downloadChartAsPng(container: HTMLElement, filename: string): Promise<void> {
   const svgEl = container.querySelector('svg');
@@ -38,13 +42,23 @@ export async function downloadChartAsPng(container: HTMLElement, filename: strin
   cloned.setAttribute('width', String(width));
   cloned.setAttribute('height', String(height));
 
-  // Inyecta los tokens resueltos como CSS vars dentro del SVG.
-  const rootStyle = getComputedStyle(document.documentElement);
-  const tokens = TOKEN_NAMES.map(
-    (n) => `${n}: ${rootStyle.getPropertyValue(n).trim() || '#000'};`,
-  ).join(' ');
+  // Sustituye cualquier var() por su color concreto (los tokens del documento
+  // no existen dentro del SVG aislado al rasterizar).
+  const resolver = makeColorResolver();
+  for (const el of [cloned, ...cloned.querySelectorAll<SVGElement>('*')]) {
+    for (const attr of COLOR_ATTRS) {
+      const a = el.getAttribute(attr);
+      if (a && a.includes('var(')) el.setAttribute(attr, resolver.resolve(a));
+    }
+    const style = el.getAttribute('style');
+    if (style && style.includes('var(')) {
+      el.setAttribute('style', style.replace(/var\([^)]*\)/g, (m) => resolver.resolve(m)));
+    }
+  }
+  resolver.dispose();
+
   const styleEl = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-  styleEl.textContent = `svg { ${tokens} font-family: sans-serif; }`;
+  styleEl.textContent = 'svg { font-family: sans-serif; }';
   cloned.insertBefore(styleEl, cloned.firstChild);
 
   const xml = new XMLSerializer().serializeToString(cloned);
@@ -66,7 +80,8 @@ export async function downloadChartAsPng(container: HTMLElement, filename: strin
   ctx.scale(scale, scale);
 
   // Fondo sólido para evitar transparencia.
-  const surface = rootStyle.getPropertyValue('--metrik-surface').trim() || '#ffffff';
+  const surface =
+    getComputedStyle(document.documentElement).getPropertyValue('--metrik-surface').trim() || '#ffffff';
   ctx.fillStyle = surface;
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(img, 0, 0, width, height);

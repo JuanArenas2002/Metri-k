@@ -13,20 +13,25 @@ import {
   BreadcrumbLink,
   BreadcrumbPage,
   BreadcrumbSeparator,
+  toast,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
+} from '@juanarenas31/metrik-ui/table';
+import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
-  toast,
   type ChartConfig,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/charts';
 import { BarChart, Bar, CartesianGrid, XAxis, YAxis, Cell, LabelList } from 'recharts';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import CentroFormDialog from '../components/sections/CentroFormDialog';
 import AsociarGruposDialog from '../components/sections/AsociarGruposDialog';
 import ChartDownloadButton from '../components/sections/ChartDownloadButton';
@@ -112,14 +117,16 @@ const CentroOverview: React.FC<CentroOverviewProps> = ({
             </div>
             <p className="text-sm mt-0.5 font-mono text-fg-muted tabular-nums">{centro.codigo}</p>
           </div>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onEdit()}
-            leftIcon={<span className="material-symbols-outlined text-[16px]">edit</span>}
-          >
-            Editar
-          </Button>
+          <Can permission="catalogs:write">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => onEdit()}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">edit</span>}
+            >
+              Editar
+            </Button>
+          </Can>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 border-t border-border">
@@ -191,14 +198,16 @@ const CentroOverview: React.FC<CentroOverviewProps> = ({
             Grupos asociados{' '}
             <span className="text-fg-muted font-normal tabular-nums">({grupos.length})</span>
           </h3>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => onAssociate()}
-            leftIcon={<span className="material-symbols-outlined text-[16px]">add_link</span>}
-          >
-            Asociar grupos
-          </Button>
+          <Can permission="catalogs:write">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => onAssociate()}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">add_link</span>}
+            >
+              Asociar grupos
+            </Button>
+          </Can>
         </div>
 
         {grupos.length === 0 ? (
@@ -247,6 +256,7 @@ const CentroOverview: React.FC<CentroOverviewProps> = ({
                       )}
                     </TableCell>
                     <TableCell className="text-right">
+                      <Can permission="catalogs:write">
                       <Button
                         variant="ghost"
                         size="sm"
@@ -262,6 +272,7 @@ const CentroOverview: React.FC<CentroOverviewProps> = ({
                       >
                         Quitar
                       </Button>
+                      </Can>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -312,7 +323,22 @@ const CentroDetail: React.FC = () => {
     fetchCentro();
   }, [fetchCentro]);
 
-  const handleQuitar = async (grupoId: number, nombre: string) => {
+  // Pide confirmación con un toast de acción; solo desasocia si el usuario pulsa el botón.
+  const handleQuitar = (grupoId: number, nombre: string) => {
+    toast(`¿Desasociar "${nombre}"?`, {
+      description: 'Dejará de estar asociado a este centro.',
+      action: {
+        label: 'Desasociar',
+        onClick: () => confirmarQuitar(grupoId, nombre),
+      },
+      classNames: {
+        // Acción destructiva: mismo color que `Button variant="danger"` de metrik-ui.
+        actionButton: '!bg-danger !text-white hover:!bg-coral-700',
+      },
+    });
+  };
+
+  const confirmarQuitar = async (grupoId: number, nombre: string) => {
     setQuitando(grupoId);
     try {
       await api.desasociarGrupoCentro(centroId, grupoId);

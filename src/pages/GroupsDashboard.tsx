@@ -14,16 +14,19 @@ import {
   Alert,
   Input,
   Button,
+  toast,
+  type BadgeProps,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
-  toast,
-  type BadgeProps,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/table';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import { historial } from '../services/historial';
 import TrayectoriaChart from '../components/sections/TrayectoriaChart';
 import ChartDownloadButton from '../components/sections/ChartDownloadButton';
@@ -321,25 +324,27 @@ const GroupsDashboard: React.FC = () => {
               className="flex-1 sm:flex-none"
             />
           )}
-          <Button
-            variant="primary"
-            size="sm"
-            className="flex-1 sm:flex-none whitespace-nowrap"
-            onClick={handleUpdateGroup}
-            disabled={updating || !group?.nroGruplac}
-            loading={updating}
-            leftIcon={
-              !updating ? (
-                <span className="material-symbols-outlined text-[15px]">refresh</span>
-              ) : undefined
-            }
-            title="Re-scrapear datos del grupo desde GrupLAC"
-          >
-            <span className="hidden lg:inline">
-              {updating ? 'Actualizando… (~1 min)' : 'Actualizar'}
-            </span>
-            <span className="lg:hidden">{updating ? 'Actualizando…' : 'Actualizar'}</span>
-          </Button>
+          <Can permission="sources:ingest">
+            <Button
+              variant="primary"
+              size="sm"
+              className="flex-1 sm:flex-none whitespace-nowrap"
+              onClick={handleUpdateGroup}
+              disabled={updating || !group?.nroGruplac}
+              loading={updating}
+              leftIcon={
+                !updating ? (
+                  <span className="material-symbols-outlined text-[15px]">refresh</span>
+                ) : undefined
+              }
+              title="Re-scrapear datos del grupo desde GrupLAC"
+            >
+              <span className="hidden lg:inline">
+                {updating ? 'Actualizando… (~1 min)' : 'Actualizar'}
+              </span>
+              <span className="lg:hidden">{updating ? 'Actualizando…' : 'Actualizar'}</span>
+            </Button>
+          </Can>
         </div>
       </div>
 

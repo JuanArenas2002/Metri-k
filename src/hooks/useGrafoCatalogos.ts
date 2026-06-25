@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { api } from '../services/api';
-import type { ComboboxOption } from '@juanarenas31/metrik-ui';
+import type { ComboboxOption } from '@juanarenas31/metrik-ui/command';
 
 /** Extrae un array desde respuestas en distintas formas ({data}/{items}/array). */
 function toArray(res: unknown): unknown[] {

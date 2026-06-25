@@ -12,10 +12,9 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
-  DataTable,
   useMediaQuery,
-  type ColumnDef,
 } from '@juanarenas31/metrik-ui';
+import { DataTable, type ColumnDef } from '@juanarenas31/metrik-ui/table';
 import { useGrafoRelaciones } from '../hooks/useGrafoRelaciones';
 import { useInstitucionesCatalogo, useGruposCatalogo } from '../hooks/useGrafoCatalogos';
 import { filtrarGrafo, clasificacionesDisponibles } from '../utils/filtrarGrafo';

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
 import { readChartTheme, useThemeVersion } from '../../utils/chartTheme';
+import ChartDownloadButton from './ChartDownloadButton';
 
 interface PublicationAndCitationData {
   year: number;
@@ -25,7 +26,7 @@ const PublicationsAndCitationsChart: React.FC<PublicationsAndCitationsChartProps
   useEffect(() => {
     if (!chartRef.current || !data || data.length === 0) return;
     if (!chartInstance.current) {
-      chartInstance.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
+      chartInstance.current = echarts.init(chartRef.current, null, { renderer: 'svg' });
     }
     const t = readChartTheme();
 
@@ -143,7 +144,6 @@ const PublicationsAndCitationsChart: React.FC<PublicationsAndCitationsChartProps
         feature: {
           dataZoom: { yAxisIndex: 'none', title: { zoom: 'Zoom', back: 'Restaurar' } },
           restore: { title: 'Restaurar' },
-          saveAsImage: { title: 'Guardar como imagen', pixelRatio: 2, backgroundColor: t.surface },
         },
       },
       dataZoom: [{ type: 'slider', start: 0, end: 100, bottom: 0, textStyle: { color: t.textMuted } }],
@@ -175,7 +175,8 @@ const PublicationsAndCitationsChart: React.FC<PublicationsAndCitationsChartProps
   }
 
   return (
-    <div className="w-full card overflow-hidden">
+    <div className="relative w-full card overflow-hidden">
+      <ChartDownloadButton targetRef={chartRef} filename="publicaciones-citaciones" className="absolute top-2 right-2 z-10" />
       <div className="w-full" ref={chartRef} style={{ height: '500px' }} />
     </div>
   );

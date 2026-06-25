@@ -13,8 +13,11 @@ importers:
   .:
     dependencies:
       '@juanarenas31/metrik-ui':
-        specifier: ^0.5.0
-        version: 0.5.0(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)
+        specifier: ^0.6.0
+        version: 0.6.0(@tanstack/react-table@8.21.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-day-picker@10.0.1(@types/react@18.2.45)(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(recharts@2.15.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(tailwindcss@3.4.19)
+      '@tanstack/react-table':
+        specifier: ^8.21.0
+        version: 8.21.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       axios:
         specifier: ^1.18.0
         version: 1.18.0
@@ -30,6 +33,9 @@ importers:
       react-country-flag:
         specifier: ^3.1.0
         version: 3.1.0(react@18.2.0)
+      react-day-picker:
+        specifier: ^10.0.0
+        version: 10.0.1(@types/react@18.2.45)(react@18.2.0)
       react-dom:
         specifier: 18.2.0
         version: 18.2.0(react@18.2.0)
@@ -40,7 +46,7 @@ importers:
         specifier: ^6.22.3
         version: 6.30.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       recharts:
-        specifier: ^2.12.7
+        specifier: ^2.15.0
         version: 2.15.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
     devDependencies:
       '@eslint/js':
@@ -452,12 +458,22 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@juanarenas31/metrik-ui@0.5.0':
-    resolution: {integrity: sha512-M7GX+zFu0kE7c2H1sM4O+gp5lXDIllLFlF0QAxvub5jOsoUE/ydMFcfayvvJJMtvy+yxmqnkTh89PoqKJNfp9w==}
+  '@juanarenas31/metrik-ui@0.6.0':
+    resolution: {integrity: sha512-QbpoKVyuZi3A2XjvBcn3REO5lWQOwDiDgxhFqs+j6RBiPkVEj2+xr67LaZHUCyBWJRykiH34sXzKKK7xTbi61A==}
     peerDependencies:
+      '@tanstack/react-table': ^8.21.0
       react: 18.2.0
+      react-day-picker: ^10.0.0
       react-dom: 18.2.0
+      recharts: ^2.15.0
       tailwindcss: ^3.4.0 || ^4.0.0
+    peerDependenciesMeta:
+      '@tanstack/react-table':
+        optional: true
+      react-day-picker:
+        optional: true
+      recharts:
+        optional: true
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -2933,7 +2949,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@juanarenas31/metrik-ui@0.5.0(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(tailwindcss@3.4.19)':
+  '@juanarenas31/metrik-ui@0.6.0(@tanstack/react-table@8.21.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-day-picker@10.0.1(@types/react@18.2.45)(react@18.2.0))(react-dom@18.2.0(react@18.2.0))(react@18.2.0)(recharts@2.15.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0))(tailwindcss@3.4.19)':
     dependencies:
       '@radix-ui/react-accordion': 1.2.12(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@radix-ui/react-alert-dialog': 1.1.15(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -2959,18 +2975,19 @@ snapshots:
       '@radix-ui/react-toggle-group': 1.1.11(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@radix-ui/react-tooltip': 1.2.8(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       '@radix-ui/react-visually-hidden': 1.2.4(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
-      '@tanstack/react-table': 8.21.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       class-variance-authority: 0.7.1
       clsx: 2.1.1
       cmdk: 1.1.1(@types/react-dom@18.2.18)(@types/react@18.2.45)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       lucide-react: 0.456.0(react@18.2.0)
       react: 18.2.0
-      react-day-picker: 10.0.1(@types/react@18.2.45)(react@18.2.0)
       react-dom: 18.2.0(react@18.2.0)
-      recharts: 2.15.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       sonner: 2.0.7(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
       tailwind-merge: 2.6.1
       tailwindcss: 3.4.19
+    optionalDependencies:
+      '@tanstack/react-table': 8.21.3(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
+      react-day-picker: 10.0.1(@types/react@18.2.45)(react@18.2.0)
+      recharts: 2.15.4(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'

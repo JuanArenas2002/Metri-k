@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button, Input, useTheme } from '@juanarenas31/metrik-ui';
 import { ICONS } from '../../constants';
+import { useAuth } from '../../auth/AuthProvider';
 
 interface HeaderProps {
   title: string;
@@ -32,9 +34,16 @@ const ThemeToggle: React.FC = () => {
 /* ── Header ─────────────────────────────────────────────────────────── */
 
 const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvatar }) => {
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [hasNotification] = useState(true);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
   const headerRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -153,21 +162,31 @@ const Header: React.FC<HeaderProps> = ({ title, onMenuClick, onSearch, userAvata
             <span className="material-symbols-outlined text-[18px]">{ICONS.HELP}</span>
           </Button>
 
-          {/* Avatar */}
-          <Button variant="ghost" className="flex items-center gap-2 pl-1 pr-2 ml-1">
+          {/* Avatar + cuenta */}
+          <span className="flex items-center gap-2 pl-1 pr-1 ml-1">
             <span className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0 ring-1 ring-border">
               {userAvatar ? (
                 <img src={userAvatar} alt="Perfil" className="w-full h-full object-cover" />
               ) : (
                 <span className="w-full h-full flex items-center justify-center text-[10.5px] font-semibold text-primary-fg bg-gradient-to-br from-primary to-primary-hover">
-                  U
+                  {user?.full_name?.[0]?.toUpperCase() ?? 'U'}
                 </span>
               )}
             </span>
-            <span className="hidden lg:inline text-[13px] text-fg-muted">Mi cuenta</span>
-            <span className="hidden lg:inline material-symbols-outlined text-[14px] text-fg-subtle">
-              keyboard_arrow_down
+            <span className="hidden lg:inline text-[13px] text-fg-muted truncate max-w-[10rem]">
+              {user?.full_name ?? 'Mi cuenta'}
             </span>
+          </span>
+
+          {/* Cerrar sesión */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={handleLogout}
+            aria-label="Cerrar sesión"
+            title="Cerrar sesión"
+          >
+            <span className="material-symbols-outlined text-[18px]">logout</span>
           </Button>
         </div>
       </div>

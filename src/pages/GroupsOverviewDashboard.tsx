@@ -9,19 +9,20 @@ import {
   Grid,
   Stack,
   Progress,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
   Sheet,
   SheetContent,
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  DataTable,
   Spinner,
-  type ChartConfig,
-  type ColumnDef,
 } from "@juanarenas31/metrik-ui";
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  type ChartConfig,
+} from "@juanarenas31/metrik-ui/charts";
+import { DataTable, type ColumnDef } from "@juanarenas31/metrik-ui/table";
 import {
   BarChart as RBarChart,
   Bar as RBar,

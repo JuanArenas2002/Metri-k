@@ -8,6 +8,7 @@ import MainLayout from './components/layout/MainLayout';
 import ScrollToTop from './components/common/ScrollToTop';
 import BackToTopButton from './components/common/BackToTopButton';
 import { api } from './services/api';
+import { useAuth } from './auth/AuthProvider';
 import type { User } from './types';
 
 function getTitleFromPath(path: string): string {
@@ -18,8 +19,17 @@ function getTitleFromPath(path: string): string {
 
 function App() {
   const location = useLocation();
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { user: authUser } = useAuth();
+  // RequireAuth ya garantizó la sesión; mapeamos el AuthUser al User que esperan Sidebar/Header.
+  const currentUser: User | null = authUser
+    ? {
+        id: String(authUser.id),
+        username: authUser.full_name,
+        role: 'user',
+        institution: '',
+        avatar: undefined,
+      }
+    : null;
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [manualReviewCount, setManualReviewCount] = useState(0);
@@ -27,28 +37,6 @@ function App() {
   useEffect(() => {
     setSidebarOpen(false);
   }, [location.pathname]);
-
-  useEffect(() => {
-    const fetchCurrentUser = async () => {
-      try {
-        setIsLoading(true);
-        const userData = await api.getCurrentUser();
-        const user: User = {
-          id: userData.id,
-          username: userData.username ?? userData.name,
-          role: userData.role || 'user',
-          institution: userData.institution ?? '',
-          avatar: userData.avatar,
-        };
-        setCurrentUser(user);
-      } catch {
-        setCurrentUser(null);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchCurrentUser();
-  }, []);
 
   useEffect(() => {
     const fetchReviewCount = () => {
@@ -61,17 +49,6 @@ function App() {
     const interval = setInterval(fetchReviewCount, 60_000);
     return () => clearInterval(interval);
   }, []);
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center h-screen bg-bg">
-        <div className="flex flex-col items-center gap-3">
-          <Spinner size="lg" />
-          <p className="text-sm text-fg-muted">Cargando…</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <TooltipProvider delayDuration={200}>

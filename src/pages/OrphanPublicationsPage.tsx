@@ -15,12 +15,6 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
   Pagination,
   PaginationContent,
   PaginationItem,
@@ -32,7 +26,16 @@ import {
   TooltipContent,
   toast,
 } from '@juanarenas31/metrik-ui';
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@juanarenas31/metrik-ui/table';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import type {
   PublicationRead,
   PublicationsPaginatedResponse,
@@ -114,13 +117,15 @@ const RealignSourcesAction: React.FC<{ onApplied: () => void }> = ({ onApplied }
 
   return (
     <>
-      <Button
-        variant="outline"
-        onClick={runPreview}
-        leftIcon={<span className="material-symbols-outlined text-[16px]">healing</span>}
-      >
-        Recuperar publicaciones sin fuente
-      </Button>
+      <Can permission="publications:write">
+        <Button
+          variant="outline"
+          onClick={runPreview}
+          leftIcon={<span className="material-symbols-outlined text-[16px]">healing</span>}
+        >
+          Recuperar publicaciones sin fuente
+        </Button>
+      </Can>
 
       <Dialog open={open} onOpenChange={(o) => { if (!applying) setOpen(o); }}>
         <DialogContent className="max-w-2xl">
@@ -321,38 +326,42 @@ const OrphanRow: React.FC<{
       {/* Acciones */}
       <TableCell label="Acciones">
         <div className="flex items-center gap-1.5">
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onEnrich}
-                loading={rowState.enriching}
-                disabled={rowState.enriching || rowState.rejected || !!rowState.enrichResult}
-                leftIcon={<span className="material-symbols-outlined text-[14px]">bolt</span>}
-              >
-                Enriquecer
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>
-              {pub.doi
-                ? 'Enriquecer desde fuentes externas'
-                : 'Sin DOI: el enriquecimiento puede no encontrar datos'}
-            </TooltipContent>
-          </Tooltip>
+          <Can permission="publications:write">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onEnrich}
+                  loading={rowState.enriching}
+                  disabled={rowState.enriching || rowState.rejected || !!rowState.enrichResult}
+                  leftIcon={<span className="material-symbols-outlined text-[14px]">bolt</span>}
+                >
+                  Enriquecer
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {pub.doi
+                  ? 'Enriquecer desde fuentes externas'
+                  : 'Sin DOI: el enriquecimiento puede no encontrar datos'}
+              </TooltipContent>
+            </Tooltip>
+          </Can>
 
           {canReject && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={onReject}
-              loading={rowState.rejecting}
-              disabled={rowState.rejecting || rowState.enriching}
-              className="text-danger hover:text-danger"
-              leftIcon={<span className="material-symbols-outlined text-[14px]">close</span>}
-            >
-              Rechazar
-            </Button>
+            <Can permission="publications:state">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onReject}
+                loading={rowState.rejecting}
+                disabled={rowState.rejecting || rowState.enriching}
+                className="text-danger hover:text-danger"
+                leftIcon={<span className="material-symbols-outlined text-[14px]">close</span>}
+              >
+                Rechazar
+              </Button>
+            </Can>
           )}
 
           <Button

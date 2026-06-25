@@ -6,6 +6,8 @@
  */
 
 import axios, { AxiosInstance } from 'axios';
+import { toast } from '@juanarenas31/metrik-ui';
+import { getToken, clearToken } from '../auth/token';
 import type {
   Centro,
   CentroDetalle,
@@ -107,6 +109,13 @@ const axiosInstance: AxiosInstance = axios.create({
   },
 });
 
+// Adjunta el JWT en cada petición (el header sobreescribe el default si hay token).
+axiosInstance.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
 /**
  * Response interceptor for error handling
  */
@@ -116,6 +125,13 @@ axiosInstance.interceptors.response.use(
     // Deja pasar las cancelaciones (AbortController) sin convertirlas en error real.
     if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
       throw error;
+    }
+    // 401 → token expirado/inválido: limpia y manda a login. 403 → falta permiso: avisa, no redirige.
+    if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
+      clearToken();
+      if (!location.pathname.startsWith('/login')) location.href = '/login';
+    } else if (error.response?.status === 403) {
+      toast.error('No tienes permiso para esta acción');
     }
     if (error.response) {
       // Prioriza el `detail` de FastAPI ({"detail": "..."}); cae a un mensaje genérico.
@@ -147,6 +163,12 @@ export const grupalcAxiosInstance: AxiosInstance = axios.create({
   headers: { 'Content-Type': 'application/json', 'X-API-Key': API_KEY },
 });
 
+grupalcAxiosInstance.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
 grupalcAxiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -172,6 +194,14 @@ const revistaAxiosInstance: AxiosInstance = axios.create({
   baseURL: '/',
   timeout: API_TIMEOUT,
   headers: { 'Content-Type': 'application/json' },
+});
+
+// Adjunta el MISMO JWT del login central para que revistas reconozca la sesión
+// (igual que axiosInstance y grupalcAxiosInstance). Sin esto, revistas da 401.
+revistaAxiosInstance.interceptors.request.use((config) => {
+  const token = getToken();
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
 });
 
 revistaAxiosInstance.interceptors.response.use(
@@ -646,6 +676,18 @@ export const api = {
   async getCurrentUser() {
     const response = await axiosInstance.get('/auth/me');
     return response.data;
+  },
+
+  /**
+   * POST /auth/login — devuelve { access_token, token_type, user }. No requiere Bearer.
+   */
+  async login(email: string, password: string) {
+    const response = await axiosInstance.post('/auth/login', { email, password });
+    return response.data as {
+      access_token: string;
+      token_type: string;
+      user: { id: number; email: string; full_name: string };
+    };
   },
 
   /**

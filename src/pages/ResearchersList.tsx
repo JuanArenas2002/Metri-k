@@ -12,13 +12,15 @@ import {
   AlertDescription,
   ToggleGroup,
   ToggleGroupItem,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/table';
 import useResearchers, { type Author } from '../hooks/useResearchers';
 import { useUnifiedSync } from '../hooks/useUnifiedSync';
 import { platformUrl } from '../config/externalLinks';

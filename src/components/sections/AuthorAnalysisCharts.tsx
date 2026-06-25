@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { Button } from '@juanarenas31/metrik-ui';
 import { useAuthorChartsAnalysis } from '../../hooks/useAuthorChartsAnalysis';
 import PublicationsAndCitationsChart from './PublicationsAndCitationsChartECharts';
 import PublicationsByYearChart from './PublicationsByYearChartECharts';
@@ -7,23 +8,6 @@ import JournalsDistributionChart from './JournalsDistributionChartECharts';
 import FindingsSection from './FindingsSection';
 import CollapsibleSection from './CollapsibleSection';
 import { exportAnalysisAsJSON, copyToClipboard } from '../../utils/exportUtils';
-import {
-  FiBarChart2,
-  FiDownload,
-  FiCopy,
-  FiLoader,
-  FiAlertCircle,
-  FiTrendingUp,
-  FiFileText,
-  FiRefreshCw,
-  FiFilter,
-  FiActivity,
-  FiAward,
-  FiBookOpen,
-  FiTarget,
-  FiZap,
-  FiCheck,
-} from 'react-icons/fi';
 import type { ScopusAnalysisResponse } from '../../types';
 import { buildAnalysisChartData, type AnalysisChartData } from '../../utils/analysisChartData';
 
@@ -56,8 +40,8 @@ const FeatureCard: React.FC<{
       {icon}
     </div>
     <div>
-      <p className="text-sm font-medium text-text mb-0.5">{title}</p>
-      <p className="text-xs text-text-muted leading-relaxed">{description}</p>
+      <p className="text-sm font-medium text-fg mb-0.5">{title}</p>
+      <p className="text-xs text-fg-muted leading-relaxed">{description}</p>
     </div>
   </div>
 );
@@ -78,15 +62,15 @@ const StatItem: React.FC<{
     </div>
     <div className="min-w-0">
       <div
-        className="text-2xl font-semibold leading-none tracking-tight truncate tabular-nums"
-        style={{ color, fontFamily: 'var(--font-display)' }}
+        className="text-2xl font-semibold leading-none tracking-tight truncate tabular-nums font-display"
+        style={{ color }}
       >
         {value}
       </div>
-      <p className="text-2xs font-medium uppercase tracking-uppercase text-text-muted mt-0.5 leading-tight">
+      <p className="text-2xs font-medium uppercase tracking-uppercase text-fg-muted mt-0.5 leading-tight">
         {label}
       </p>
-      {hint && <p className="text-2xs text-text-faint mt-0.5 truncate">{hint}</p>}
+      {hint && <p className="text-2xs text-fg-subtle mt-0.5 truncate">{hint}</p>}
     </div>
   </div>
 );
@@ -100,13 +84,13 @@ const YearSelect: React.FC<{
   const years = Array.from({ length: currentYear - 1989 }, (_, i) => currentYear - i);
   return (
     <div>
-      <label className="block text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-1.5">
+      <label className="block text-2xs font-medium text-fg-muted uppercase tracking-uppercase mb-1.5">
         {label}
       </label>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value === '' ? '' : parseInt(e.target.value))}
-        className="w-full px-3 py-2 border border-border rounded-md text-sm bg-surface focus:border-accent focus:shadow-focus outline-none text-text font-medium transition-colors hover:border-border-strong"
+        className="w-full px-3 py-2 border border-border rounded-md text-sm bg-surface focus:border-accent focus:shadow-focus outline-none text-fg font-medium transition-colors hover:border-border-strong"
       >
         <option value="">Todos los años</option>
         {years.map((year) => (
@@ -174,14 +158,14 @@ function AnalysisFilters({
               <YearSelect label="Año inicial" value={yearFrom} onChange={onYearFromChange} />
               <YearSelect label="Año final" value={yearTo} onChange={onYearToChange} />
               <div>
-                <label htmlFor="aac-campo" className="block text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-1.5">
+                <label htmlFor="aac-campo" className="block text-2xs font-medium text-fg-muted uppercase tracking-uppercase mb-1.5">
                   Campo disciplinar
                 </label>
                 <select
                   id="aac-campo"
                   value={campo}
                   onChange={(e) => onCampoChange(e.target.value)}
-                  className="w-full px-3 py-2 border border-border rounded-md text-sm bg-surface focus:border-accent focus:shadow-focus outline-none text-text font-medium hover:border-border-strong transition-colors"
+                  className="w-full px-3 py-2 border border-border rounded-md text-sm bg-surface focus:border-accent focus:shadow-focus outline-none text-fg font-medium hover:border-border-strong transition-colors"
                 >
                   {CAMPOS.map((c) => (
                     <option key={c.value} value={c.value}>
@@ -218,11 +202,11 @@ function AnalysisIntro({
         <HeroBanner>
           <div className="flex items-start gap-4">
             <div className="w-12 h-12 rounded-lg bg-white/15 backdrop-blur flex items-center justify-center flex-shrink-0 border border-white/20">
-              <FiActivity size={22} className="text-white" />
+              <span className="material-symbols-outlined text-[22px] text-white">monitoring</span>
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                <h3 className="text-xl font-semibold text-white leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
+                <h3 className="text-xl font-semibold text-white leading-tight font-display">
                   Análisis Profesional de Scopus
                 </h3>
                 <span className="px-2 py-0.5 rounded-full bg-white/20 text-white text-2xs font-semibold uppercase tracking-wide border border-white/25">
@@ -240,18 +224,18 @@ function AnalysisIntro({
 
         <div className="p-6 space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <FeatureCard icon={<FiBarChart2 size={16} />} title="Producción investigativa" description="Publicaciones y citaciones por año con gráficos interactivos" color="var(--chart-1)" />
-            <FeatureCard icon={<FiAward size={16} />} title="Índices de impacto" description="H-Index, CPP, porcentaje de citados y métricas avanzadas" color="var(--chart-6)" />
-            <FeatureCard icon={<FiZap size={16} />} title="Hallazgos con IA" description="Aspectos positivos, áreas de mejora y notas aclaratorias automáticas" color="var(--chart-2)" />
+            <FeatureCard icon={<span className="material-symbols-outlined text-[16px]">bar_chart</span>} title="Producción investigativa" description="Publicaciones y citaciones por año con gráficos interactivos" color="var(--chart-1)" />
+            <FeatureCard icon={<span className="material-symbols-outlined text-[16px]">workspace_premium</span>} title="Índices de impacto" description="H-Index, CPP, porcentaje de citados y métricas avanzadas" color="var(--chart-6)" />
+            <FeatureCard icon={<span className="material-symbols-outlined text-[16px]">bolt</span>} title="Hallazgos con IA" description="Aspectos positivos, áreas de mejora y notas aclaratorias automáticas" color="var(--chart-2)" />
           </div>
 
           <hr className="editorial-rule" />
 
           <div>
-            <p className="text-sm font-medium text-text mb-4 flex items-center gap-2">
-              <FiFilter size={14} className="text-text-faint" />
+            <p className="text-sm font-medium text-fg mb-4 flex items-center gap-2">
+              <span className="material-symbols-outlined text-[14px] text-fg-subtle">filter_alt</span>
               Filtros opcionales
-              <span className="text-xs font-normal text-text-muted">— puedes dejar los valores predeterminados</span>
+              <span className="text-xs font-normal text-fg-muted">— puedes dejar los valores predeterminados</span>
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <AnalysisFilters
@@ -266,13 +250,12 @@ function AnalysisIntro({
           </div>
 
           <div className="flex items-center justify-between gap-4 pt-2 border-t border-border">
-            <button type="button" onClick={onReset} className="btn btn-ghost text-sm">
+            <Button variant="ghost" size="sm" onClick={onReset}>
               Restablecer filtros
-            </button>
-            <button type="button" onClick={onGenerate} className="btn btn-primary">
-              <FiBarChart2 size={17} />
+            </Button>
+            <Button variant="primary" onClick={onGenerate} leftIcon={<span className="material-symbols-outlined text-[17px]">bar_chart</span>}>
               Generar Análisis
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -292,7 +275,7 @@ function AnalysisCharts({
       <CollapsibleSection
         title="Producción Investigativa"
         subtitle="Publicaciones, citaciones y tendencias por año"
-        icon={<FiBarChart2 size={18} />}
+        icon={<span className="material-symbols-outlined text-[18px]">bar_chart</span>}
         defaultOpen={true}
       >
         <div className="w-full space-y-6">
@@ -309,7 +292,7 @@ function AnalysisCharts({
       <CollapsibleSection
         title="Distribución de Revistas Científicas"
         subtitle="Top 10 revistas por número de publicaciones"
-        icon={<FiBookOpen size={18} />}
+        icon={<span className="material-symbols-outlined text-[18px]">menu_book</span>}
       >
         {charts && <JournalsDistributionChart data={charts.journals} />}
       </CollapsibleSection>
@@ -320,7 +303,7 @@ function AnalysisCharts({
         <CollapsibleSection
           title="Análisis Profesional"
           subtitle="Hallazgos generados por IA: aspectos positivos, mejoras y notas"
-          icon={<FiFileText size={18} />}
+          icon={<span className="material-symbols-outlined text-[18px]">description</span>}
         >
           <FindingsSection
             positive={analysisData.findings_positive || []}
@@ -331,10 +314,10 @@ function AnalysisCharts({
       )}
 
       {/* Footer */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-lg text-xs bg-bg-soft border border-border">
-        <span className="text-text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-lg text-xs bg-surface-muted border border-border">
+        <span className="text-fg-muted">
           Generado el{' '}
-          <strong className="text-text font-medium">
+          <strong className="text-fg font-medium">
             {new Date(analysisData.generated_at).toLocaleDateString('es-ES', {
               day: '2-digit',
               month: 'long',
@@ -342,7 +325,7 @@ function AnalysisCharts({
             })}
           </strong>
         </span>
-        <span className="flex items-center gap-1.5 text-text-faint">
+        <span className="flex items-center gap-1.5 text-fg-subtle">
           <span className="w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
           <span className="font-mono truncate max-w-[220px]">{analysisData.query_used}</span>
         </span>
@@ -400,12 +383,12 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
   if (isLoading) {
     return (
       <div className="card overflow-hidden">
-        <div className="px-6 lg:px-8 py-5 border-b border-border bg-bg-soft">
+        <div className="px-6 lg:px-8 py-5 border-b border-border bg-surface-muted">
           <div className="flex items-center gap-3">
-            <FiLoader className="animate-spin text-accent flex-shrink-0" size={22} />
+            <span className="material-symbols-outlined animate-spin text-accent flex-shrink-0 text-[22px]">progress_activity</span>
             <div>
-              <h4 className="font-semibold text-text">Generando análisis Scopus…</h4>
-              <p className="text-xs text-text-muted mt-0.5">Este proceso puede tomar algunos segundos</p>
+              <h4 className="font-semibold text-fg">Generando análisis Scopus…</h4>
+              <p className="text-xs text-fg-muted mt-0.5">Este proceso puede tomar algunos segundos</p>
             </div>
           </div>
         </div>
@@ -418,23 +401,23 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
                     ? 'bg-success-soft border-success'
                     : step.active
                     ? 'bg-accent-soft border-accent'
-                    : 'bg-bg-soft border-border'
+                    : 'bg-surface-muted border-border'
                 }`}
               >
                 {step.done ? (
-                  <FiCheck size={13} className="text-success" />
+                  <span className="material-symbols-outlined text-[14px] text-success">check</span>
                 ) : step.active ? (
-                  <FiLoader size={12} className="text-accent animate-spin" />
+                  <span className="material-symbols-outlined text-[14px] text-accent animate-spin">progress_activity</span>
                 ) : (
                   <span className="w-2 h-2 rounded-full bg-text-faint block" />
                 )}
               </div>
-              <p className={`text-sm ${step.done ? 'text-text-faint line-through' : step.active ? 'text-text font-medium' : 'text-text-faint'}`}>
+              <p className={`text-sm ${step.done ? 'text-fg-subtle line-through' : step.active ? 'text-fg font-medium' : 'text-fg-subtle'}`}>
                 {step.label}
               </p>
             </div>
           ))}
-          <div className="mt-6 h-1.5 bg-bg-soft rounded-full overflow-hidden">
+          <div className="mt-6 h-1.5 bg-surface-muted rounded-full overflow-hidden">
             <div className="h-full rounded-full bg-accent" style={{ width: '55%' }} />
           </div>
         </div>
@@ -449,21 +432,20 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
       <div className="card overflow-hidden">
         <div className="px-6 py-4 bg-danger-soft border-b border-border flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'var(--color-danger)' }}>
-            <FiAlertCircle className="text-white" size={20} />
+            <span className="material-symbols-outlined text-[20px] text-white">error</span>
           </div>
           <div>
-            <h4 className="font-semibold text-danger-fg">Error al generar el análisis</h4>
-            <p className="text-xs text-danger-fg opacity-80 mt-0.5">Revisa la conexión o intenta con otros filtros</p>
+            <h4 className="font-semibold text-danger">Error al generar el análisis</h4>
+            <p className="text-xs text-danger opacity-80 mt-0.5">Revisa la conexión o intenta con otros filtros</p>
           </div>
         </div>
         <div className="p-6 space-y-4">
-          <div className="p-4 bg-danger-soft rounded-lg text-sm text-danger-fg font-mono leading-relaxed break-words">
+          <div className="p-4 bg-danger-soft rounded-lg text-sm text-danger font-mono leading-relaxed break-words">
             {errorMessage}
           </div>
-          <button type="button" onClick={() => setHasRequested(false)} className="btn btn-secondary text-sm">
-            <FiRefreshCw size={14} />
+          <Button variant="secondary" size="sm" onClick={() => setHasRequested(false)} leftIcon={<span className="material-symbols-outlined text-[14px]">refresh</span>}>
             Volver e intentar de nuevo
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -473,17 +455,17 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
   if (!isValidResponse) {
     return (
       <div className="card p-10 text-center">
-        <div className="w-14 h-14 rounded-xl bg-bg-soft flex items-center justify-center mx-auto mb-4">
-          <FiFileText className="text-text-faint" size={24} />
+        <div className="w-14 h-14 rounded-xl bg-surface-muted flex items-center justify-center mx-auto mb-4">
+          <span className="material-symbols-outlined text-[24px] text-fg-subtle">description</span>
         </div>
-        <h4 className="font-semibold text-text mb-1">Sin publicaciones encontradas</h4>
-        <p className="text-sm text-text-muted mb-6 max-w-sm mx-auto leading-relaxed">
+        <h4 className="font-semibold text-fg mb-1">Sin publicaciones encontradas</h4>
+        <p className="text-sm text-fg-muted mb-6 max-w-sm mx-auto leading-relaxed">
           No se encontraron publicaciones para este autor con los filtros aplicados. Intenta
           ampliar el rango de años o cambia el campo disciplinar.
         </p>
-        <button type="button" onClick={() => setHasRequested(false)} className="btn btn-primary text-sm">
+        <Button variant="primary" size="sm" onClick={() => setHasRequested(false)}>
           Ajustar filtros
-        </button>
+        </Button>
       </div>
     );
   }
@@ -522,12 +504,12 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
                   {stats.min_year}–{stats.max_year} · {campoLabel}
                 </span>
               </div>
-              <h2 className="text-xl font-semibold text-white tracking-tight" style={{ fontFamily: 'var(--font-display)' }}>
+              <h2 className="text-xl font-semibold text-white tracking-tight font-display">
                 {authorName}
               </h2>
             </div>
             <div className="text-right">
-              <div className="text-4xl font-semibold text-white leading-none tabular-nums" style={{ fontFamily: 'var(--font-display)' }}>
+              <div className="text-4xl font-semibold text-white leading-none tabular-nums font-display">
                 {stats.total_publications}
               </div>
               <div className="text-2xs text-white/80 font-medium uppercase tracking-uppercase mt-1">
@@ -539,10 +521,10 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
 
         {/* KPI stats bar */}
         <div className="flex flex-wrap divide-x divide-border bg-surface">
-          <StatItem icon={<FiBarChart2 size={17} />} label="Citaciones" value={stats.total_citations.toLocaleString()} color="var(--chart-4)" />
-          <StatItem icon={<FiAward size={17} />} label="H-Index" value={stats.h_index} color="var(--chart-6)" />
-          <StatItem icon={<FiTrendingUp size={17} />} label="CPP" value={stats.citation_per_publication.toFixed(2)} color="var(--chart-3)" hint="citas por publicación" />
-          <StatItem icon={<FiTarget size={17} />} label="% Citados" value={`${stats.percent_cited.toFixed(0)}%`} color="var(--chart-2)" />
+          <StatItem icon={<span className="material-symbols-outlined text-[17px]">bar_chart</span>} label="Citaciones" value={stats.total_citations.toLocaleString()} color="var(--chart-4)" />
+          <StatItem icon={<span className="material-symbols-outlined text-[17px]">workspace_premium</span>} label="H-Index" value={stats.h_index} color="var(--chart-6)" />
+          <StatItem icon={<span className="material-symbols-outlined text-[17px]">trending_up</span>} label="CPP" value={stats.citation_per_publication.toFixed(2)} color="var(--chart-3)" hint="citas por publicación" />
+          <StatItem icon={<span className="material-symbols-outlined text-[17px]">adjust</span>} label="% Citados" value={`${stats.percent_cited.toFixed(0)}%`} color="var(--chart-2)" />
         </div>
       </div>
 
@@ -550,30 +532,28 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
       <div className="card px-4 py-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setHasRequested(false)} className="btn btn-secondary text-xs" title="Volver al panel inicial">
-              <FiRefreshCw size={13} />
+            <Button variant="secondary" size="sm" onClick={() => setHasRequested(false)} leftIcon={<span className="material-symbols-outlined text-[13px]">refresh</span>} title="Volver al panel inicial">
               Nueva consulta
-            </button>
-            <button type="button"
+            </Button>
+            <Button
+              variant={showFilters ? 'primary' : 'secondary'}
+              size="sm"
               onClick={() => setShowFilters(!showFilters)}
-              className={`btn text-xs ${showFilters ? 'btn-primary' : 'btn-secondary'}`}
+              leftIcon={<span className="material-symbols-outlined text-[14px]">filter_alt</span>}
               title="Ajustar filtros y regenerar"
             >
-              <FiFilter size={13} />
               Filtros
               <span className="opacity-60">{showFilters ? '▲' : '▼'}</span>
-            </button>
+            </Button>
           </div>
           <div className="flex items-center gap-2">
             {exportMessage && <span className="text-xs font-medium text-success">{exportMessage}</span>}
-            <button type="button" onClick={handleExportJSON} className="btn btn-secondary text-xs" title="Descargar como JSON">
-              <FiDownload size={13} />
+            <Button variant="secondary" size="sm" onClick={handleExportJSON} leftIcon={<span className="material-symbols-outlined text-[13px]">download</span>} title="Descargar como JSON">
               JSON
-            </button>
-            <button type="button" onClick={handleCopyJSON} className="btn btn-ghost text-xs" title="Copiar al portapapeles">
-              <FiCopy size={13} />
+            </Button>
+            <Button variant="ghost" size="sm" onClick={handleCopyJSON} leftIcon={<span className="material-symbols-outlined text-[13px]">content_copy</span>} title="Copiar al portapapeles">
               Copiar
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -590,13 +570,12 @@ const AuthorAnalysisCharts: React.FC<AuthorAnalysisChartsProps> = ({ authorId })
               />
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={handleResetFilters} className="btn btn-secondary text-xs">
+              <Button variant="secondary" size="sm" onClick={handleResetFilters}>
                 Limpiar filtros
-              </button>
-              <button type="button" onClick={handleGenerateAnalysis} className="btn btn-primary text-xs">
-                <FiRefreshCw size={12} />
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleGenerateAnalysis} leftIcon={<span className="material-symbols-outlined text-[12px]">refresh</span>}>
                 Regenerar análisis
-              </button>
+              </Button>
             </div>
           </div>
         )}

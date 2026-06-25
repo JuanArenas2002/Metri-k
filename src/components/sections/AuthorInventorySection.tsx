@@ -1,20 +1,7 @@
 import React, { useEffect, useReducer, useState, useMemo } from 'react';
+import { Button } from '@juanarenas31/metrik-ui';
 import { useAuthorInventory } from '../../hooks/useAuthorInventory';
 import type { InventoryProduct, InventorySummaryData } from '../../types';
-import {
-  FiPackage,
-  FiLoader,
-  FiAlertCircle,
-  FiExternalLink,
-  FiFilter,
-  FiRefreshCw,
-  FiChevronLeft,
-  FiChevronRight,
-  FiUnlock,
-  FiLock,
-  FiBarChart2,
-  FiDatabase,
-} from 'react-icons/fi';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -40,7 +27,7 @@ const PAGE_SIZE = 15;
 const SourceBadge: React.FC<{ source: string; url?: string }> = ({ source, url }) => {
   const cfg = SOURCE_CONFIG[source] ?? { label: source, dot: 'var(--color-text-muted)' };
   const baseClass =
-    'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-medium bg-surface text-text-soft border border-border transition-colors';
+    'inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-2xs font-medium bg-surface text-fg-muted border border-border transition-colors';
 
   const content = (
     <>
@@ -55,11 +42,11 @@ const SourceBadge: React.FC<{ source: string; url?: string }> = ({ source, url }
         href={url}
         target="_blank"
         rel="noopener noreferrer"
-        className={`${baseClass} hover:border-border-strong hover:bg-bg-soft`}
+        className={`${baseClass} hover:border-border-strong hover:bg-surface-muted`}
         title={`Ver en ${cfg.label}`}
       >
         {content}
-        <FiExternalLink size={9} className="text-text-faint" />
+        <span className="material-symbols-outlined text-[12px] text-fg-subtle">open_in_new</span>
       </a>
     );
   }
@@ -81,12 +68,11 @@ const StatCard: React.FC<{
     </div>
     <div className="min-w-0">
       <div
-        className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-text"
-        style={{ fontFamily: 'var(--font-display)' }}
+        className="text-2xl font-semibold leading-none tracking-tight tabular-nums text-fg font-display"
       >
         {value}
       </div>
-      <p className="text-2xs font-medium uppercase tracking-uppercase text-text-muted mt-0.5">
+      <p className="text-2xs font-medium uppercase tracking-uppercase text-fg-muted mt-0.5">
         {label}
       </p>
     </div>
@@ -177,16 +163,16 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
   const years = Array.from({ length: currentYear - 1989 }, (_, i) => currentYear - i);
 
   const selectClass =
-    'px-3 py-2 border border-border rounded-md text-sm bg-surface text-text focus:border-accent focus:shadow-focus outline-none transition-colors';
-  const labelClass = 'block text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-1.5';
+    'px-3 py-2 border border-border rounded-md text-sm bg-surface text-fg focus:border-accent focus:shadow-focus outline-none transition-colors';
+  const labelClass = 'block text-2xs font-medium text-fg-muted uppercase tracking-uppercase mb-1.5';
 
   // ── Loading ──
   if (isLoading && !data) {
     return (
       <section className="card overflow-hidden mb-6">
         <div className="px-6 py-4 border-b border-border flex items-center gap-3">
-          <FiLoader className="animate-spin text-accent" size={18} />
-          <span className="font-medium text-text-soft">Cargando inventario…</span>
+          <span className="material-symbols-outlined animate-spin text-accent text-[18px]">progress_activity</span>
+          <span className="font-medium text-fg-muted">Cargando inventario…</span>
         </div>
         <table className="w-full">
           <tbody>
@@ -202,13 +188,13 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
     return (
       <section className="card p-6 mb-6">
         <div className="flex items-start gap-3">
-          <FiAlertCircle className="text-danger flex-shrink-0 mt-0.5" size={20} />
+          <span className="material-symbols-outlined text-[20px] text-danger flex-shrink-0 mt-0.5">error</span>
           <div>
-            <p className="font-semibold text-text mb-1">Error al cargar el inventario</p>
-            <p className="text-sm text-text-muted font-mono">{error}</p>
-            <button type="button" onClick={() => fetchInventory(authorId)} className="btn mt-3 text-xs" style={{ background: 'var(--color-danger)', color: '#fff' }}>
-              <FiRefreshCw size={12} /> Reintentar
-            </button>
+            <p className="font-semibold text-fg mb-1">Error al cargar el inventario</p>
+            <p className="text-sm text-fg-muted font-mono">{error}</p>
+            <Button variant="danger" size="sm" onClick={() => fetchInventory(authorId)} className="mt-3" leftIcon={<span className="material-symbols-outlined text-[14px]">refresh</span>}>
+              Reintentar
+            </Button>
           </div>
         </div>
       </section>
@@ -286,7 +272,7 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
             >
               <span
                 className={`relative flex-shrink-0 w-11 h-6 rounded-full transition-colors duration-base ${
-                  filters.institutionalOnly ? 'bg-accent' : 'bg-bg-soft border border-border group-hover:border-border-strong'
+                  filters.institutionalOnly ? 'bg-accent' : 'bg-surface-muted border border-border group-hover:border-border-strong'
                 }`}
               >
                 <span
@@ -295,20 +281,19 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
                   }`}
                 />
               </span>
-              <span className={`text-xs font-medium whitespace-nowrap transition-colors ${filters.institutionalOnly ? 'text-accent' : 'text-text-muted'}`}>
+              <span className={`text-xs font-medium whitespace-nowrap transition-colors ${filters.institutionalOnly ? 'text-accent' : 'text-fg-muted'}`}>
                 {filters.institutionalOnly ? 'Activado' : 'Desactivado'}
               </span>
             </button>
           </div>
 
           <div className="flex items-center gap-2">
-            <button type="button" onClick={handleApplyFilters} disabled={isLoading} className="btn btn-primary text-xs">
-              <FiFilter size={12} />
+            <Button variant="primary" size="sm" onClick={handleApplyFilters} disabled={isLoading} leftIcon={<span className="material-symbols-outlined text-[12px]">filter_alt</span>}>
               Aplicar
-            </button>
-            <button type="button" onClick={handleResetFilters} className="btn btn-secondary text-xs">
+            </Button>
+            <Button variant="secondary" size="sm" onClick={handleResetFilters}>
               Limpiar
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -317,8 +302,8 @@ const AuthorInventorySection: React.FC<AuthorInventorySectionProps> = ({ authorI
       <div className="card overflow-hidden">
         {filteredProducts.length === 0 ? (
           <div className="py-16 text-center">
-            <FiPackage className="text-text-faint mx-auto mb-3" size={32} />
-            <p className="font-medium text-text-soft">Sin productos para los filtros aplicados</p>
+            <span className="material-symbols-outlined text-[32px] text-fg-subtle mx-auto mb-3 block w-fit">inventory_2</span>
+            <p className="font-medium text-fg-muted">Sin productos para los filtros aplicados</p>
             <button type="button" onClick={handleResetFilters} className="mt-3 text-xs text-accent hover:text-accent-hover font-medium transition-colors">
               Limpiar filtros
             </button>
@@ -346,15 +331,15 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
     (product.doi ? `https://doi.org/${product.doi}` : undefined);
 
   return (
-    <tr className="border-b border-border last:border-b-0 hover:bg-bg-soft transition-colors group">
-      <td className="px-4 py-3 text-sm text-text-muted whitespace-nowrap font-medium tabular-nums font-mono">
+    <tr className="border-b border-border last:border-b-0 hover:bg-surface-muted transition-colors group">
+      <td className="px-4 py-3 text-sm text-fg-muted whitespace-nowrap font-medium tabular-nums font-mono">
         {product.publication_year ?? '—'}
       </td>
 
       <td className="px-4 py-3 max-w-xs">
         <div className="flex items-start gap-2">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-text group-hover:text-accent line-clamp-2 leading-snug transition-colors">
+            <p className="text-sm font-medium text-fg group-hover:text-accent line-clamp-2 leading-snug transition-colors">
               {product.title}
             </p>
             {product.doi && (
@@ -362,7 +347,7 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
                 href={`https://doi.org/${product.doi}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-2xs text-text-faint hover:text-accent transition-colors font-mono"
+                className="text-2xs text-fg-subtle hover:text-accent transition-colors font-mono"
                 onClick={(e) => e.stopPropagation()}
               >
                 {product.doi}
@@ -374,10 +359,10 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
               href={firstExternalLink}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex-shrink-0 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity text-text-faint hover:text-accent"
+              className="flex-shrink-0 mt-0.5 opacity-0 group-hover:opacity-100 transition-opacity text-fg-subtle hover:text-accent"
               title="Ver publicación"
             >
-              <FiExternalLink size={13} />
+              <span className="material-symbols-outlined text-[14px]">open_in_new</span>
             </a>
           )}
         </div>
@@ -385,33 +370,33 @@ const ProductRow: React.FC<{ product: InventoryProduct }> = ({ product }) => {
 
       <td className="px-4 py-3">
         {product.publication_type ? (
-          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-bg-soft text-text-soft text-2xs font-medium uppercase tracking-wide border border-border">
+          <span className="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-muted text-fg-muted text-2xs font-medium uppercase tracking-wide border border-border">
             {product.publication_type}
           </span>
         ) : (
-          <span className="text-text-faint text-xs">—</span>
+          <span className="text-fg-subtle text-xs">—</span>
         )}
       </td>
 
       <td className="px-4 py-3 hidden lg:table-cell">
-        <span className="text-xs text-text-muted line-clamp-2 leading-snug">
+        <span className="text-xs text-fg-muted line-clamp-2 leading-snug">
           {product.source_journal ?? '—'}
         </span>
       </td>
 
       <td className="px-4 py-3 text-center">
-        <span className={`text-sm font-medium tabular-nums ${product.citation_count > 0 ? 'text-text' : 'text-text-faint'}`}>
+        <span className={`text-sm font-medium tabular-nums ${product.citation_count > 0 ? 'text-fg' : 'text-fg-subtle'}`}>
           {product.citation_count > 0 ? product.citation_count.toLocaleString() : '—'}
         </span>
       </td>
 
       <td className="px-4 py-3 text-center hidden md:table-cell">
         {product.is_open_access === true ? (
-          <FiUnlock size={14} className="text-success mx-auto" />
+          <span className="material-symbols-outlined text-[14px] text-success mx-auto block w-fit">lock_open</span>
         ) : product.is_open_access === false ? (
-          <FiLock size={14} className="text-text-faint mx-auto" />
+          <span className="material-symbols-outlined text-[14px] text-fg-subtle mx-auto block w-fit">lock</span>
         ) : (
-          <span className="text-text-faint text-xs mx-auto block text-center">—</span>
+          <span className="text-fg-subtle text-xs mx-auto block text-center">—</span>
         )}
       </td>
 
@@ -445,43 +430,42 @@ function InventoryStatsHeader({
         <div className="flex items-center justify-between px-6 py-4 border-b border-border">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-md flex items-center justify-center" style={{ background: 'var(--color-accent)' }}>
-              <FiPackage size={15} className="text-white" />
+              <span className="material-symbols-outlined text-[15px] text-white">inventory_2</span>
             </div>
             <div>
-              <h3 className="font-semibold text-text leading-tight" style={{ fontFamily: 'var(--font-display)' }}>
+              <h3 className="font-semibold text-fg leading-tight font-display">
                 Inventario de Productos
               </h3>
-              <p className="text-2xs text-text-muted uppercase tracking-uppercase font-medium">
+              <p className="text-2xs text-fg-muted uppercase tracking-uppercase font-medium">
                 Todas las fuentes · {summary.total_products} registros
               </p>
             </div>
           </div>
-          <button type="button" onClick={() => onRefresh()} disabled={isLoading} className="btn btn-secondary text-xs">
-            <FiRefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
+          <Button variant="secondary" size="sm" onClick={() => onRefresh()} loading={isLoading} leftIcon={<span className="material-symbols-outlined text-[12px]">refresh</span>}>
             Actualizar
-          </button>
+          </Button>
         </div>
 
         {/* KPI stats */}
         <div className="flex flex-wrap divide-x divide-border">
-          <StatCard icon={<FiPackage size={17} />} label="Productos" value={summary.total_products} color="var(--chart-1)" />
-          <StatCard icon={<FiBarChart2 size={17} />} label="Citaciones" value={summary.total_citations.toLocaleString()} color="var(--chart-4)" />
-          <StatCard icon={<FiUnlock size={17} />} label="Acceso Abierto" value={openAccessCount} color="var(--chart-2)" />
-          <StatCard icon={<FiDatabase size={17} />} label="Fuentes" value={Object.keys(summary.sources_coverage).length} color="var(--chart-6)" />
+          <StatCard icon={<span className="material-symbols-outlined text-[17px]">inventory_2</span>} label="Productos" value={summary.total_products} color="var(--chart-1)" />
+          <StatCard icon={<span className="material-symbols-outlined text-[17px]">bar_chart</span>} label="Citaciones" value={summary.total_citations.toLocaleString()} color="var(--chart-4)" />
+          <StatCard icon={<span className="material-symbols-outlined text-[17px]">lock_open</span>} label="Acceso Abierto" value={openAccessCount} color="var(--chart-2)" />
+          <StatCard icon={<span className="material-symbols-outlined text-[17px]">database</span>} label="Fuentes" value={Object.keys(summary.sources_coverage).length} color="var(--chart-6)" />
         </div>
 
         {/* Breakdown */}
         {(summary.by_type.length > 0 || summary.by_source.length > 0) && (
-          <div className="flex flex-wrap gap-6 px-6 py-4 border-t border-border bg-bg-soft">
+          <div className="flex flex-wrap gap-6 px-6 py-4 border-t border-border bg-surface-muted">
             {summary.by_type.length > 0 && (
               <div>
-                <p className="text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-2">Por tipo</p>
+                <p className="text-2xs font-medium text-fg-muted uppercase tracking-uppercase mb-2">Por tipo</p>
                 <div className="flex flex-wrap gap-1.5">
                   {summary.by_type.slice(0, 8).map((t) => (
-                    <span key={t.publication_type} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border text-xs font-medium text-text-soft">
+                    <span key={t.publication_type} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface border border-border text-xs font-medium text-fg-muted">
                       <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'var(--color-accent)' }} />
                       {t.publication_type}
-                      <span className="text-text-faint font-normal tabular-nums">({t.count})</span>
+                      <span className="text-fg-subtle font-normal tabular-nums">({t.count})</span>
                     </span>
                   ))}
                 </div>
@@ -489,15 +473,15 @@ function InventoryStatsHeader({
             )}
             {summary.by_source.length > 0 && (
               <div>
-                <p className="text-2xs font-medium text-text-muted uppercase tracking-uppercase mb-2">Por fuente</p>
+                <p className="text-2xs font-medium text-fg-muted uppercase tracking-uppercase mb-2">Por fuente</p>
                 <div className="flex flex-wrap gap-1.5">
                   {summary.by_source.map((s) => {
                     const cfg = SOURCE_CONFIG[s.source];
                     return (
-                      <span key={s.source} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-surface border border-border text-text-soft">
+                      <span key={s.source} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-surface border border-border text-fg-muted">
                         <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: cfg?.dot ?? 'var(--color-text-muted)' }} />
                         {cfg?.label ?? s.source}
-                        <span className="text-text-faint font-normal tabular-nums">({s.count})</span>
+                        <span className="text-fg-subtle font-normal tabular-nums">({s.count})</span>
                       </span>
                     );
                   })}
@@ -530,14 +514,14 @@ function InventoryResultsTable({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="bg-bg-soft border-b border-border">
-                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-14">Año</th>
-                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase">Título</th>
-                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-32">Tipo</th>
-                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-40 hidden lg:table-cell">Revista</th>
-                    <th className="px-4 py-3 text-center text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-16">Citas</th>
-                    <th className="px-4 py-3 text-center text-2xs font-semibold text-text-muted uppercase tracking-uppercase w-14 hidden md:table-cell">OA</th>
-                    <th className="px-4 py-3 text-left text-2xs font-semibold text-text-muted uppercase tracking-uppercase">Fuentes</th>
+                  <tr className="bg-surface-muted border-b border-border">
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-fg-muted uppercase tracking-uppercase w-14">Año</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-fg-muted uppercase tracking-uppercase">Título</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-fg-muted uppercase tracking-uppercase w-32">Tipo</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-fg-muted uppercase tracking-uppercase w-40 hidden lg:table-cell">Revista</th>
+                    <th className="px-4 py-3 text-center text-2xs font-semibold text-fg-muted uppercase tracking-uppercase w-16">Citas</th>
+                    <th className="px-4 py-3 text-center text-2xs font-semibold text-fg-muted uppercase tracking-uppercase w-14 hidden md:table-cell">OA</th>
+                    <th className="px-4 py-3 text-left text-2xs font-semibold text-fg-muted uppercase tracking-uppercase">Fuentes</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -549,19 +533,19 @@ function InventoryResultsTable({
             </div>
 
             {totalPages > 1 && (
-              <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-bg-soft">
-                <span className="text-xs text-text-muted tabular-nums">
-                  Mostrando <strong className="text-text-soft">{Math.min((page - 1) * PAGE_SIZE + 1, totalCount)}</strong>–
-                  <strong className="text-text-soft">{Math.min(page * PAGE_SIZE, totalCount)}</strong> de{' '}
-                  <strong className="text-text-soft">{totalCount}</strong>
+              <div className="flex items-center justify-between px-4 py-3 border-t border-border bg-surface-muted">
+                <span className="text-xs text-fg-muted tabular-nums">
+                  Mostrando <strong className="text-fg-muted">{Math.min((page - 1) * PAGE_SIZE + 1, totalCount)}</strong>–
+                  <strong className="text-fg-muted">{Math.min(page * PAGE_SIZE, totalCount)}</strong> de{' '}
+                  <strong className="text-fg-muted">{totalCount}</strong>
                 </span>
                 <div className="flex items-center gap-1">
                   <button type="button"
                     onClick={() => onPageChange((p) => Math.max(1, p - 1))}
                     disabled={page === 1}
-                    className="p-1.5 rounded-md text-text-muted hover:bg-surface disabled:opacity-30 transition-colors"
+                    className="p-1.5 rounded-md text-fg-muted hover:bg-surface disabled:opacity-30 transition-colors"
                   >
-                    <FiChevronLeft size={16} />
+                    <span className="material-symbols-outlined text-[16px]">chevron_left</span>
                   </button>
                   {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
                     const pg =
@@ -577,7 +561,7 @@ function InventoryResultsTable({
                         key={pg}
                         onClick={() => onPageChange(pg)}
                         className={`w-7 h-7 rounded-md text-xs font-medium tabular-nums transition-colors ${
-                          pg === page ? 'bg-accent text-accent-fg' : 'text-text-muted hover:bg-surface'
+                          pg === page ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:bg-surface'
                         }`}
                         style={{ fontFamily: 'var(--font-mono)' }}
                       >
@@ -588,9 +572,9 @@ function InventoryResultsTable({
                   <button type="button"
                     onClick={() => onPageChange((p) => Math.min(totalPages, p + 1))}
                     disabled={page === totalPages}
-                    className="p-1.5 rounded-md text-text-muted hover:bg-surface disabled:opacity-30 transition-colors"
+                    className="p-1.5 rounded-md text-fg-muted hover:bg-surface disabled:opacity-30 transition-colors"
                   >
-                    <FiChevronRight size={16} />
+                    <span className="material-symbols-outlined text-[16px]">chevron_right</span>
                   </button>
                 </div>
               </div>

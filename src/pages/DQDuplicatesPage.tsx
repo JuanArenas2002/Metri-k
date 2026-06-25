@@ -28,6 +28,7 @@ import {
   toast,
 } from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import { useCachedSearch } from '../hooks/useCachedSearch';
 import type { DQDuplicatesSummary, DQDuplicatePair, AutoMergeResult } from '../types';
 
@@ -349,14 +350,16 @@ const PairCard: React.FC<{ pair: DQDuplicatePair; onMergeClick: () => void }> = 
 
       {/* Actions */}
       <div className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-muted/40 px-4 py-3">
-        <Button
-          variant="danger"
-          size="sm"
-          onClick={onMergeClick}
-          leftIcon={<span className="material-symbols-outlined text-[14px]">merge</span>}
-        >
-          Fusionar
-        </Button>
+        <Can permission="publications:merge">
+          <Button
+            variant="danger"
+            size="sm"
+            onClick={onMergeClick}
+            leftIcon={<span className="material-symbols-outlined text-[14px]">merge</span>}
+          >
+            Fusionar
+          </Button>
+        </Can>
       </div>
     </Card>
   );
@@ -562,13 +565,15 @@ export default function DQDuplicatesPage() {
           </p>
         </div>
         {result && result.total_pairs > 0 && (
-          <Button
-            variant="secondary"
-            onClick={() => setAutoOpen(true)}
-            leftIcon={<span className="material-symbols-outlined text-[16px]">bolt</span>}
-          >
-            Auto-fusión
-          </Button>
+          <Can permission="publications:merge">
+            <Button
+              variant="secondary"
+              onClick={() => setAutoOpen(true)}
+              leftIcon={<span className="material-symbols-outlined text-[16px]">bolt</span>}
+            >
+              Auto-fusión
+            </Button>
+          </Can>
         )}
       </div>
 

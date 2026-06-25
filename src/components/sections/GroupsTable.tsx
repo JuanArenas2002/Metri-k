@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Badge, ChipSelector, DataTable, type ColumnDef } from '@juanarenas31/metrik-ui';
+import { Badge, ChipSelector } from '@juanarenas31/metrik-ui';
+import { DataTable, type ColumnDef } from '@juanarenas31/metrik-ui/table';
 
 export interface GrupoItem {
   id: number;

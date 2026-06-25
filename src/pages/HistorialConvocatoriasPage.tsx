@@ -4,7 +4,6 @@ import {
   Badge,
   Card,
   ChipSelector,
-  DataTable,
   EmptyState,
   FileDropzone,
   Grid,
@@ -22,8 +21,8 @@ import {
   Spinner,
   Stack,
   Button,
-  type ColumnDef,
 } from '@juanarenas31/metrik-ui';
+import { DataTable, type ColumnDef } from '@juanarenas31/metrik-ui/table';
 import {
   Bar,
   BarChart,

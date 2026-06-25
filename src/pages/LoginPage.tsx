@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthProvider';
 import {
   Card,
   CardContent,
@@ -59,6 +61,8 @@ const Wordmark = ({ onDark = false }: { onDark?: boolean }) =>
 
 export default function LoginPage() {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -72,7 +76,7 @@ export default function LoginPage() {
   const emailInvalid = touched.email && !EMAIL_RE.test(email);
   const passwordInvalid = touched.password && password.length === 0;
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setTouched({ email: true, password: true });
     setFormError(null);
@@ -82,14 +86,21 @@ export default function LoginPage() {
       return;
     }
 
-    // Visual-only: simula la latencia para mostrar los estados.
     setLoading(true);
-    window.setTimeout(() => {
-      setLoading(false);
+    try {
+      await login(email, password, remember);
+      navigate('/', { replace: true });
+    } catch (err) {
+      // El interceptor convierte el 401 en Error con .status; mostramos el detalle si llega.
+      const status = (err as { status?: number }).status;
       setFormError(
-        'No fue posible iniciar sesión. Verifica tus credenciales institucionales.',
+        status === 401
+          ? 'Credenciales inválidas. Verifica tu correo y contraseña.'
+          : 'No fue posible iniciar sesión. Inténtalo de nuevo.',
       );
-    }, 1600);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
