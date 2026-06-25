@@ -25,10 +25,29 @@ export interface ChartTheme {
   danger: string;
 }
 
+/**
+ * Resuelve un custom property a su color CONCRETO (rgb/hex).
+ *
+ * `getComputedStyle().getPropertyValue('--chart-1')` devuelve la cadena
+ * `var(--metrik-teal-500)` SIN sustituir (los custom properties no resuelven
+ * var() en su propio valor computado). Eso rompe canvas (no parsea `var()`) y
+ * la exportación a PNG (el SVG aislado no resuelve tokens del documento).
+ *
+ * Aplicando el valor a una propiedad real (`color`) sobre un elemento sonda,
+ * el navegador SÍ sustituye los var() y podemos leer el rgb() final.
+ */
+function resolveColor(probe: HTMLElement, name: string): string {
+  probe.style.color = '';
+  probe.style.color = `var(${name})`;
+  return getComputedStyle(probe).color || '';
+}
+
 export function readChartTheme(): ChartTheme {
-  const cs = getComputedStyle(document.documentElement);
-  const v = (name: string) => cs.getPropertyValue(name).trim();
-  return {
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;width:0;height:0;visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  const v = (name: string) => resolveColor(probe, name);
+  const theme: ChartTheme = {
     palette: [
       v('--chart-1'),
       v('--chart-2'),
@@ -53,6 +72,8 @@ export function readChartTheme(): ChartTheme {
     warning: v('--color-warning'),
     danger: v('--color-danger'),
   };
+  probe.remove();
+  return theme;
 }
 
 /**

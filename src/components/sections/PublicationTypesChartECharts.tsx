@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
 import { readChartTheme, useThemeVersion } from '../../utils/chartTheme';
+import ChartDownloadButton from './ChartDownloadButton';
 
 interface PublicationType {
   type: string;
@@ -23,7 +24,7 @@ const PublicationTypesChart: React.FC<PublicationTypesChartProps> = ({ data }) =
   useEffect(() => {
     if (!chartRef.current || !data || data.length === 0) return;
     if (!chartInstance.current) {
-      chartInstance.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
+      chartInstance.current = echarts.init(chartRef.current, null, { renderer: 'svg' });
     }
     const t = readChartTheme();
 
@@ -108,7 +109,8 @@ const PublicationTypesChart: React.FC<PublicationTypesChartProps> = ({ data }) =
   }
 
   return (
-    <div className="w-full card overflow-hidden">
+    <div className="relative w-full card overflow-hidden">
+      <ChartDownloadButton targetRef={chartRef} filename="tipos-publicacion" className="absolute top-2 right-2 z-10" />
       <div className="w-full text-xs text-text-muted bg-bg-soft px-4 py-2 text-center border-b border-border">
         Haz clic en el gráfico o en la leyenda para mostrar/ocultar categorías
       </div>

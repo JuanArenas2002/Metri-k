@@ -15,15 +15,18 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  toast,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
-  toast,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/table';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import type { PublicationDetailRead, FieldConflictsMap } from '../types';
 
 const MAX_SCAN = 300;
@@ -129,15 +132,17 @@ const DetailModal: React.FC<{
                 </a>
               </Button>
               {pub.estado !== 'Revisión' && (
-                <Button
-                  variant="primary"
-                  onClick={() => onMarkRevision(pub.id)}
-                  loading={marking}
-                  disabled={marking}
-                  leftIcon={<span className="material-symbols-outlined text-[16px]">warning</span>}
-                >
-                  Marcar en Revisión
-                </Button>
+                <Can permission="publications:state">
+                  <Button
+                    variant="primary"
+                    onClick={() => onMarkRevision(pub.id)}
+                    loading={marking}
+                    disabled={marking}
+                    leftIcon={<span className="material-symbols-outlined text-[16px]">warning</span>}
+                  >
+                    Marcar en Revisión
+                  </Button>
+                </Can>
               )}
             </DialogFooter>
           </>

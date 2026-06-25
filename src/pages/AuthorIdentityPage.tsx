@@ -20,6 +20,7 @@ import {
   toast,
 } from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import AuthorSearchInput, { type AuthorHit } from '../components/sections/authors/AuthorSearchInput';
 import ExternalIdsChips from '../components/sections/authors/ExternalIdsChips';
 import type { AuthorGroup, AuthorPublication, AuthorRead } from '../types/authors';
@@ -274,16 +275,18 @@ export default function AuthorIdentityPage() {
                           </p>
                         )}
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        loading={busy}
-                        disabled={busy}
-                        leftIcon={<span className="material-symbols-outlined text-[15px]">link_off</span>}
-                        onClick={() => handleUnlink(p.id, p.name)}
-                      >
-                        Desvincular
-                      </Button>
+                      <Can permission="authors:merge">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          loading={busy}
+                          disabled={busy}
+                          leftIcon={<span className="material-symbols-outlined text-[15px]">link_off</span>}
+                          onClick={() => handleUnlink(p.id, p.name)}
+                        >
+                          Desvincular
+                        </Button>
+                      </Can>
                     </div>
                   );
                 })}

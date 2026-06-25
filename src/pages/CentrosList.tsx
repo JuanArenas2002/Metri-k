@@ -6,7 +6,6 @@ import {
   Badge,
   Alert,
   Skeleton,
-  DataTable,
   Breadcrumb,
   BreadcrumbList,
   BreadcrumbItem,
@@ -22,9 +21,10 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
   toast,
-  type ColumnDef,
 } from '@juanarenas31/metrik-ui';
+import { DataTable, type ColumnDef } from '@juanarenas31/metrik-ui/table';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import CentroFormDialog from '../components/sections/CentroFormDialog';
 import type { Centro } from '../types';
 
@@ -175,25 +175,27 @@ const CentrosList: React.FC = () => {
             >
               <span className="material-symbols-outlined text-[18px]">visibility</span>
             </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Editar"
-              aria-label="Editar"
-              onClick={() => openEdit(row.original)}
-            >
-              <span className="material-symbols-outlined text-[18px]">edit</span>
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              title="Eliminar"
-              aria-label="Eliminar"
-              className="text-danger hover:text-danger"
-              onClick={() => setDeleting(row.original)}
-            >
-              <span className="material-symbols-outlined text-[18px]">delete</span>
-            </Button>
+            <Can permission="catalogs:write">
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Editar"
+                aria-label="Editar"
+                onClick={() => openEdit(row.original)}
+              >
+                <span className="material-symbols-outlined text-[18px]">edit</span>
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                title="Eliminar"
+                aria-label="Eliminar"
+                className="text-danger hover:text-danger"
+                onClick={() => setDeleting(row.original)}
+              >
+                <span className="material-symbols-outlined text-[18px]">delete</span>
+              </Button>
+            </Can>
           </div>
         ),
       },
@@ -228,13 +230,15 @@ const CentrosList: React.FC = () => {
               : `${centros.length} centro${centros.length !== 1 ? 's' : ''}`}
           </p>
         </div>
-        <Button
-          variant="primary"
-          onClick={openCreate}
-          leftIcon={<span className="material-symbols-outlined text-[16px]">add</span>}
-        >
-          Nuevo centro
-        </Button>
+        <Can permission="catalogs:write">
+          <Button
+            variant="primary"
+            onClick={openCreate}
+            leftIcon={<span className="material-symbols-outlined text-[16px]">add</span>}
+          >
+            Nuevo centro
+          </Button>
+        </Can>
       </div>
 
       {error && <Alert tone="danger">{error}</Alert>}

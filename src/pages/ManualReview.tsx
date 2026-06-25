@@ -24,18 +24,21 @@ import {
   DialogTitle,
   DialogDescription,
   DialogFooter,
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+  toast,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-  toast,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/table';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import type { ActionItem, ActionGroup, BulkResolveResult } from '../types';
 import ComparisonModal from '../components/sections/ComparisonModal';
 
@@ -246,48 +249,50 @@ const ItemRow: React.FC<{
               <TooltipContent>Ver comparación</TooltipContent>
             </Tooltip>
 
-            {isManual && item.suggested_canonical_id && (
+            <Can permission="publications:write">
+              {isManual && item.suggested_canonical_id && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-success hover:text-success"
+                      aria-label="Vincular"
+                      onClick={() => onResolve(item, 'link', item.suggested_canonical_id!)}
+                    >
+                      <MS name="check_circle" size={15} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Vincular con #{item.suggested_canonical_id}</TooltipContent>
+                </Tooltip>
+              )}
+
+              {(isManual || isPending) && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="text-danger hover:text-danger"
+                      aria-label="Rechazar"
+                      onClick={() => onResolve(item, 'reject')}
+                    >
+                      <MS name="cancel" size={15} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Rechazar</TooltipContent>
+                </Tooltip>
+              )}
+
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-success hover:text-success"
-                    aria-label="Vincular"
-                    onClick={() => onResolve(item, 'link', item.suggested_canonical_id!)}
-                  >
-                    <MS name="check_circle" size={15} />
+                  <Button variant="ghost" size="icon" aria-label="Re-encolar" onClick={() => onResolve(item, 'reset_pending')}>
+                    <MS name="refresh" size={15} />
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Vincular con #{item.suggested_canonical_id}</TooltipContent>
+                <TooltipContent>Re-encolar</TooltipContent>
               </Tooltip>
-            )}
-
-            {(isManual || isPending) && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-danger hover:text-danger"
-                    aria-label="Rechazar"
-                    onClick={() => onResolve(item, 'reject')}
-                  >
-                    <MS name="cancel" size={15} />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Rechazar</TooltipContent>
-              </Tooltip>
-            )}
-
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Re-encolar" onClick={() => onResolve(item, 'reset_pending')}>
-                  <MS name="refresh" size={15} />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>Re-encolar</TooltipContent>
-            </Tooltip>
+            </Can>
           </div>
         )}
       </TableCell>
@@ -486,24 +491,26 @@ const ManualReview: React.FC = () => {
             <span>%</span>
           </div>
 
-          <Button
-            variant="outline"
-            onClick={() => bulkPreview('link_suggested')}
-            loading={bulkLoading}
-            disabled={bulkLoading}
-            leftIcon={<MS name="link" size={15} />}
-          >
-            Vincular en masa
-          </Button>
-          <Button
-            variant="outline"
-            className="text-danger hover:text-danger"
-            onClick={() => { setPendingAction('reject_all'); setConfirmOpen(true); }}
-            disabled={bulkLoading}
-            leftIcon={<MS name="cancel" size={15} />}
-          >
-            Rechazar todos
-          </Button>
+          <Can permission="publications:write">
+            <Button
+              variant="outline"
+              onClick={() => bulkPreview('link_suggested')}
+              loading={bulkLoading}
+              disabled={bulkLoading}
+              leftIcon={<MS name="link" size={15} />}
+            >
+              Vincular en masa
+            </Button>
+            <Button
+              variant="outline"
+              className="text-danger hover:text-danger"
+              onClick={() => { setPendingAction('reject_all'); setConfirmOpen(true); }}
+              disabled={bulkLoading}
+              leftIcon={<MS name="cancel" size={15} />}
+            >
+              Rechazar todos
+            </Button>
+          </Can>
         </div>
       </div>
 

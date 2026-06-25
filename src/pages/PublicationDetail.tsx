@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { api } from '../services/api';
+import { useCan } from '../auth/AuthProvider';
 import type { PublicationDetailRead, EstadoCatalog, ExternalRecord, PublicationAuthor } from '../types';
 import CitationsBadge from '../components/common/CitationsBadge';
 import { useEnrichByDoi } from '../hooks/useEnrichByDoi';
@@ -23,15 +24,17 @@ import {
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuItem,
+  toast,
+  type BadgeProps,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
-  toast,
-  type BadgeProps,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/table';
 import {
   FiExternalLink,
   FiCheckCircle,
@@ -147,6 +150,17 @@ const EstadoDropdown: React.FC<{
   onSelect: (estado: EstadoCatalog) => void;
 }> = ({ currentNombre, estados, busy, onSelect }) => {
   const meta = getEstadoMeta(currentNombre);
+  const canState = useCan('publications:state');
+
+  // Sin permiso de estado: badge de solo lectura.
+  if (!canState) {
+    return (
+      <Badge tone={meta?.tone ?? 'neutral'} className="gap-2 px-3 py-1.5 text-sm">
+        {meta?.icon ?? <FiCircle size={13} />}
+        {currentNombre ?? 'Sin estado'}
+      </Badge>
+    );
+  }
 
   const trigger = busy ? (
     <Badge tone="neutral" className="gap-2 px-3 py-1.5 text-sm">
@@ -319,6 +333,7 @@ function EnrichButton({
   currentPub: Record<string, unknown>;
   onEnriched: (publication: Record<string, unknown>) => void;
 }) {
+  const canWrite = useCan('publications:write');
   const { enrich, loading, result, error } = useEnrichByDoi();
   const [done, setDone] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
@@ -333,6 +348,9 @@ function EnrichButton({
       setTimeout(() => setDone(false), 2000);
     }
   }
+
+  // Enriquecer requiere publications:write; sin permiso no se muestra la sección.
+  if (!canWrite) return null;
 
   return (
     <div className="mt-4 pt-4 border-t border-border">

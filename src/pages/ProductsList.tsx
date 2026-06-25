@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { usePublications } from '../hooks/usePublications';
+import { useCan } from '../auth/AuthProvider';
 import { api } from '../services/api';
 import type { PublicationRead, EstadoCatalog } from '../types';
 import {
@@ -26,15 +27,17 @@ import {
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuItem,
+  toast,
+  type BadgeProps,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
-  toast,
-  type BadgeProps,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/table';
 import {
   FiPackage,
   FiExternalLink,
@@ -145,6 +148,7 @@ const EstadoSelector: React.FC<{
   onUpdate: (pubId: number, estadoId: number, estadoNombre: string) => Promise<void>;
 }> = ({ pub, estadoOverride, estados, onUpdate }) => {
   const [busy, setBusy] = useState(false);
+  const canState = useCan('publications:state');
 
   const rawNombre = estadoOverride?.nombre ?? pub.estado?.nombre ?? null;
   const currentNombre = rawNombre && rawNombre !== 'Desconocido' ? rawNombre : null;
@@ -155,6 +159,21 @@ const EstadoSelector: React.FC<{
     await onUpdate(pub.id, estado.id, estado.nombre);
     setBusy(false);
   };
+
+  // Sin permiso de estado: badge de solo lectura, sin opción de cambiarlo.
+  if (!canState) {
+    return !currentNombre || !meta ? (
+      <Badge tone="neutral" className="gap-1.5">
+        <FiCircle size={11} />
+        Sin estado
+      </Badge>
+    ) : (
+      <Badge tone={meta.tone} className="gap-1.5">
+        {meta.icon}
+        {currentNombre}
+      </Badge>
+    );
+  }
 
   const trigger = busy ? (
     <Badge tone="neutral" className="gap-1.5">

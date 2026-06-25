@@ -35,17 +35,14 @@ const OdsContributionsSection: React.FC<OdsContributionsSectionProps> = ({
   if (odsContributions.length === 0) {
     return (
       <section className="card p-6 mb-6 text-center">
-        <p className="text-sm text-text-muted">No hay contribuciones a ODS registradas</p>
+        <p className="text-sm text-fg-muted">No hay contribuciones a ODS registradas</p>
       </section>
     );
   }
 
   return (
     <section className="card p-6 mb-6">
-      <h3
-        className="text-lg font-semibold tracking-tight text-text mb-4"
-        style={{ fontFamily: 'var(--font-display)' }}
-      >
+      <h3 className="text-lg font-semibold tracking-tight text-fg mb-4 font-display">
         ODS de las Naciones Unidas
       </h3>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -76,7 +73,7 @@ const OdsContributionsSection: React.FC<OdsContributionsSectionProps> = ({
             >
               ODS {ods.code}
             </p>
-            <p className="text-xs font-medium leading-snug text-text">{ods.title}</p>
+            <p className="text-xs font-medium leading-snug text-fg">{ods.title}</p>
           </div>
         ))}
       </div>

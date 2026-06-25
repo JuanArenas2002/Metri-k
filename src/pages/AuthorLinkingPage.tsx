@@ -20,6 +20,7 @@ import {
   toast,
 } from '@juanarenas31/metrik-ui';
 import { api } from '../services/api';
+import { Can } from '../auth/AuthProvider';
 import AuthorSearchInput, { type AuthorHit } from '../components/sections/authors/AuthorSearchInput';
 import type { AuthorRead, DuplicateGroup, SimilarAuthor } from '../types/authors';
 
@@ -416,16 +417,18 @@ export default function AuthorLinkingPage() {
               </p>
             )}
 
-            <Button
-              variant="primary"
-              fullWidth
-              loading={linking}
-              disabled={!!validationError || linking}
-              onClick={handleLink}
-              leftIcon={<span className="material-symbols-outlined text-[16px]">link</span>}
-            >
-              Vincular {secondaries.length > 0 ? `${secondaries.length} perfil(es)` : ''}
-            </Button>
+            <Can permission="authors:merge">
+              <Button
+                variant="primary"
+                fullWidth
+                loading={linking}
+                disabled={!!validationError || linking}
+                onClick={handleLink}
+                leftIcon={<span className="material-symbols-outlined text-[16px]">link</span>}
+              >
+                Vincular {secondaries.length > 0 ? `${secondaries.length} perfil(es)` : ''}
+              </Button>
+            </Can>
           </Card>
         </div>
       </div>

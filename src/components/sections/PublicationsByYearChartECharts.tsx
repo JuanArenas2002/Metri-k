@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
 import { readChartTheme, useThemeVersion } from '../../utils/chartTheme';
+import ChartDownloadButton from './ChartDownloadButton';
 
 interface PublicationByYear {
   year: number;
@@ -25,7 +26,7 @@ const PublicationsByYearChart: React.FC<PublicationsByYearChartProps> = ({ data 
   useEffect(() => {
     if (!chartRef.current || !data || data.length === 0) return;
     if (!chartInstance.current) {
-      chartInstance.current = echarts.init(chartRef.current, null, { renderer: 'canvas' });
+      chartInstance.current = echarts.init(chartRef.current, null, { renderer: 'svg' });
     }
     const t = readChartTheme();
 
@@ -130,7 +131,8 @@ const PublicationsByYearChart: React.FC<PublicationsByYearChartProps> = ({ data 
   }
 
   return (
-    <div className="w-full card overflow-hidden">
+    <div className="relative w-full card overflow-hidden">
+      <ChartDownloadButton targetRef={chartRef} filename="publicaciones-por-anio" className="absolute top-2 right-2 z-10" />
       <div className="w-full" ref={chartRef} style={{ height: '400px' }} />
     </div>
   );

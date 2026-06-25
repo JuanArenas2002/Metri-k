@@ -1,24 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
+import { Button } from '@juanarenas31/metrik-ui';
+import ChartDownloadButton from './ChartDownloadButton';
 import { useAuthorMetrics } from '../../hooks/useAuthorMetrics';
 import type { PlatformMetrics } from '../../types';
 import { readChartTheme, useThemeVersion, type ChartTheme } from '../../utils/chartTheme';
-import {
-  FiLoader,
-  FiAlertCircle,
-  FiRefreshCw,
-  FiTrendingUp,
-  FiBarChart2,
-  FiAward,
-  FiCalendar,
-  FiUnlock,
-  FiBookOpen,
-  FiGlobe,
-  FiUsers,
-  FiMaximize2,
-  FiArrowLeft,
-  FiLayers,
-} from 'react-icons/fi';
 
 // ── Constants ──────────────────────────────────────────────────────────────────
 
@@ -61,9 +47,9 @@ const PlatformSection: React.FC<{ platforms: PlatformMetrics[] }> = ({ platforms
   if (!platforms.length) return null;
   return (
     <div className="card overflow-hidden">
-      <div className="px-4 py-2.5 border-b border-border bg-bg-soft flex items-center gap-1.5">
-        <FiLayers size={11} className="text-text-faint" />
-        <h4 className="text-2xs font-semibold text-text-muted uppercase tracking-uppercase">
+      <div className="px-4 py-2.5 border-b border-border bg-surface-muted flex items-center gap-1.5">
+        <span className="material-symbols-outlined text-[11px] text-fg-subtle">layers</span>
+        <h4 className="text-2xs font-semibold text-fg-muted uppercase tracking-uppercase">
           Por plataforma de indexación
         </h4>
       </div>
@@ -71,35 +57,35 @@ const PlatformSection: React.FC<{ platforms: PlatformMetrics[] }> = ({ platforms
         <table className="w-full min-w-[360px]">
           <thead>
             <tr className="border-b border-border">
-              <th className="px-4 py-2 text-left text-2xs font-semibold text-text-faint uppercase tracking-uppercase">Plataforma</th>
-              <th className="px-4 py-2 text-center text-2xs font-semibold text-text-faint uppercase tracking-uppercase w-20">Pubs</th>
-              <th className="px-4 py-2 text-center text-2xs font-semibold text-text-faint uppercase tracking-uppercase w-20">H-Index</th>
-              <th className="px-4 py-2 text-center text-2xs font-semibold text-text-faint uppercase tracking-uppercase w-20">Citas</th>
-              <th className="px-4 py-2 text-center text-2xs font-semibold text-text-faint uppercase tracking-uppercase w-20">CPP</th>
+              <th className="px-4 py-2 text-left text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase">Plataforma</th>
+              <th className="px-4 py-2 text-center text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase w-20">Pubs</th>
+              <th className="px-4 py-2 text-center text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase w-20">H-Index</th>
+              <th className="px-4 py-2 text-center text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase w-20">Citas</th>
+              <th className="px-4 py-2 text-center text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase w-20">CPP</th>
             </tr>
           </thead>
           <tbody>
             {platforms.map((p) => {
               const color = platformColor(p.platform);
               return (
-                <tr key={p.platform} className="border-b border-border last:border-b-0 hover:bg-bg-soft transition-colors">
+                <tr key={p.platform} className="border-b border-border last:border-b-0 hover:bg-surface-muted transition-colors">
                   <td className="px-4 py-2.5">
                     <div className="flex items-center gap-2">
                       <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: color }} />
-                      <span className="text-xs font-medium text-text">{platformLabel(p.platform)}</span>
+                      <span className="text-xs font-medium text-fg">{platformLabel(p.platform)}</span>
                     </div>
                   </td>
                   <td className="px-4 py-2.5 text-center">
                     <span className="text-xs font-semibold tabular-nums" style={{ color }}>{p.total_publications}</span>
                   </td>
                   <td className="px-4 py-2.5 text-center">
-                    <span className="text-xs font-semibold tabular-nums text-text-soft">{p.h_index}</span>
+                    <span className="text-xs font-semibold tabular-nums text-fg-muted">{p.h_index}</span>
                   </td>
                   <td className="px-4 py-2.5 text-center">
-                    <span className="text-xs font-semibold tabular-nums text-text-soft">{p.total_citations.toLocaleString()}</span>
+                    <span className="text-xs font-semibold tabular-nums text-fg-muted">{p.total_citations.toLocaleString()}</span>
                   </td>
                   <td className="px-4 py-2.5 text-center">
-                    <span className="text-xs font-medium tabular-nums text-text-muted">{p.cpp.toFixed(2)}</span>
+                    <span className="text-xs font-medium tabular-nums text-fg-muted">{p.cpp.toFixed(2)}</span>
                   </td>
                 </tr>
               );
@@ -136,13 +122,13 @@ const KpiCard: React.FC<{
       {icon}
     </div>
     <div className="min-w-0">
-      <div className="text-base font-semibold leading-none tabular-nums text-text" style={{ fontFamily: 'var(--font-display)' }}>
+      <div className="text-base font-semibold leading-none tabular-nums text-fg font-display">
         {value}
       </div>
-      <p className="text-2xs font-medium uppercase tracking-uppercase text-text-muted mt-0.5 leading-tight truncate">
+      <p className="text-2xs font-medium uppercase tracking-uppercase text-fg-muted mt-0.5 leading-tight truncate">
         {label}
       </p>
-      {sub && <p className="text-2xs text-text-faint leading-tight truncate">{sub}</p>}
+      {sub && <p className="text-2xs text-fg-subtle leading-tight truncate">{sub}</p>}
     </div>
   </div>
 );
@@ -157,7 +143,7 @@ function useEChart(
   useEffect(() => {
     if (!ref.current || !option) return;
     if (!instance.current) {
-      instance.current = echarts.init(ref.current, null, { renderer: 'canvas' });
+      instance.current = echarts.init(ref.current, null, { renderer: 'svg' });
     }
     instance.current.setOption(option, { notMerge: true });
     const ro = new ResizeObserver(() => instance.current?.resize());
@@ -183,20 +169,20 @@ const ChartCard: React.FC<{
 }> = ({ title, icon, hint, onExpand, children, className = '' }) => (
   <div className={`card p-3 ${className}`}>
     <div className="flex items-center justify-between mb-1">
-      <h4 className="text-2xs font-semibold text-text-muted uppercase tracking-uppercase flex items-center gap-1.5">
+      <h4 className="text-2xs font-semibold text-fg-muted uppercase tracking-uppercase flex items-center gap-1.5">
         {icon} {title}
       </h4>
       {onExpand && (
         <button type="button"
           onClick={onExpand}
           title="Ver en pantalla completa"
-          className="p-1 rounded-md text-text-faint hover:text-accent hover:bg-accent-soft transition-colors"
+          className="p-1 rounded-md text-fg-subtle hover:text-accent hover:bg-accent-soft transition-colors"
         >
-          <FiMaximize2 size={12} />
+          <span className="material-symbols-outlined text-[12px]">open_in_full</span>
         </button>
       )}
     </div>
-    {hint && <p className="text-2xs text-text-faint mb-2">{hint}</p>}
+    {hint && <p className="text-2xs text-fg-subtle mb-2">{hint}</p>}
     {children}
   </div>
 );
@@ -276,13 +262,18 @@ function buildYearOption(data: YearDatum[], t: ChartTheme): echarts.EChartsOptio
   };
 }
 
-const YearChart: React.FC<{ data: YearDatum[]; height?: number }> = ({ data, height = 190 }) => {
+const YearChart: React.FC<{ data: YearDatum[]; height?: number; downloadName?: string }> = ({ data, height = 190, downloadName }) => {
   const ref = useRef<HTMLDivElement>(null);
   const themeVersion = useThemeVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const option = React.useMemo(() => buildYearOption(data, readChartTheme()), [data, themeVersion]);
   useEChart(ref, option);
-  return <div ref={ref} style={{ height, width: '100%' }} />;
+  return (
+    <div className="relative">
+      {downloadName && <ChartDownloadButton targetRef={ref} filename={downloadName} className="absolute top-0 right-0 z-10" />}
+      <div ref={ref} style={{ height, width: '100%' }} />
+    </div>
+  );
 };
 
 // ── Horizontal bar chart ───────────────────────────────────────────────────────
@@ -317,7 +308,7 @@ function buildHBarOption(items: HBarItem[], color: string, t: ChartTheme): echar
           position: 'right',
           fontSize: 9,
           color: t.textMuted,
-          formatter: (p: { dataIndex: number; value: number }) => {
+          formatter: (p) => {
             const item = sorted[p.dataIndex];
             return item?.pct !== undefined ? `${p.value} (${item.pct.toFixed(0)}%)` : String(p.value);
           },
@@ -329,14 +320,19 @@ function buildHBarOption(items: HBarItem[], color: string, t: ChartTheme): echar
   };
 }
 
-const HBarChart: React.FC<{ items: HBarItem[]; color: string; height?: number }> = ({ items, color, height }) => {
+const HBarChart: React.FC<{ items: HBarItem[]; color: string; height?: number; downloadName?: string }> = ({ items, color, height, downloadName }) => {
   const ref = useRef<HTMLDivElement>(null);
   const themeVersion = useThemeVersion();
   const h = height ?? Math.max(100, items.length * 22);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const option = React.useMemo(() => buildHBarOption(items, color, readChartTheme()), [items, color, themeVersion]);
   useEChart(ref, option);
-  return <div ref={ref} style={{ height: h, width: '100%' }} />;
+  return (
+    <div className="relative">
+      {downloadName && <ChartDownloadButton targetRef={ref} filename={downloadName} className="absolute top-0 right-0 z-10" />}
+      <div ref={ref} style={{ height: h, width: '100%' }} />
+    </div>
+  );
 };
 
 // ── OA donut ───────────────────────────────────────────────────────────────────
@@ -370,8 +366,8 @@ function buildOAOption(statuses: [string, number][], percentage: number, t: Char
     },
     tooltip: { trigger: 'item', backgroundColor: t.tooltipBg, borderColor: t.tooltipBg, textStyle: { color: t.tooltipFg, fontSize: 11 }, formatter: '{b}: {c} ({d}%)' },
     graphic: [
-      { type: 'text', left: 'center', top: '30%', style: { text: `${percentage.toFixed(0)}%`, fill: t.success, fontSize: 18, fontWeight: 'bold', textAlign: 'center' } },
-      { type: 'text', left: 'center', top: '46%', style: { text: 'acceso abierto', fill: t.textMuted, fontSize: 8, textAlign: 'center' } },
+      { type: 'text', left: 'center', top: '30%', style: { text: `${percentage.toFixed(0)}%`, fill: t.success, fontSize: 18, fontWeight: 'bold', align: 'center' } },
+      { type: 'text', left: 'center', top: '46%', style: { text: 'acceso abierto', fill: t.textMuted, fontSize: 8, align: 'center' } },
     ],
     series: [
       {
@@ -386,17 +382,23 @@ function buildOAOption(statuses: [string, number][], percentage: number, t: Char
   };
 }
 
-const OADonut: React.FC<{ statuses: [string, number][]; percentage: number; height?: number }> = ({
+const OADonut: React.FC<{ statuses: [string, number][]; percentage: number; height?: number; downloadName?: string }> = ({
   statuses,
   percentage,
   height = 180,
+  downloadName,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const themeVersion = useThemeVersion();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const option = React.useMemo(() => buildOAOption(statuses, percentage, readChartTheme()), [statuses, percentage, themeVersion]);
   useEChart(ref, option);
-  return <div ref={ref} style={{ height, width: '100%' }} />;
+  return (
+    <div className="relative">
+      {downloadName && <ChartDownloadButton targetRef={ref} filename={downloadName} className="absolute top-0 right-0 z-10" />}
+      <div ref={ref} style={{ height, width: '100%' }} />
+    </div>
+  );
 };
 
 // ── Main component ─────────────────────────────────────────────────────────────
@@ -418,8 +420,8 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
     return (
       <div className="p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <FiLoader className="animate-spin text-accent" size={15} />
-          <span className="text-sm font-medium text-text-soft">Cargando métricas…</span>
+          <span className="material-symbols-outlined animate-spin text-accent text-[15px]">progress_activity</span>
+          <span className="text-sm font-medium text-fg-muted">Cargando métricas…</span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {Array.from({ length: 8 }).map((_, i) => <div key={i} className="h-14 rounded-lg shimmer" />)}
@@ -436,17 +438,13 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
     return (
       <div className="p-4 sm:p-5">
         <div className="flex items-start gap-3 p-4 rounded-lg bg-danger-soft" style={{ boxShadow: 'inset 0 0 0 1px var(--color-danger)' }}>
-          <FiAlertCircle className="text-danger flex-shrink-0 mt-0.5" size={18} />
+          <span className="material-symbols-outlined text-[18px] text-danger flex-shrink-0 mt-0.5">error</span>
           <div>
-            <p className="font-semibold text-danger-fg text-sm mb-1">Error al cargar métricas</p>
-            <p className="text-xs text-danger-fg font-mono opacity-80">{error}</p>
-            <button type="button"
-              onClick={() => fetchMetrics(authorId)}
-              className="btn mt-3 text-xs"
-              style={{ background: 'var(--color-danger)', color: '#fff' }}
-            >
-              <FiRefreshCw size={11} /> Reintentar
-            </button>
+            <p className="font-semibold text-danger text-sm mb-1">Error al cargar métricas</p>
+            <p className="text-xs text-danger font-mono opacity-80">{error}</p>
+            <Button variant="danger" size="sm" onClick={() => fetchMetrics(authorId)} className="mt-3" leftIcon={<span className="material-symbols-outlined text-[13px]">refresh</span>}>
+              Reintentar
+            </Button>
           </div>
         </div>
       </div>
@@ -475,30 +473,30 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
     return (
       <div className="flex flex-col h-full">
         <div className="flex items-center gap-3 px-4 sm:px-5 py-3 bg-surface border-b border-border flex-shrink-0">
-          <button type="button" onClick={() => setExpanded(null)} className="btn btn-secondary text-xs">
-            <FiArrowLeft size={13} /> Volver
-          </button>
-          <span className="text-xs font-medium text-text-muted truncate">{CHART_TITLES[expanded]}</span>
+          <Button variant="secondary" size="sm" onClick={() => setExpanded(null)} leftIcon={<span className="material-symbols-outlined text-[13px]">arrow_back</span>}>
+            Volver
+          </Button>
+          <span className="text-xs font-medium text-fg-muted truncate">{CHART_TITLES[expanded]}</span>
         </div>
 
         <div className="flex-1 overflow-auto p-4 sm:p-5 bg-bg">
           {expanded === 'year' && (
             <>
-              <p className="text-2xs text-text-faint mb-3">Click en la leyenda para activar o desactivar cada variable.</p>
+              <p className="text-2xs text-fg-subtle mb-3">Click en la leyenda para activar o desactivar cada variable.</p>
               <YearChart data={publications_by_year} height={460} />
             </>
           )}
           {expanded === 'types' && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 h-full">
               <div>
-                <p className="text-xs font-medium text-text-soft uppercase tracking-uppercase mb-3 flex items-center gap-1.5">
-                  <FiBarChart2 size={12} className="text-accent" /> Tipos de Publicación
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-uppercase mb-3 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[12px] text-accent">bar_chart</span> Tipos de Publicación
                 </p>
                 <HBarChart items={typeItems} color="var(--chart-6)" height={Math.max(180, typeItems.length * 30)} />
               </div>
               <div>
-                <p className="text-xs font-medium text-text-soft uppercase tracking-uppercase mb-3 flex items-center gap-1.5">
-                  <FiGlobe size={12} className="text-accent" /> Idiomas
+                <p className="text-xs font-medium text-fg-muted uppercase tracking-uppercase mb-3 flex items-center gap-1.5">
+                  <span className="material-symbols-outlined text-[12px] text-accent">language</span> Idiomas
                 </p>
                 <HBarChart items={langItems} color="var(--chart-7)" height={Math.max(140, langItems.length * 30)} />
               </div>
@@ -506,7 +504,7 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
           )}
           {expanded === 'oa' && (
             <>
-              <p className="text-2xs text-text-faint mb-3">Click en la leyenda para mostrar u ocultar cada categoría.</p>
+              <p className="text-2xs text-fg-subtle mb-3">Click en la leyenda para mostrar u ocultar cada categoría.</p>
               <OADonut statuses={oaStatuses} percentage={oa.open_access_percentage} height={460} />
             </>
           )}
@@ -522,82 +520,82 @@ const AuthorMetricsSection: React.FC<AuthorMetricsSectionProps> = ({ authorId })
 
       {platforms.length > 0 && (
         <div className="flex items-center gap-1.5 pt-1">
-          <span className="text-2xs font-medium text-text-muted uppercase tracking-uppercase">General combinado</span>
-          <span className="text-2xs text-text-faint">(máximo entre plataformas)</span>
+          <span className="text-2xs font-medium text-fg-muted uppercase tracking-uppercase">General combinado</span>
+          <span className="text-2xs text-fg-subtle">(máximo entre plataformas)</span>
         </div>
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        <KpiCard icon={<FiBookOpen size={14} />} label="Publicaciones" value={gm.total_publications} color="var(--chart-1)" />
-        <KpiCard icon={<FiBarChart2 size={14} />} label="Citaciones" value={gm.total_citations.toLocaleString()} color="var(--chart-4)" />
-        <KpiCard icon={<FiAward size={14} />} label="H-Index" value={gm.h_index} color="var(--chart-6)" />
-        <KpiCard icon={<FiTrendingUp size={14} />} label="CPP" value={gm.cpp.toFixed(2)} sub="citas/pub" color="var(--chart-3)" />
-        <KpiCard icon={<FiCalendar size={14} />} label="Años activos" value={gm.years_active_count} sub={`${gm.years_active_from}–${gm.years_active_to}`} color="var(--chart-2)" />
-        <KpiCard icon={<FiTrendingUp size={14} />} label="Prom./año" value={gm.avg_publications_per_year.toFixed(1)} color="var(--chart-5)" />
-        <KpiCard icon={<FiUnlock size={14} />} label="Acceso abierto" value={`${oa.open_access_percentage.toFixed(0)}%`} sub={`${oa.open_access_count}/${gm.total_publications}`} color="var(--chart-2)" />
-        <KpiCard icon={<FiUsers size={14} />} label="Institucionales" value={institutional_publications} color="var(--chart-5)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">menu_book</span>} label="Publicaciones" value={gm.total_publications} color="var(--chart-1)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">bar_chart</span>} label="Citaciones" value={gm.total_citations.toLocaleString()} color="var(--chart-4)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">workspace_premium</span>} label="H-Index" value={gm.h_index} color="var(--chart-6)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">trending_up</span>} label="CPP" value={gm.cpp.toFixed(2)} sub="citas/pub" color="var(--chart-3)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">calendar_month</span>} label="Años activos" value={gm.years_active_count} sub={`${gm.years_active_from}–${gm.years_active_to}`} color="var(--chart-2)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">trending_up</span>} label="Prom./año" value={gm.avg_publications_per_year.toFixed(1)} color="var(--chart-5)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">lock_open</span>} label="Acceso abierto" value={`${oa.open_access_percentage.toFixed(0)}%`} sub={`${oa.open_access_count}/${gm.total_publications}`} color="var(--chart-2)" />
+        <KpiCard icon={<span className="material-symbols-outlined text-[14px]">group</span>} label="Institucionales" value={institutional_publications} color="var(--chart-5)" />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        <ChartCard title="Producción por Año" icon={<FiCalendar size={11} className="text-accent" />} hint="Click en leyenda para activar/desactivar" onExpand={() => setExpanded('year')}>
-          <YearChart data={publications_by_year} height={190} />
+        <ChartCard title="Producción por Año" icon={<span className="material-symbols-outlined text-[11px] text-accent">calendar_month</span>} hint="Click en leyenda para activar/desactivar" onExpand={() => setExpanded('year')}>
+          <YearChart data={publications_by_year} height={190} downloadName="metricas-produccion-por-anio" />
         </ChartCard>
 
-        <ChartCard title="Tipos & Idiomas" icon={<FiBarChart2 size={11} className="text-accent" />} onExpand={() => setExpanded('types')}>
+        <ChartCard title="Tipos & Idiomas" icon={<span className="material-symbols-outlined text-[11px] text-accent">bar_chart</span>} onExpand={() => setExpanded('types')}>
           {typeItems.length > 0 && (
             <>
-              <p className="text-2xs font-medium text-text-faint mb-1 uppercase tracking-uppercase">Tipos</p>
-              <HBarChart items={typeItems} color="var(--chart-6)" />
+              <p className="text-2xs font-medium text-fg-subtle mb-1 uppercase tracking-uppercase">Tipos</p>
+              <HBarChart items={typeItems} color="var(--chart-6)" downloadName="metricas-tipos-publicacion" />
             </>
           )}
           {langItems.length > 0 && (
             <div className="border-t border-border mt-2 pt-2">
-              <p className="text-2xs font-medium text-text-faint mb-1 uppercase tracking-uppercase flex items-center gap-1">
-                <FiGlobe size={9} className="text-accent" /> Idiomas
+              <p className="text-2xs font-medium text-fg-subtle mb-1 uppercase tracking-uppercase flex items-center gap-1">
+                <span className="material-symbols-outlined text-[11px] text-accent">language</span> Idiomas
               </p>
-              <HBarChart items={langItems} color="var(--chart-7)" />
+              <HBarChart items={langItems} color="var(--chart-7)" downloadName="metricas-idiomas" />
             </div>
           )}
         </ChartCard>
 
-        <ChartCard title="Acceso Abierto" icon={<FiUnlock size={11} className="text-accent" />} hint="Click en leyenda para filtrar" onExpand={() => setExpanded('oa')}>
-          <OADonut statuses={oaStatuses} percentage={oa.open_access_percentage} height={180} />
+        <ChartCard title="Acceso Abierto" icon={<span className="material-symbols-outlined text-[11px] text-accent">lock_open</span>} hint="Click en leyenda para filtrar" onExpand={() => setExpanded('oa')}>
+          <OADonut statuses={oaStatuses} percentage={oa.open_access_percentage} height={180} downloadName="metricas-acceso-abierto" />
         </ChartCard>
       </div>
 
       {top_journals.length > 0 && (
         <div className="card overflow-hidden">
-          <div className="px-4 py-2.5 border-b border-border bg-bg-soft">
-            <h4 className="text-2xs font-semibold text-text-muted uppercase tracking-uppercase flex items-center gap-1.5">
-              <FiBookOpen size={11} className="text-accent" /> Revistas Principales
+          <div className="px-4 py-2.5 border-b border-border bg-surface-muted">
+            <h4 className="text-2xs font-semibold text-fg-muted uppercase tracking-uppercase flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[11px] text-accent">menu_book</span> Revistas Principales
             </h4>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[400px]">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="px-4 py-2 text-left text-2xs font-semibold text-text-faint uppercase tracking-uppercase">Revista</th>
-                  <th className="px-4 py-2 text-left text-2xs font-semibold text-text-faint uppercase tracking-uppercase hidden sm:table-cell">ISSN</th>
-                  <th className="px-4 py-2 text-center text-2xs font-semibold text-text-faint uppercase tracking-uppercase w-14">Pubs</th>
-                  <th className="px-4 py-2 text-center text-2xs font-semibold text-text-faint uppercase tracking-uppercase w-14">Citas</th>
-                  <th className="px-4 py-2 text-center text-2xs font-semibold text-text-faint uppercase tracking-uppercase w-14">C/P</th>
+                  <th className="px-4 py-2 text-left text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase">Revista</th>
+                  <th className="px-4 py-2 text-left text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase hidden sm:table-cell">ISSN</th>
+                  <th className="px-4 py-2 text-center text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase w-14">Pubs</th>
+                  <th className="px-4 py-2 text-center text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase w-14">Citas</th>
+                  <th className="px-4 py-2 text-center text-2xs font-semibold text-fg-subtle uppercase tracking-uppercase w-14">C/P</th>
                 </tr>
               </thead>
               <tbody>
                 {top_journals.map((j, i) => (
-                  <tr key={j.journal_name} className="border-b border-border last:border-b-0 hover:bg-bg-soft transition-colors">
+                  <tr key={j.journal_name} className="border-b border-border last:border-b-0 hover:bg-surface-muted transition-colors">
                     <td className="px-4 py-2">
                       <div className="flex items-center gap-2">
-                        <span className="text-2xs font-semibold text-text-faint w-3 flex-shrink-0 tabular-nums">{i + 1}</span>
-                        <span className="text-xs font-medium text-text line-clamp-1">{j.journal_name}</span>
+                        <span className="text-2xs font-semibold text-fg-subtle w-3 flex-shrink-0 tabular-nums">{i + 1}</span>
+                        <span className="text-xs font-medium text-fg line-clamp-1">{j.journal_name}</span>
                       </div>
                     </td>
                     <td className="px-4 py-2 hidden sm:table-cell">
-                      <span className="text-2xs text-text-faint font-mono">{j.issn ?? '—'}</span>
+                      <span className="text-2xs text-fg-subtle font-mono">{j.issn ?? '—'}</span>
                     </td>
                     <td className="px-4 py-2 text-center"><span className="text-xs font-semibold tabular-nums" style={{ color: 'var(--chart-1)' }}>{j.publications_count}</span></td>
                     <td className="px-4 py-2 text-center"><span className="text-xs font-semibold tabular-nums" style={{ color: 'var(--chart-4)' }}>{j.total_citations.toLocaleString()}</span></td>
-                    <td className="px-4 py-2 text-center"><span className="text-xs font-medium tabular-nums text-text-muted">{j.avg_citations.toFixed(1)}</span></td>
+                    <td className="px-4 py-2 text-center"><span className="text-xs font-medium tabular-nums text-fg-muted">{j.avg_citations.toFixed(1)}</span></td>
                   </tr>
                 ))}
               </tbody>

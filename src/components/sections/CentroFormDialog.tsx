@@ -7,11 +7,13 @@ import {
   DialogDescription,
   DialogFooter,
   Button,
+  toast,
+} from '@juanarenas31/metrik-ui';
+import {
   FloatingInput,
   FloatingSelect,
   FloatingDatePicker,
-  toast,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/calendar';
 import { api } from '../../services/api';
 import type { Centro, CentroInput } from '../../types';
 

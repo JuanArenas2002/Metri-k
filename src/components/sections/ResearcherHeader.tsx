@@ -24,16 +24,13 @@ function getPlatforms(r: ResearcherProfile) {
 
 function StatPill({ icon, label, value }: { icon: string; label: string; value?: number | null }) {
   return (
-    <div className="flex items-center gap-3 rounded-lg px-4 py-2.5 min-w-[110px] bg-bg-soft border border-border">
+    <div className="flex items-center gap-3 rounded-lg px-4 py-2.5 min-w-[110px] bg-surface-muted border border-border">
       <span className="material-symbols-outlined text-[20px] text-accent">{icon}</span>
       <div>
-        <p
-          className="text-lg font-semibold leading-none tabular-nums text-text"
-          style={{ fontFamily: 'var(--font-display)' }}
-        >
+        <p className="text-lg font-semibold leading-none tabular-nums text-fg font-display">
           {value != null ? value.toLocaleString() : '—'}
         </p>
-        <p className="text-2xs uppercase tracking-uppercase font-medium mt-0.5 text-text-muted">
+        <p className="text-2xs uppercase tracking-uppercase font-medium mt-0.5 text-fg-muted">
           {label}
         </p>
       </div>
@@ -45,8 +42,8 @@ function StatPill({ icon, label, value }: { icon: string; label: string; value?:
 
 function Tag({ icon, children }: { icon: string; children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-bg-soft text-text-soft border border-border">
-      <span className="material-symbols-outlined text-[13px] text-text-faint">{icon}</span>
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-surface-muted text-fg-muted border border-border">
+      <span className="material-symbols-outlined text-[13px] text-fg-subtle">{icon}</span>
       {children}
     </span>
   );
@@ -83,7 +80,7 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
 
   if (!researcher) {
     return (
-      <section className="card p-8 mb-6 text-center text-text-muted">
+      <section className="card p-8 mb-6 text-center text-fg-muted">
         No hay datos del investigador
       </section>
     );
@@ -136,11 +133,10 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
               />
             ) : (
               <div
-                className="w-24 h-24 rounded-xl flex items-center justify-center text-white font-semibold text-3xl select-none ring-4 ring-surface shadow-md"
+                className="w-24 h-24 rounded-xl flex items-center justify-center text-white font-semibold text-3xl select-none ring-4 ring-surface shadow-md font-display"
                 style={{
                   background:
                     'linear-gradient(135deg, var(--color-accent) 0%, var(--color-accent-active) 100%)',
-                  fontFamily: 'var(--font-display)',
                 }}
               >
                 {initials}
@@ -159,10 +155,7 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
 
           <div className="flex-1 pb-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1">
-              <h1
-                className="text-2xl font-semibold tracking-tight leading-tight text-text"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
+              <h1 className="text-2xl font-semibold tracking-tight leading-tight text-fg font-display">
                 {researcher.name}
               </h1>
               {researcher.isInstitutional && (
@@ -205,7 +198,7 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
 
           {(platforms.length > 0 || researcher.cedula) && (
             <div className="flex flex-col gap-2.5">
-              <p className="text-2xs uppercase tracking-uppercase font-medium text-text-muted">
+              <p className="text-2xs uppercase tracking-uppercase font-medium text-fg-muted">
                 Perfiles académicos
               </p>
               <div className="flex flex-wrap gap-2">
@@ -215,18 +208,18 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
                     href={p.url!}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-surface text-text-soft border border-border hover:border-border-strong hover:bg-bg-soft transition-colors duration-fast"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-surface text-fg-muted border border-border hover:border-border-strong hover:bg-surface-muted transition-colors duration-fast"
                     title={`Ver perfil en ${p.label}: ${p.shortId}`}
                   >
                     <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: p.dot }} />
                     {p.label}
-                    <span className="material-symbols-outlined text-[13px] text-text-faint">open_in_new</span>
+                    <span className="material-symbols-outlined text-[13px] text-fg-subtle">open_in_new</span>
                   </a>
                 ))}
               </div>
               {researcher.cedula && (
-                <p className="text-xs text-text-muted">
-                  <span className="font-medium text-text-soft">Cédula:</span> {researcher.cedula}
+                <p className="text-xs text-fg-muted">
+                  <span className="font-medium text-fg-muted">Cédula:</span> {researcher.cedula}
                 </p>
               )}
             </div>
@@ -235,7 +228,7 @@ const ResearcherHeader: React.FC<ResearcherHeaderProps> = ({ researcher, isLoadi
 
         {researcher.bio && (
           <div className="mt-6 pt-5 border-t border-border">
-            <p className="text-sm leading-relaxed max-w-3xl text-text-soft">{researcher.bio}</p>
+            <p className="text-sm leading-relaxed max-w-3xl text-fg-muted">{researcher.bio}</p>
           </div>
         )}
       </div>

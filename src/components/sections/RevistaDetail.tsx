@@ -23,14 +23,16 @@ import {
   TabsList,
   TabsTrigger,
   TabsContent,
+  type BadgeProps,
+} from '@juanarenas31/metrik-ui';
+import {
   Table,
   TableHeader,
   TableBody,
   TableRow,
   TableHead,
   TableCell,
-  type BadgeProps,
-} from '@juanarenas31/metrik-ui';
+} from '@juanarenas31/metrik-ui/table';
 import { useRevistaByIssn } from '../../hooks/useRevistaByIssn';
 import type { RevistaRead, RevistaMetricaAnual, RevistaCategoriaMetrica } from '../../types';
 import { SJRChart, CuartilChart, DocsChart } from './RevistaMetricasCharts';
