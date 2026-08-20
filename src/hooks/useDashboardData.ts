@@ -3,7 +3,7 @@ import { api } from '../services/api';
 import { ICONS } from '../constants';
 import type {
   ResearchGroup, Researcher, KPIMetric, SecondaryMetric,
-  LineChartPoint, ChartDataPoint, ODS, PublicationRead, ProduccionItem,
+  LineChartPoint, ODS, PublicationRead, ProduccionItem,
 } from '../types';
 
 // ─── Adapters ────────────────────────────────────────────────────────────────
@@ -59,7 +59,7 @@ function adaptGroup(raw: Raw): ResearchGroup {
   };
 }
 
-function adaptResearchers(raw: unknown[]): Researcher[] {
+function adaptResearchers(raw: Raw[]): Researcher[] {
   return raw.map((r: Raw) => {
     const periodo = Array.isArray(r.periodos) && r.periodos.length > 0 ? r.periodos[0] : null;
     // Última categoría: lectura tolerante a varios nombres de campo / objeto anidado.
@@ -69,6 +69,24 @@ function adaptResearchers(raw: unknown[]): Researcher[] {
       typeof catRaw === 'string'
         ? catRaw
         : (catRaw?.nombre ?? catRaw?.categoria ?? null);
+    const identificadores = Array.isArray(r.identificadores)
+      ? r.identificadores
+          .map((i: Raw) => ({ tipo: String(i.tipo ?? ''), url: String(i.url ?? '') }))
+          .filter((i: { url: string }) => i.url)
+      : [];
+    const redes_sociales = Array.isArray(r.redes_sociales)
+      ? r.redes_sociales
+          .map((s: Raw) => ({ red_social: String(s.red_social ?? ''), url: String(s.url ?? '') }))
+          .filter((s: { url: string }) => s.url)
+      : [];
+    const periodos = Array.isArray(r.periodos)
+      ? r.periodos.map((p: Raw) => ({
+          fecha_inicio: p.fecha_inicio ?? null,
+          fecha_fin: p.fecha_fin ?? null,
+          estado: typeof p.estado === 'boolean' ? p.estado : null,
+          tiempo_activo: p.tiempo_activo ?? null,
+        }))
+      : [];
     return {
       id:           String(r.integrante_id ?? r.id ?? ''),
       name:         String(r.nombre ?? r.name ?? ''),
@@ -78,96 +96,11 @@ function adaptResearchers(raw: unknown[]): Researcher[] {
       active:       periodo ? (periodo.estado === true || periodo.fecha_fin === null) : undefined,
       timeActive:   periodo?.tiempo_activo ?? undefined,
       categoria:    categoria || null,
+      identificadores,
+      redes_sociales,
+      periodos,
     };
   });
-}
-
-const PRODUCTION_GRADIENTS: Record<string, { from: string; to: string }> = {
-  GNC:     { from: '#8E2DE2', to: '#4A00E0' },
-  DTI:     { from: '#FF512F', to: '#DD2476' },
-  'ASC+DPC': { from: '#1D976C', to: '#93F9B9' },
-  ASC:     { from: '#1D976C', to: '#93F9B9' },
-  DPC:     { from: '#1D976C', to: '#93F9B9' },
-  FRH:     { from: '#F7971E', to: '#FFD200' },
-};
-
-function adaptProductions(raw: unknown[]): ChartDataPoint[] {
-  return raw.map((item: Raw) => {
-    const label = String(item.label ?? item.type ?? item.tipo ?? item.name ?? '');
-    const value = Number(item.value ?? item.count ?? item.cantidad ?? 0);
-    return { label, value, gradient: PRODUCTION_GRADIENTS[label] ?? { from: '#3B82F6', to: '#1E40AF' } };
-  });
-}
-
-const ODS_META: Record<number, { icon: string; color: string }> = {
-  1:  { icon: 'people',                  color: '#E5243B' },
-  2:  { icon: 'nutrition',               color: '#DDA63A' },
-  3:  { icon: 'medical_services',        color: '#4C9F38' },
-  4:  { icon: 'school',                  color: '#C5192D' },
-  5:  { icon: 'female',                  color: '#FF3A21' },
-  6:  { icon: 'water_drop',              color: '#26BDE2' },
-  7:  { icon: 'bolt',                    color: '#FCC30B' },
-  8:  { icon: 'business_center',         color: '#A21942' },
-  9:  { icon: 'precision_manufacturing', color: '#FD6925' },
-  10: { icon: 'equalizer',               color: '#DD1367' },
-  11: { icon: 'location_city',           color: '#FD9D24' },
-  12: { icon: 'recycling',               color: '#BF8B2E' },
-  13: { icon: 'cloud',                   color: '#3F7E44' },
-  14: { icon: 'water',                   color: '#0A97D9' },
-  15: { icon: 'forest',                  color: '#56C02B' },
-  16: { icon: 'balance',                 color: '#00689D' },
-  17: { icon: 'handshake',               color: '#19486A' },
-};
-
-function adaptODS(raw: unknown[]): ODS[] {
-  return raw.map((item: Raw) => {
-    const code = Number(item.ods_id ?? item.code ?? item.codigo ?? item.id ?? 0);
-    const meta = ODS_META[code] ?? { icon: 'eco', color: '#64748B' };
-    return {
-      id: `ods-${code}`,
-      code,
-      title: String(item.title ?? item.titulo ?? item.nombre ?? `ODS ${code}`),
-      icon: String(item.icon ?? meta.icon),
-      color: String(item.color ?? meta.color),
-      description: String(item.description ?? item.descripcion ?? ''),
-    };
-  });
-}
-
-function adaptMetrics(raw: Raw): { kpi: KPIMetric[]; secondary: SecondaryMetric[] } {
-  const kpi: KPIMetric[] = [
-    {
-      id: 'kpi-01',
-      label: 'Total de Productos',
-      value: Number(raw.total_products ?? raw.totalProducts ?? raw.total_productos ?? 0),
-      icon: ICONS.INVENTORY,
-      period: 'Últ. 5 Años',
-    },
-    {
-      id: 'kpi-02',
-      label: 'Citaciones',
-      value: Number(raw.total_citations ?? raw.totalCitations ?? raw.total_citas ?? 0),
-      icon: ICONS.FORMAT_QUOTE,
-      period: 'Últ. 5 Años',
-    },
-    {
-      id: 'kpi-03',
-      label: 'Índice H',
-      value: Number(raw.h_index ?? raw.hIndex ?? raw.indice_h ?? 0),
-      icon: ICONS.STAR,
-      period: 'Prom. Investigadores',
-    },
-  ];
-
-  const secondary: SecondaryMetric[] = [
-    { id: 'sec-01', label: 'Nuevo\nConocimiento',    value: Number(raw.gnc ?? raw.new_knowledge ?? 0),        icon: ICONS.ARTICLE,     description: '' },
-    { id: 'sec-02', label: 'Desarrollo\nTecnológico', value: Number(raw.dti ?? raw.tech_dev ?? 0),            icon: ICONS.ENGINEERING, description: '' },
-    { id: 'sec-03', label: 'Apropiación\nSocial',     value: Number(raw.asc ?? raw.social_appropriation ?? 0), icon: ICONS.PUBLIC,      description: '' },
-    { id: 'sec-04', label: 'Recurso\nHumano',         value: Number(raw.frh ?? raw.human_resource ?? 0),       icon: ICONS.SCHOOL,      description: '' },
-    { id: 'sec-05', label: 'Proyectos\nActivos',      value: Number(raw.active_projects ?? raw.projects ?? 0), icon: ICONS.ASSIGNMENT,  description: '' },
-  ];
-
-  return { kpi, secondary };
 }
 
 // ─── Hook ────────────────────────────────────────────────────────────────────
@@ -184,7 +117,6 @@ export const useDashboardData = () => {
   const [researchers, setResearchers] = useState<Researcher[]>([]);
   const [kpiMetrics, setKpiMetrics] = useState<KPIMetric[]>([]);
   const [secondaryMetrics, setSecondaryMetrics] = useState<SecondaryMetric[]>([]);
-  const [productionData, setProductionData] = useState<ChartDataPoint[]>([]);
   const [trajectoryData, setTrajectoryData] = useState<LineChartPoint[]>([]);
   const [odsData, setOdsData] = useState<ODS[]>([]);
   const [groupsList, setGroupsList] = useState<GroupListItem[]>([]);
@@ -192,8 +124,6 @@ export const useDashboardData = () => {
   const [error, setError] = useState<string | null>(null);
   const [publications, setPublications] = useState<PublicationRead[]>([]);
   const [pubTotal, setPubTotal] = useState(0);
-  const [pubPage, setPubPage] = useState(1);
-  const [pubPageSize] = useState(10);
   const [isFetchingPubs, setIsFetchingPubs] = useState(false);
   const [produccion, setProduccion] = useState<ProduccionItem[]>([]);
   const [isFetchingProduccion, setIsFetchingProduccion] = useState(false);
@@ -211,21 +141,23 @@ export const useDashboardData = () => {
     }
   }, []);
 
-  const fetchGroupPublications = useCallback(async (cod: string, page = 1) => {
+  // Una sola carga: el grupo más grande tiene ~120 publicaciones, así que la
+  // tabla las pagina y filtra en cliente (DataTable) en vez de ir al servidor
+  // por cada página.
+  const fetchGroupPublications = useCallback(async (cod: string) => {
     if (!cod) return;
     setIsFetchingPubs(true);
     try {
-      const data = await api.getPublicationsByGrupo(cod, { page, page_size: pubPageSize });
+      const data = await api.getPublicationsByGrupo(cod, { page: 1, page_size: 500 });
       setPublications(data.items ?? []);
       setPubTotal(data.total ?? 0);
-      setPubPage(data.page ?? page);
     } catch {
       setPublications([]);
       setPubTotal(0);
     } finally {
       setIsFetchingPubs(false);
     }
-  }, [pubPageSize]);
+  }, []);
 
   const fetchGroupsList = useCallback(async () => {
     try {
@@ -315,7 +247,6 @@ export const useDashboardData = () => {
     researchers,
     kpiMetrics,
     secondaryMetrics,
-    productionData,
     trajectoryData,
     odsData,
     groupsList,
@@ -323,8 +254,6 @@ export const useDashboardData = () => {
     error,
     publications,
     pubTotal,
-    pubPage,
-    pubPageSize,
     isFetchingPubs,
     produccion,
     isFetchingProduccion,
@@ -336,7 +265,6 @@ export const useDashboardData = () => {
     setResearchers,
     setKpiMetrics,
     setSecondaryMetrics,
-    setProductionData,
     setTrajectoryData,
     setOdsData,
   };

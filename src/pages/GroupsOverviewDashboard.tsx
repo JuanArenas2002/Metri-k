@@ -23,6 +23,8 @@ import {
   type ChartConfig,
 } from "@juanarenas31/metrik-ui/charts";
 import { DataTable, type ColumnDef } from "@juanarenas31/metrik-ui/table";
+import BreakdownCard from "../components/sections/BreakdownCard";
+import type { ProyeccionResumen } from "../types/authors";
 import {
   BarChart as RBarChart,
   Bar as RBar,
@@ -315,6 +317,7 @@ const centroConfig: ChartConfig = { count: { label: "Grupos" } };
 const GroupsOverviewDashboard: React.FC = () => {
   const navigate = useNavigate();
   const [grupos, setGrupos] = useState<GrupoItem[]>([]);
+  const [proyeccion, setProyeccion] = useState<ProyeccionResumen | undefined>();
   const [centros, setCentros] = useState<Centro[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingCentros, setIsLoadingCentros] = useState(true);
@@ -347,6 +350,9 @@ const GroupsOverviewDashboard: React.FC = () => {
       .then((data: GrupoItem[]) => setGrupos(Array.isArray(data) ? data : []))
       .catch(() => setError("No se pudo cargar la información de los grupos"))
       .finally(() => setIsLoading(false));
+
+    // Accesoria: si falla, la tarjeta no se pinta y el resto del panel sigue.
+    api.getProyeccionResumen().then(setProyeccion).catch(() => setProyeccion(undefined));
   }, []);
 
   useEffect(() => {
@@ -994,6 +1000,29 @@ const GroupsOverviewDashboard: React.FC = () => {
             )}
           </Card>
         </Grid>
+      )}
+
+      {/* Producción proyectada — estimación, no categorización oficial */}
+      {proyeccion && proyeccion.total_proyectadas > 0 && (
+        <div>
+          <BreakdownCard
+            title="Producción por categoría proyectada"
+            subtitle="Estimación del sistema según cuartil de la revista y acceso abierto"
+            meta={`${proyeccion.total_proyectadas.toLocaleString()} artículos`}
+            items={proyeccion.categorias.map((c) => ({
+              label: c.categoria,
+              value: c.n_pubs,
+              hint: c.clase,
+            }))}
+            maxItems={12}
+          />
+          {proyeccion.sin_proyectar > 0 && (
+            <p className="mt-2 text-xs text-fg-subtle">
+              Faltan {proyeccion.sin_proyectar.toLocaleString()} artículos por proyectar: el
+              total todavía no está completo.
+            </p>
+          )}
+        </div>
       )}
 
       {/* Listado de grupos */}

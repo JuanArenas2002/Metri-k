@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   Breadcrumb,
@@ -10,22 +10,26 @@ import {
   Card,
   Stack,
   Skeleton,
+  Input,
   Badge,
   Alert,
-  Input,
   Button,
   toast,
   type BadgeProps,
 } from '@juanarenas31/metrik-ui';
 import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
 } from '@juanarenas31/metrik-ui/table';
+import { DataTable, type ColumnDef } from '@juanarenas31/metrik-ui/table';
 import { api } from '../services/api';
+import type { PublicationRead } from '../types';
+import { etiquetaTipoDocumento } from '../utils/tipoDocumento';
+import PublicacionesFiltroAvanzado from '../components/sections/PublicacionesFiltroAvanzado';
+import {
+  aplicarFiltro,
+  FILTRO_VACIO,
+  type FiltroPublicaciones,
+} from '../utils/filtrarPublicaciones';
+import type { GrupoProduccionGruplac } from '../types/authors';
 import { Can } from '../auth/AuthProvider';
 import { historial } from '../services/historial';
 import TrayectoriaChart from '../components/sections/TrayectoriaChart';
@@ -33,29 +37,124 @@ import ChartDownloadButton from '../components/sections/ChartDownloadButton';
 import type { TrayectoriaPunto } from '../types/historial';
 import GroupHeaderSection from '../components/sections/GroupHeaderSection';
 import MetricsSection from '../components/sections/MetricsSection';
-import BarChart from '../components/sections/BarChart';
+import BreakdownCard from '../components/sections/BreakdownCard';
 import ODSSection from '../components/sections/ODSSection';
 import { useDashboardData } from '../hooks/useDashboardData';
 import { ODS_ITEMS } from '../constants';
 
-/* ── Publication type badge (4 typologies + fallback) ────────────────── */
+import { errorStatus, errorDetail } from '../services/apiError';
+/* ── Badge de categoría Minciencias ──────────────────────────────────── */
 
 type Tone = NonNullable<BadgeProps['tone']>;
 
-const TYPE_VARIANTS: Record<string, Tone> = {
-  GNC: 'accent',
-  DTI: 'warning',
-  DPC: 'primary',
-  FRH: 'success',
+/** Tono por código de calidad. A1 es lo más alto; D, lo más bajo. */
+const CALIDAD_TONE: Record<string, Tone> = {
+  A1: 'success',
+  A: 'success',
+  A2: 'accent',
+  B: 'primary',
+  C: 'warning',
+  D: 'neutral',
 };
 
-function TypeBadge({ type }: { type: string }) {
+/**
+ * "Artículos de investigación Con Calidad A1" → badge `A1` + el texto completo.
+ * Sin código de calidad (p. ej. "Artículos de Generación de Contenido") va solo
+ * el texto: inventarle una letra sería mentir.
+ */
+function CategoriaBadge({ categoria }: { categoria: string }) {
+  const m = categoria.match(/Con Calidad\s+(A1|A2|A|B|C|D)\s*$/i);
+  const codigo = m ? m[1].toUpperCase() : null;
   return (
-    <Badge tone={TYPE_VARIANTS[type] ?? 'neutral'} size="sm">
-      {type}
-    </Badge>
+    <span className="inline-flex items-center gap-1.5 min-w-0">
+      {codigo && (
+        <Badge tone={CALIDAD_TONE[codigo] ?? 'neutral'} size="sm" className="flex-shrink-0">
+          {codigo}
+        </Badge>
+      )}
+      <span className="text-xs text-fg-muted truncate max-w-[12rem]" title={categoria}>
+        {categoria}
+      </span>
+    </span>
   );
 }
+
+/* ── Columnas de la tabla de publicaciones ───────────────────────────── */
+
+const pubColumns: ColumnDef<PublicationRead>[] = [
+  {
+    accessorKey: 'publication_year',
+    header: 'Año',
+    cell: ({ row }) => (
+      <span className="font-mono font-medium text-sm text-primary tabular-nums">
+        {row.original.publication_year ?? '—'}
+      </span>
+    ),
+  },
+  {
+    accessorKey: 'title',
+    header: 'Título',
+    cell: ({ row }) => (
+      <div className="max-w-md">
+        <p className="text-sm font-medium text-fg line-clamp-2">{row.original.title}</p>
+        {row.original.source_journal && (
+          <p className="text-xs text-fg-muted mt-0.5 truncate">{row.original.source_journal}</p>
+        )}
+      </div>
+    ),
+  },
+  {
+    id: 'tipo',
+    header: 'Tipo',
+    // Tipo de DOCUMENTO (artículo, capítulo…), no el product_type de GrupLAC,
+    // que dice dónde se publicó y no qué es.
+    accessorFn: (p) => etiquetaTipoDocumento(p.publication_type),
+    // Sin icono de aval: esta tabla sale de clasificacion_minciencias y ahí
+    // todo está avalado por definición, así que sería una marca constante.
+    cell: ({ getValue }) => {
+      const tipo = getValue() as string;
+      return tipo ? (
+        <span className="text-xs text-fg-muted">{tipo}</span>
+      ) : (
+        <span className="text-xs text-fg-subtle">—</span>
+      );
+    },
+  },
+  {
+    id: 'categoria',
+    header: 'Categoría',
+    // Oficial si Minciencias la avaló; si no, la proyectada, marcada con (*).
+    accessorFn: (p) => p.nme_categoria_pd ?? p.categoria_proyectada ?? '',
+    cell: ({ row }) => {
+      const oficial = row.original.nme_categoria_pd;
+      if (oficial) return <CategoriaBadge categoria={oficial} />;
+
+      const proyectada = row.original.categoria_proyectada;
+      if (!proyectada) return <span className="text-xs text-fg-subtle">—</span>;
+      return (
+        <span
+          className="inline-flex items-center gap-1 text-xs text-fg-muted italic"
+          title="Categoría proyectada automáticamente por el sistema — no avalada por Minciencias"
+        >
+          {proyectada}
+          <span className="text-accent font-semibold not-italic">*</span>
+          {row.original.cuartil_proyectado && (
+            <span className="text-fg-subtle not-italic">({row.original.cuartil_proyectado})</span>
+          )}
+        </span>
+      );
+    },
+  },
+  {
+    accessorKey: 'citation_count',
+    header: 'Citas',
+    cell: ({ row }) => (
+      <span className="text-xs font-medium text-fg-muted tabular-nums">
+        {row.original.citation_count > 0 ? `${row.original.citation_count} cit.` : '—'}
+      </span>
+    ),
+  },
+];
 
 /* ── Group selector dropdown ─────────────────────────────────────────── */
 
@@ -185,22 +284,38 @@ const GroupsDashboard: React.FC = () => {
     researchers,
     kpiMetrics,
     secondaryMetrics,
-    productionData,
     odsData,
     groupsList,
     isLoading,
     error,
     publications,
     pubTotal,
-    pubPage,
-    pubPageSize,
     isFetchingPubs,
     fetchDashboardData,
     fetchGroupsList,
-    fetchGroupPublications,
   } = useDashboardData();
 
-  const [search, setSearch] = useState('');
+  // Producción declarada en GrupLAC. El endpoint acepta el nro o el código
+  // COL…, que es justo lo que puede venir en el parámetro de ruta.
+  const [filtro, setFiltro] = useState<FiltroPublicaciones>(FILTRO_VACIO);
+  const pubsFiltradas = useMemo(() => aplicarFiltro(publications, filtro), [publications, filtro]);
+
+  const [produccionGruplac, setProduccionGruplac] = useState<GrupoProduccionGruplac | undefined>();
+  const [cargandoProduccion, setCargandoProduccion] = useState(false);
+
+  useEffect(() => {
+    if (!cod) return;
+    let vivo = true;
+    setCargandoProduccion(true);
+    api
+      .getGrupoProduccionGruplac(cod)
+      .then((d) => vivo && setProduccionGruplac(d))
+      .catch(() => vivo && setProduccionGruplac(undefined))
+      .finally(() => vivo && setCargandoProduccion(false));
+    return () => {
+      vivo = false;
+    };
+  }, [cod]);
 
   // Actualizar grupo (re-scrape GrupLAC) — operación lenta
   const [updating, setUpdating] = useState(false);
@@ -215,11 +330,10 @@ const GroupsDashboard: React.FC = () => {
       );
       if (cod) fetchDashboardData(cod); // re-GET del detalle para reflejar cambios
     } catch (err) {
-      const e = err as { response?: { status?: number; data?: { detail?: string } } };
-      if (e.response?.status === 404) {
+      if (errorStatus(err) === 404) {
         toast.error('El grupo no existe, ejecútalo primero con el ETL');
       } else {
-        toast.error(e.response?.data?.detail ?? 'No se pudo actualizar el grupo');
+        toast.error(errorDetail(err, 'No se pudo actualizar el grupo'));
       }
     } finally {
       setUpdating(false);
@@ -269,17 +383,6 @@ const GroupsDashboard: React.FC = () => {
   const handleGroupSelect = (groupCod: string) => {
     navigate(`/grupos/${groupCod}`);
   };
-
-  const totalPages = Math.ceil(pubTotal / pubPageSize);
-
-  const handlePubPage = (p: number) => {
-    if (!group?.code) return;
-    fetchGroupPublications(group.code, p);
-  };
-
-  const filteredPubs = search.trim()
-    ? publications.filter((p) => p.title.toLowerCase().includes(search.toLowerCase()))
-    : publications;
 
   return (
     <>
@@ -352,14 +455,64 @@ const GroupsDashboard: React.FC = () => {
 
       <MetricsSection kpiMetrics={kpiMetrics} secondaryMetrics={secondaryMetrics} isLoading={isLoading} />
 
-      {/* Charts row */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <BarChart
+      {/*
+        Tres desgloses en una fila (antes eran 2 en rejilla de 2 y quedaba un
+        hueco). El historial pasa debajo, a ancho completo: es una serie
+        temporal y el eje de años agradece el ancho.
+      */}
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <BreakdownCard
           title="Producción por Tipología"
-          subtitle="Producción científica"
-          data={productionData}
-          isLoading={isLoading}
+          subtitle="Tipo de producto declarado en GrupLAC"
+          meta={
+            produccionGruplac
+              ? `${produccionGruplac.avalados}/${produccionGruplac.total_productos} avalados`
+              : undefined
+          }
+          isLoading={cargandoProduccion}
+          emptyText="Este grupo no tiene producción extraída de GrupLAC todavía."
+          items={(produccionGruplac?.tipos ?? []).map((t) => ({
+            label: t.tipo,
+            value: t.n_productos,
+            hint: t.avalados === t.n_productos ? 'todos avalados' : `${t.avalados} avalados`,
+          }))}
         />
+        <BreakdownCard
+          title="Categorías Minciencias"
+          subtitle="Categoría obtenida por este grupo en convocatoria"
+          // El meta cuenta las publicaciones listadas aquí, no los cruces con
+          // GrupLAC: poner "17 de 103" junto a una lista que suma 11 confundía.
+          meta={
+            produccionGruplac?.categorias.length
+              ? `${produccionGruplac.categorias.reduce((n, c) => n + c.n_pubs, 0)} publicaciones`
+              : undefined
+          }
+          isLoading={cargandoProduccion}
+          emptyText="Ninguna publicación de este grupo aparece en el CSV de Minciencias."
+          items={(produccionGruplac?.categorias ?? []).map((c) => ({
+            label: c.categoria,
+            value: c.n_pubs,
+          }))}
+        />
+        <BreakdownCard
+          title="Categorías proyectadas"
+          subtitle="Estimación del sistema — no avalada por Minciencias"
+          meta={
+            produccionGruplac?.categorias_proyectadas.length
+              ? `${produccionGruplac.categorias_proyectadas.reduce((n, c) => n + c.n_pubs, 0)} publicaciones`
+              : undefined
+          }
+          isLoading={cargandoProduccion}
+          emptyText="Sin proyecciones calculadas para este grupo."
+          items={(produccionGruplac?.categorias_proyectadas ?? []).map((c) => ({
+            label: c.categoria,
+            value: c.n_pubs,
+            hint: c.clase,
+          }))}
+        />
+      </section>
+
+      <section>
         <Card className="p-5">
           <Stack direction="row" align="center" justify="between" className="mb-4">
             <div>
@@ -404,169 +557,47 @@ const GroupsDashboard: React.FC = () => {
             </Badge>
           </div>
 
-          <div className="flex items-center gap-2 w-full md:w-auto">
-            <div className="relative flex-1 md:w-72">
-              <span className="material-symbols-outlined absolute left-2.5 top-1/2 -translate-y-1/2 text-[16px] text-fg-subtle pointer-events-none z-10">
-                search
-              </span>
-              <Input
-                size="sm"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="pl-8"
-                placeholder="Buscar por título…"
-              />
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="flex-shrink-0"
-              leftIcon={<span className="material-symbols-outlined text-[15px]">filter_list</span>}
-            >
-              <span className="hidden sm:inline">Filtrar</span>
-            </Button>
-          </div>
+          <span className="text-xs tabular-nums font-mono text-fg-muted">
+            {pubTotal} publicación{pubTotal === 1 ? '' : 'es'}
+          </span>
         </div>
 
-        {/* Table */}
         <Card className="p-0 overflow-hidden">
-          <div className="overflow-x-auto">
-            <Table stackable>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Año</TableHead>
-                  <TableHead>Título</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead className="hidden md:table-cell">Subtipo</TableHead>
-                  <TableHead className="text-right" />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isFetchingPubs ? (
-                  Array.from({ length: 5 }).map((_, i) => (
-                    <TableRow key={i}>
-                      {[1, 2, 3, 4, 5].map((c) => (
-                        <TableCell key={c}>
-                          <Skeleton className="h-3.5" style={{ width: c === 2 ? '70%' : '40%' }} />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                ) : filteredPubs.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={5} className="py-12 text-center text-sm text-fg-muted">
-                      {pubTotal === 0
-                        ? 'No se encontraron publicaciones para este grupo'
-                        : 'Sin resultados para la búsqueda'}
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredPubs.map((pub, idx) => {
-                    const tipo = pub.categoria_minciencias?.nme_clase_pd ?? '';
-                    const subtipo =
-                      pub.categoria_minciencias?.nme_tipologia_pd ?? pub.publication_type ?? '';
-                    return (
-                      <TableRow key={pub.id ?? `pub-${idx}`} className="group">
-                        <TableCell label="Año" className="w-16">
-                          <span className="font-mono font-medium text-sm text-primary tabular-nums">
-                            {pub.publication_year ?? '—'}
-                          </span>
-                        </TableCell>
-                        <TableCell label="Título" className="max-w-md">
-                          <p className="text-sm font-medium text-fg line-clamp-2">{pub.title}</p>
-                          {pub.source_journal && (
-                            <p className="text-xs text-fg-muted mt-0.5 truncate">{pub.source_journal}</p>
-                          )}
-                        </TableCell>
-                        <TableCell label="Tipo">
-                          {tipo ? (
-                            <TypeBadge type={tipo} />
-                          ) : (
-                            <span className="text-xs text-fg-subtle">—</span>
-                          )}
-                        </TableCell>
-                        <TableCell label="Subtipo" className="hidden md:table-cell">
-                          <span className="text-xs text-fg-muted">{subtipo || '—'}</span>
-                        </TableCell>
-                        <TableCell label="Citas" className="text-right">
-                          {pub.citation_count > 0 && (
-                            <span className="text-xs font-medium text-fg-muted tabular-nums">
-                              {pub.citation_count} cit.
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-
-          {/* Pagination */}
-          <div className="px-4 md:px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 bg-surface-muted/50 border-t border-border">
-            <p className="text-xs text-fg-muted tabular-nums">
-              {pubTotal > 0
-                ? `Mostrando ${(pubPage - 1) * pubPageSize + 1}–${Math.min(
-                    pubPage * pubPageSize,
-                    pubTotal,
-                  )} de ${pubTotal}`
-                : 'Sin publicaciones'}
-            </p>
-            {totalPages > 1 && (
-              <Pagination page={pubPage} totalPages={totalPages} onPage={handlePubPage} />
+          <div className="p-4 md:p-5">
+            {/* DataTable no tiene estado de carga propio. */}
+            {isFetchingPubs ? (
+              <div className="space-y-2">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
+            ) : (
+              <>
+                <PublicacionesFiltroAvanzado
+                  publicaciones={publications}
+                  valor={filtro}
+                  onChange={setFiltro}
+                  resultados={pubsFiltradas.length}
+                />
+                <DataTable
+                  columns={pubColumns}
+                  data={pubsFiltradas}
+                  filterColumn="title"
+                  filterPlaceholder="Buscar por título…"
+                  pageSize={10}
+                />
+                <p className="mt-3 text-xs text-fg-subtle">
+                  <span className="text-accent font-semibold">*</span> Categoría proyectada
+                  automáticamente por el sistema a partir del cuartil de la revista y del acceso
+                  abierto. No está avalada por Minciencias: es una estimación, no la
+                  categorización oficial.
+                </p>
+              </>
             )}
           </div>
         </Card>
       </section>
     </>
-  );
-};
-
-/* ── Pagination ──────────────────────────────────────────────────────── */
-
-const Pagination: React.FC<{
-  page: number;
-  totalPages: number;
-  onPage: (p: number) => void;
-}> = ({ page, totalPages, onPage }) => {
-  const visiblePages = Array.from({ length: Math.min(totalPages, 5) }, (_, i) => {
-    return totalPages <= 5 ? i + 1 : Math.max(1, page - 2) + i;
-  }).filter((p) => p > 0 && p <= totalPages);
-
-  return (
-    <nav className="flex items-center gap-1" aria-label="Paginación">
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => onPage(page - 1)}
-        disabled={page <= 1}
-        aria-label="Página anterior"
-      >
-        <span className="material-symbols-outlined text-[18px]">chevron_left</span>
-      </Button>
-      {visiblePages.map((p) => (
-        <Button
-          key={p}
-          variant={page === p ? 'primary' : 'ghost'}
-          size="icon"
-          className="font-mono tabular-nums"
-          onClick={() => onPage(p)}
-          aria-current={page === p ? 'page' : undefined}
-        >
-          {p}
-        </Button>
-      ))}
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={() => onPage(page + 1)}
-        disabled={page >= totalPages}
-        aria-label="Página siguiente"
-      >
-        <span className="material-symbols-outlined text-[18px]">chevron_right</span>
-      </Button>
-    </nav>
   );
 };
 
