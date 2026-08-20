@@ -4,12 +4,15 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { Button, Spinner } from '@juanarenas31/metrik-ui';
 import ResearcherHeader from '../components/sections/ResearcherHeader';
 import OdsContributionsSection from '../components/sections/OdsContributionsSection';
-import AuthorAnalysisCharts from '../components/sections/AuthorAnalysisCharts';
+import BreakdownCard from '../components/sections/BreakdownCard';
 import AuthorInventorySection from '../components/sections/AuthorInventorySection';
 import AuthorMetricsSection from '../components/sections/AuthorMetricsSection';
-import ProductionByTypologyChart from '../components/sections/ProductionByTypologyChart';
+import AuthorEditDialog from '../components/sections/AuthorEditDialog';
+import AuthorGruposSection from '../components/sections/AuthorGruposSection';
 import Drawer from '../components/ui/Drawer';
+import { Can } from '../auth/AuthProvider';
 import { useResearcherProfile } from '../hooks/useResearcherProfile';
+import { useAuthorGroup } from '../hooks/useAuthorGroup';
 import { useUnifiedSync } from '../hooks/useUnifiedSync';
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -19,16 +22,23 @@ const ResearcherProfile: React.FC = () => {
   const navigate = useNavigate();
   const [yearRange] = useState('2018 – 2025');
   const [showMetrics, setShowMetrics] = useState(false);
+  const [showEdit, setShowEdit] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const { status: syncStatus, result: syncResult, error: syncError, sync, reset: resetSync } = useUnifiedSync();
 
   const {
     profile,
-    productionMetrics,
+    produccion,
+    produccionAnios,
     odsContributions,
     isLoading,
     fetchFullProfile,
   } = useResearcherProfile(id);
+
+  // Tras vincular identidades, los IDs externos suelen quedar en los perfiles
+  // SECUNDARIOS. El grupo los trae agregados; sin él los chips salen vacíos.
+  // `refreshKey` lo revalida tras sincronizar.
+  const { group } = useAuthorGroup(id, refreshKey);
 
   useEffect(() => {
     if (syncStatus === 'success' && id) {
@@ -37,12 +47,23 @@ const ResearcherProfile: React.FC = () => {
     }
   }, [syncStatus]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Si este perfil es secundario, redirigir al principal del grupo: el perfil
+  // canónico de la persona es el principal (sus métricas/pubs ya van sumadas).
+  useEffect(() => {
+    const primary = profile?.primaryAuthorId;
+    if (primary != null && String(primary) !== id) {
+      navigate(`/investigador/${primary}`, { replace: true });
+    }
+  }, [profile?.primaryAuthorId, id, navigate]);
+
+  // KPI de la extracción de GrupLAC. "Avalado" es el chulo de la última
+  // convocatoria; "en nuestra base" son los que emparejaron con una canónica.
   const kpiCards = [
-    { label: 'Nuevo Conocimiento', icon: 'description', value: productionMetrics?.gnc },
-    { label: 'Desarrollo Tecnológico', icon: 'settings', value: productionMetrics?.dti },
-    { label: 'Apropiación, Divulgación', icon: 'group', value: productionMetrics?.asc },
-    { label: 'Formación de Recurso Humano', icon: 'school', value: productionMetrics?.frh },
-    { label: 'Proyectos', icon: 'folder_shared', value: productionMetrics?.projects },
+    { label: 'Productos en GrupLAC', icon: 'inventory_2', value: produccion?.total_productos },
+    { label: 'Avalados', icon: 'verified', value: produccion?.avalados },
+    { label: 'Sin avalar', icon: 'pending', value: produccion?.no_avalados },
+    { label: 'En nuestra base', icon: 'database', value: produccion?.cruzados_en_bd },
+    { label: 'Grupos', icon: 'diversity_3', value: produccion?.grupos?.length },
   ];
 
   return (
@@ -61,7 +82,7 @@ const ResearcherProfile: React.FC = () => {
       </nav>
 
       {/* Researcher header */}
-      <ResearcherHeader researcher={profile} isLoading={isLoading} />
+      <ResearcherHeader researcher={profile} group={group} isLoading={isLoading} />
 
       {/* Action bar */}
       {id && (
@@ -84,6 +105,18 @@ const ResearcherProfile: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 ml-auto">
+            <Can permission="authors:write">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setShowEdit(true)}
+                leftIcon={<span className="material-symbols-outlined text-[16px]">edit</span>}
+                title="Editar perfil e identificadores"
+              >
+                Editar
+              </Button>
+            </Can>
+
             <Button
               variant="secondary"
               size="sm"
@@ -102,70 +135,16 @@ const ResearcherProfile: React.FC = () => {
         </div>
       )}
 
-      {/* Group card */}
-      {(profile?.groupName || isLoading) && (
-        <section className="card overflow-hidden mb-6">
-          <div className="p-6">
-            {isLoading ? (
-              <div className="space-y-3">
-                <div className="h-6 w-64 rounded shimmer" />
-                <div className="h-4 w-80 rounded shimmer" />
-              </div>
-            ) : (
-              <>
-                <div className="flex items-center gap-3 mb-1">
-                  <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 bg-accent-soft">
-                    <span className="material-symbols-outlined text-[16px] text-accent">groups</span>
-                  </div>
-                  <h2 className="text-lg font-semibold tracking-tight text-fg font-display">
-                    {profile!.groupName}
-                    {profile!.groupId && (
-                      <span className="text-sm font-normal ml-2 text-fg-muted font-mono">— {profile!.groupId}</span>
-                    )}
-                  </h2>
-                </div>
-                {profile!.researchLines && profile!.researchLines.length > 0 && (
-                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border">
-                    {profile!.researchLines.slice(0, 1).map((line) => (
-                      <div key={line}>
-                        <p className="text-2xs uppercase font-medium tracking-uppercase mb-2 text-fg-muted">Línea Principal</p>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-accent-soft text-accent">
-                          <span className="w-2 h-2 rounded-full" style={{ background: 'var(--color-accent)' }} />
-                          {line}
-                        </span>
-                      </div>
-                    ))}
-                    {profile!.researchLines.slice(1, 2).map((line) => (
-                      <div key={line}>
-                        <p className="text-2xs uppercase font-medium tracking-uppercase mb-2 text-fg-muted">Línea Secundaria</p>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface-muted text-fg-muted border border-border">
-                          <span className="w-2 h-2 rounded-full" style={{ background: 'var(--chart-6)' }} />
-                          {line}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
-        {/* Production by typology bar chart */}
-        <ProductionByTypologyChart metrics={productionMetrics} yearRange={yearRange} />
-
-        {/* Analysis charts */}
-        {id && <AuthorAnalysisCharts key={`analysis-${refreshKey}`} authorId={id} />}
-      </div>
-
-      {/* Production KPIs */}
+      {/* Production KPIs — el resumen numérico va antes que los gráficos */}
       <section className="mb-6">
-        <h3 className="text-lg font-semibold mb-5 tracking-tight text-fg font-display">
-          Producción Investigativa
-        </h3>
+        <div className="flex items-baseline justify-between mb-4">
+          <h3 className="text-lg font-semibold tracking-tight text-fg font-display">
+            Producción Investigativa
+          </h3>
+          {produccionAnios && (
+            <span className="text-xs tabular-nums font-mono text-fg-muted">{produccionAnios}</span>
+          )}
+        </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 lg:gap-4">
           {kpiCards.map((card) => (
             <div key={card.label} className="card p-5">
@@ -190,6 +169,105 @@ const ResearcherProfile: React.FC = () => {
           ))}
         </div>
       </section>
+
+      {/*
+        Cuerpo en dos carriles: los gráficos piden ancho, el contexto de grupos
+        no. Sin `items-start` las columnas se estiran a la misma altura, y el
+        grafo crece con `flex-1` hasta igualar la suma de las dos tarjetas de
+        la izquierda. Por eso tampoco hay `sticky`: no queda hueco que fijar.
+      */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+        <div className="lg:col-span-2 flex flex-col gap-5">
+          <BreakdownCard
+            title="Producción por Tipología"
+            subtitle="Tipo de producto declarado en GrupLAC"
+            meta={produccionAnios ?? yearRange}
+            isLoading={isLoading}
+            emptyText="Sin producción declarada en GrupLAC."
+            items={(produccion?.tipos ?? []).map((t) => ({
+              label: t.tipo,
+              value: t.n_productos,
+              hint: t.avalados === t.n_productos ? 'todos avalados' : `${t.avalados} avalados`,
+            }))}
+          />
+          <BreakdownCard
+            title="Categorías Minciencias"
+            subtitle="Categoría obtenida en convocatoria — solo lo que cruzó con el CSV oficial"
+            isLoading={isLoading}
+            emptyText="Ninguna de sus publicaciones aparece en el CSV de Minciencias."
+            items={(produccion?.categorias ?? []).map((c) => ({
+              label: c.categoria,
+              value: c.n_pubs,
+            }))}
+          />
+        </div>
+
+        <aside className="flex flex-col gap-5 min-h-0">
+          {id && (
+            <AuthorGruposSection
+              key={`grupos-${refreshKey}`}
+              authorId={id}
+              authorName={profile?.name}
+              grupos={produccion?.grupos ?? []}
+              className="card p-5 flex-1 flex flex-col min-h-0"
+              grafoClassName="flex-1 min-h-[16rem] w-full"
+            />
+          )}
+
+          {/* Group card */}
+          {(profile?.groupName || isLoading) && (
+            <section className="card overflow-hidden">
+              <div className="p-5">
+                {isLoading ? (
+                  <div className="space-y-3">
+                    <div className="h-6 w-3/4 rounded shimmer" />
+                    <div className="h-4 w-full rounded shimmer" />
+                  </div>
+                ) : (
+                  <>
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 bg-accent-soft">
+                        <span className="material-symbols-outlined text-[16px] text-accent">groups</span>
+                      </div>
+                      <div className="min-w-0">
+                        <h2 className="text-base font-semibold tracking-tight text-fg font-display leading-snug">
+                          {profile!.groupName}
+                        </h2>
+                        {profile!.groupId && (
+                          <span className="text-xs text-fg-muted font-mono">{profile!.groupId}</span>
+                        )}
+                      </div>
+                    </div>
+                    {/* Una columna: en el carril lateral no cabe la rejilla de dos. */}
+                    {profile!.researchLines && profile!.researchLines.length > 0 && (
+                      <div className="mt-4 flex flex-col gap-4 pt-4 border-t border-border">
+                        {profile!.researchLines.slice(0, 1).map((line) => (
+                          <div key={line}>
+                            <p className="text-2xs uppercase font-medium tracking-uppercase mb-2 text-fg-muted">Línea Principal</p>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-accent-soft text-accent">
+                              <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: 'var(--color-accent)' }} />
+                              {line}
+                            </span>
+                          </div>
+                        ))}
+                        {profile!.researchLines.slice(1, 2).map((line) => (
+                          <div key={line}>
+                            <p className="text-2xs uppercase font-medium tracking-uppercase mb-2 text-fg-muted">Línea Secundaria</p>
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-surface-muted text-fg-muted border border-border">
+                              <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: 'var(--chart-6)' }} />
+                              {line}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </section>
+          )}
+        </aside>
+      </div>
 
       {/* ODS */}
       <OdsContributionsSection odsContributions={odsContributions} isLoading={isLoading} />
@@ -222,6 +300,17 @@ const ResearcherProfile: React.FC = () => {
           </div>,
           document.body,
         )}
+
+      {/* Edit dialog */}
+      <AuthorEditDialog
+        open={showEdit}
+        onOpenChange={setShowEdit}
+        profile={profile}
+        onSaved={() => {
+          if (id) fetchFullProfile(id);
+          setRefreshKey((k) => k + 1); // re-monta la sección de grupos
+        }}
+      />
 
       {/* Metrics drawer */}
       {id && (

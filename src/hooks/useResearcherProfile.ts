@@ -8,8 +8,8 @@ import type {
   Certification,
   Researcher,
   ODS,
-  ProductionMetrics,
 } from '../types';
+import type { AuthorProduccionGruplac } from '../types/authors';
 
 /**
  * useResearcherProfile Hook
@@ -20,7 +20,9 @@ export const useResearcherProfile = (researcherId?: string) => {
   const [profile, setProfile] = useState<ResearcherProfile | undefined>();
   const [publications, setPublications] = useState<Publication[]>([]);
   const [totalPublications, setTotalPublications] = useState<number>(0);
-  const [productionMetrics, setProductionMetrics] = useState<ProductionMetrics | undefined>();
+  const [produccion, setProduccion] = useState<AuthorProduccionGruplac | undefined>();
+  // Rango real de los datos, no el fijo "2018 – 2025" que hay hardcodeado.
+  const [produccionAnios, setProduccionAnios] = useState<string | undefined>();
   const [projects, setProjects] = useState<ResearchProject[]>([]);
   const [experience, setExperience] = useState<WorkExperience[]>([]);
   const [certifications, setCertifications] = useState<Certification[]>([]);
@@ -46,9 +48,11 @@ export const useResearcherProfile = (researcherId?: string) => {
         wosId: data.wos_id,
         cvlacId: data.cvlac_id,
         googleScholarId: data.google_scholar_id ?? null,
+        externalIdsAll: data.external_ids_all ?? {},
         cedula: data.cedula ?? null,
         isInstitutional: data.is_institutional,
         publicationCount: data.pub_count,
+        primaryAuthorId: data.primary_author_id ?? null,
         createdAt: data.created_at,
         updatedAt: data.updated_at,
         // Optional fields from API
@@ -121,15 +125,14 @@ export const useResearcherProfile = (researcherId?: string) => {
   // Fetch production metrics from /authors/{id}/metrics
   const fetchProductionMetrics = useCallback(async (researcherId: string) => {
     try {
-      const data = await api.getAuthorMetrics(researcherId);
-      const metrics: ProductionMetrics = {
-        gnc: data.gnc ?? data.nuevo_conocimiento ?? 0,
-        dti: data.dti ?? data.desarrollo_tecnologico ?? 0,
-        asc: data.asc ?? data.apropiacion ?? 0,
-        frh: data.frh ?? data.formacion ?? 0,
-        projects: data.projects ?? data.proyectos ?? 0,
-      };
-      setProductionMetrics(metrics);
+      // Fuente: la EXTRACCIÓN de GrupLAC, no el CSV nacional de Minciencias.
+      // El CSV traía 417 grupos de todo el país; la extracción trae los 31
+      // institucionales que de verdad declararon la publicación.
+      const data = await api.getAuthorProduccionGruplac(researcherId);
+      setProduccion(data);
+      setProduccionAnios(
+        data.anio_min && data.anio_max ? `${data.anio_min} – ${data.anio_max}` : undefined,
+      );
     } catch (err) {
       console.error('Error fetching production metrics:', err);
     }
@@ -221,7 +224,8 @@ export const useResearcherProfile = (researcherId?: string) => {
     profile,
     publications,
     totalPublications,
-    productionMetrics,
+    produccion,
+    produccionAnios,
     projects,
     experience,
     certifications,
