@@ -13,12 +13,21 @@ import type {
   CentroDetalle,
   CentroInput,
   AsociarGruposResult,
+  AddByDoiResponse,
+  Institution,
+  PublicationDetailRead,
+  AuthorInventoryResponse,
 } from '../types';
 import type {
+  ExcludePublicationRef,
+  ExcludePublicationResult,
+  PublicationExistsResult,
+} from '../types/publications';
+import type {
   AuthorGroup,
+  AuthorRead,
   LinkAuthorsResult,
   UnlinkAuthorsResult,
-  AuthorInventoryResponse,
   AuthorPublication,
   Coauthor,
   SharedPublicationsResponse,
@@ -26,7 +35,24 @@ import type {
   IdsCoverage,
   DuplicateGroup,
   SimilarAuthor,
+  ExternalIdConflict,
+  AuthorUpdateRequest,
+  AuthorUpdateResponse,
+  AuthorGruposResponse,
+  AuthorProduccionGruplac,
+  AuthorProduccionTipologia,
+  GrupoProduccionGruplac,
+  ProyeccionResumen,
+  GrupoRead,
+  GrupoGruplac,
 } from '../types/authors';
+import type { PlatformConfigResponse, PlatformConfigSection } from '../types/config';
+import type { JobRun } from '../types/jobs';
+import type {
+  InstitutionalityResult,
+  ExclusionEntry,
+  AnalyzeSummary,
+} from '../types/institutionality';
 
 /**
  * Params aceptados por GET /revistas/filtrar.
@@ -53,20 +79,10 @@ export interface FiltroRevistasParams {
 
 /**
  * Params aceptados por GET /revistas/filtrar/excel.
- * Subconjunto de FiltroRevistasParams: el endpoint NO acepta aún
- * qs_broad / qs_subject / asjc_code / cuartil / editorial.
+ * Aplica exactamente los mismos filtros que /revistas/filtrar, para que
+ * el Excel exportado coincida con lo que ve el usuario en pantalla.
  */
-export interface FiltroRevistasExcelParams {
-  areas?: string[] | number[] | string;
-  tipo?: string;
-  open_access?: boolean;
-  frecuencia?: string;
-  pais?: string;
-  cobertura_desde?: number;
-  cobertura_hasta?: number;
-  apc_min?: number;
-  apc_max?: number;
-}
+export type FiltroRevistasExcelParams = FiltroRevistasParams;
 
 /**
  * Serializa params al formato esperado por los endpoints de revistas:
@@ -176,8 +192,27 @@ grupalcAxiosInstance.interceptors.response.use(
     if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
       throw error;
     }
+    // Mismo contrato que axiosInstance: el JWT es el del auth central (:8000), así que
+    // 401 → token muerto: limpia y manda a login. 403 → falta `grupos:write`: avisa.
+    if (error.response?.status === 401) {
+      clearToken();
+      if (!location.pathname.startsWith('/login')) location.href = '/login';
+    } else if (error.response?.status === 403) {
+      // El backend manda { detail: "Permiso insuficiente. Requiere: grupos:write" }.
+      const detail = error.response.data?.detail;
+      toast.error(typeof detail === 'string' && detail ? detail : 'No tienes permiso para esta acción');
+    }
     if (error.response) {
-      throw new Error(`API Error: ${error.response.status} ${error.response.statusText || error.message}`);
+      // Prioriza el `detail` de FastAPI ({ "detail": "..." }) y propaga status + detail
+      // para que las vistas puedan distinguir 404/409/422 y mostrar el mensaje real.
+      const detail = error.response.data?.detail;
+      const msg = typeof detail === 'string' && detail
+        ? detail
+        : `API Error: ${error.response.status} ${error.response.statusText || error.message}`;
+      const err = new Error(msg) as Error & { status?: number; detail?: unknown };
+      err.status = error.response.status;
+      err.detail = detail;
+      throw err;
     } else if (error.request) {
       throw new Error('No response from server');
     } else {
@@ -238,6 +273,101 @@ export const api = {
     return response.data;
   },
 
+  /**
+   * Editar perfil de autor. PATCH /authors/id/{id}  🔒 authors:write
+   * El backend valida cada URL contra su plataforma; los campos que no superan
+   * `min_match_rate` vuelven en `skipped_fields` (reenviar con force=true).
+   */
+  async updateAuthorProfile(
+    authorId: string | number,
+    body: AuthorUpdateRequest,
+  ): Promise<AuthorUpdateResponse> {
+    const response = await axiosInstance.patch(`/authors/id/${authorId}`, body);
+    return response.data;
+  },
+
+  /** Grupos declarados del autor (editables). GET /authors/id/{id}/grupos */
+  async getAuthorGrupos(authorId: string | number): Promise<GrupoRead[]> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/grupos`);
+    return response.data;
+  },
+
+  /**
+   * Sugerencias: grupos GrupLAC que comparten identificador con el autor.
+   * GET /authors/id/{id}/grupos-gruplac — no guarda nada.
+   * Ya vienen filtrados por vinculación vigente; `incluirInactivos` trae también
+   * aquellos de los que el investigador ya salió (llegan con `activo: false`).
+   */
+  async getAuthorGruposGruplac(
+    authorId: string | number,
+    incluirInactivos = false,
+  ): Promise<GrupoGruplac[]> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/grupos-gruplac`, {
+      params: incluirInactivos ? { incluir_inactivos: true } : undefined,
+    });
+    return response.data;
+  },
+
+  /** Catálogo de grupos para el selector. GET /authors/grupos?q= */
+  async searchGrupos(q: string, signal?: AbortSignal): Promise<GrupoRead[]> {
+    const response = await axiosInstance.get('/authors/grupos', { params: { q }, signal });
+    return response.data;
+  },
+
+  /**
+   * Grupos derivados de las publicaciones del autor — solo lectura.
+   * GET /authors/id/{id}/grupos-minciencias
+   */
+  async getAuthorGruposMinciencias(authorId: string | number): Promise<AuthorGruposResponse> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/grupos-minciencias`);
+    return response.data;
+  },
+
+  /**
+   * Producción del autor por tipología Minciencias (GNC/DTI/ASC/FRH) más el
+   * desglose por categoría obtenida. Alimenta el gráfico "Producción por
+   * Tipología" y los KPI del perfil.
+   * GET /authors/id/{id}/produccion-tipologia
+   */
+  async getAuthorProduccionTipologia(
+    authorId: string | number,
+  ): Promise<AuthorProduccionTipologia> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/produccion-tipologia`);
+    return response.data;
+  },
+
+  /**
+   * Producción del autor según la EXTRACCIÓN de GrupLAC: tipo de producto,
+   * avalados y los grupos institucionales que la declararon.
+   * GET /authors/id/{id}/produccion-gruplac
+   */
+  async getAuthorProduccionGruplac(
+    authorId: string | number,
+  ): Promise<AuthorProduccionGruplac> {
+    const response = await axiosInstance.get(`/authors/id/${authorId}/produccion-gruplac`);
+    return response.data;
+  },
+
+  /**
+   * Lo mismo para un grupo. `cod` admite el nro de GrupLAC o el código COL….
+   * GET /sources/gruplac/grupos/{cod}/produccion
+   */
+  async getGrupoProduccionGruplac(cod: string): Promise<GrupoProduccionGruplac> {
+    const response = await axiosInstance.get(`/sources/gruplac/grupos/${cod}/produccion`);
+    return response.data;
+  },
+
+  /**
+   * Producción proyectada de la institución por categoría (ART_*). Estimación
+   * a partir del cuartil de la revista y del acceso abierto, no la
+   * categorización oficial de Minciencias.
+   * GET /publications/proyeccion/resumen
+   */
+  async getProyeccionResumen(): Promise<ProyeccionResumen> {
+    const response = await axiosInstance.get('/publications/proyeccion/resumen');
+    return response.data;
+  },
+
 
     /**
    * Obtener autores de una publicación
@@ -254,6 +384,20 @@ export const api = {
   async getAuthors(params?: { skip?: number; limit?: number; search?: string }) {
     const response = await axiosInstance.get('/authors', { params });
     return response.data;
+  },
+
+  /**
+   * Lista paginada de autores. Params reales del backend (page/page_size),
+   * a diferencia de getAuthors (skip/limit, que el backend ignora).
+   */
+  async listAuthors(params?: {
+    page?: number; page_size?: number; search?: string;
+    is_institutional?: boolean; has_orcid?: boolean; min_pubs?: number;
+  }) {
+    const response = await axiosInstance.get('/authors', { params });
+    return response.data as {
+      items: AuthorRead[]; total: number; page: number; page_size: number; pages: number;
+    };
   },
 
   /**
@@ -430,6 +574,9 @@ export const api = {
     con_datos_abiertos?: boolean;
     page?: number;
     page_size?: number;
+    /** publication_year | title | citation_count | publication_type | source_journal | created_at */
+    order_by?: string;
+    order?: 'asc' | 'desc';
   }) {
     const response = await axiosInstance.get('/publications', { params });
     return response.data;
@@ -463,8 +610,18 @@ export const api = {
   /**
    * Get full detail of a single canonical publication
    */
-  async getPublicationById(id: string | number) {
+  async getPublicationById(id: string | number): Promise<PublicationDetailRead> {
     const response = await axiosInstance.get(`/publications/${id}`);
+    return response.data;
+  },
+
+  /**
+   * ¿Existe ya esta publicación? GET /publications/exists
+   * Resuelve un DOI al id canónico interno. El DOI se envía tal cual: la
+   * normalización es del servidor.
+   */
+  async checkPublicationExists(params: { doi?: string; title?: string; year?: number }): Promise<PublicationExistsResult> {
+    const response = await axiosInstance.get('/publications/exists', { params });
     return response.data;
   },
 
@@ -519,10 +676,24 @@ export const api = {
     return response.data;
   },
 
+  /** IDs externos compartidos por personas distintas. GET /authors/external-id-conflicts */
+  async getExternalIdConflicts(params?: { page?: number; page_size?: number }): Promise<{ items: ExternalIdConflict[]; total: number }> {
+    const response = await axiosInstance.get('/authors/external-id-conflicts', { params });
+    return response.data;
+  },
+
+  /** Asigna un id externo a su dueño y lo quita del resto. POST /authors/external-id-conflicts/resolve */
+  async resolveExternalIdConflict(source: string, external_id: string, keep_author_id: number): Promise<unknown> {
+    const response = await axiosInstance.post('/authors/external-id-conflicts/resolve', {
+      source, external_id, keep_author_id,
+    });
+    return response.data;
+  },
+
   /**
    * Inventario del autor con toggle de consolidación.
-   * include_linked=false (default) → solo el perfil consultado.
-   * include_linked=true  → consolida todo el grupo; `author` = perfil principal.
+   * include_linked=true (DEFAULT) → consolida todo el grupo; `author` = perfil principal.
+   * include_linked=false → solo el perfil consultado.
    * GET /authors/inventory?author_id=...
    */
   async getAuthorInventoryGroup(
@@ -534,6 +705,7 @@ export const api = {
       year?: number;
       publication_type?: string;
       source?: string;
+      institutional_only?: boolean;
     },
     signal?: AbortSignal,
   ): Promise<AuthorInventoryResponse> {
@@ -710,6 +882,31 @@ export const api = {
   async enrichByDoi(doi: string) {
     const response = await axiosInstance.post('/publications/enrich-by-doi', { doi }, { timeout: 30000 });
     return response.data;
+  },
+
+  /**
+   * Alta de publicaciones institucionales por DOI. 🔒 publications:write
+   * POST /publications/add-by-doi — máx. 50 DOIs; cada uno consulta OpenAlex +
+   * Scopus + WoS, así que la respuesta puede tardar minutos: timeout de 5 min.
+   */
+  async addPublicationsByDoi(
+    dois: string[],
+    institutionId?: number,
+  ): Promise<AddByDoiResponse> {
+    const response = await axiosInstance.post(
+      '/publications/add-by-doi',
+      institutionId ? { dois, institution_id: institutionId } : { dois },
+      { timeout: 300_000 },
+    );
+    return response.data;
+  },
+
+  /** Catálogo de instituciones. GET /catalogs/institutions */
+  async listInstitutions(params?: { search?: string; page_size?: number }): Promise<Institution[]> {
+    const response = await axiosInstance.get('/catalogs/institutions', {
+      params: { page_size: 500, ...params },
+    });
+    return response.data?.items ?? response.data ?? [];
   },
 
   async getActionQueue(params?: { limit?: number }) {
@@ -909,6 +1106,19 @@ export const api = {
     return response.data;
   },
 
+  /**
+   * Integrantes de un centro (unión de los integrantes de sus grupos), cada uno
+   * con el contexto de su grupo y su historial de categorías.
+   * GET /centros/{id}/integrantes  ·  404 si el centro no existe.
+   */
+  async getCentroIntegrantes(
+    id: number,
+    signal?: AbortSignal,
+  ): Promise<import('../types/gruplacAdmin').CentroIntegrante[]> {
+    const response = await grupalcAxiosInstance.get(`/centros/${id}/integrantes`, { signal });
+    return response.data;
+  },
+
   async createCentro(body: CentroInput): Promise<Centro> {
     const response = await grupalcAxiosInstance.post('/centros', body);
     return response.data;
@@ -964,6 +1174,18 @@ export const api = {
    */
   async getGrupalcInstituciones(signal?: AbortSignal) {
     const response = await grupalcAxiosInstance.get('/gruplac/instituciones', { signal });
+    return response.data;
+  },
+
+  /**
+   * Actualiza la clasificación de una institución (empresa / institucion / canónica).
+   * PATCH /gruplac/instituciones/{id}  🔒 grupos:write  ·  404 si no existe.
+   */
+  async updateInstitucionClasificacion(
+    id: number,
+    body: import('../types/gruplacAdmin').InstitucionClasificacionInput,
+  ): Promise<import('../types/gruplacAdmin').InstitucionCatalogo> {
+    const response = await grupalcAxiosInstance.patch(`/gruplac/instituciones/${id}`, body);
     return response.data;
   },
 
@@ -1134,6 +1356,143 @@ export const api = {
       timeout: 90_000,
     });
     return response.data as Blob;
+  },
+
+  // ── Configuración de plataformas (admin) ────────────────────────────────────
+
+  /**
+   * Configuración efectiva de todas las plataformas. Secretos enmascarados
+   * (value=null, configured=bool). GET /config — requiere admin:manage.
+   */
+  async getPlatformConfig(): Promise<PlatformConfigResponse> {
+    const response = await axiosInstance.get('/config');
+    return response.data;
+  },
+
+  /**
+   * Actualiza una sección. `value=null` resetea al default; secreto vacío = no
+   * cambia. PUT /config/{section} — requiere admin:manage.
+   */
+  async updatePlatformConfig(
+    section: string,
+    values: Record<string, unknown>,
+  ): Promise<PlatformConfigSection> {
+    const response = await axiosInstance.put(`/config/${section}`, values);
+    return response.data;
+  },
+
+  // ── Estado de jobs en background ────────────────────────────────────────────
+
+  /**
+   * Historial de jobs en background (reconciliación / sync / enrich) con su
+   * estado y errores. GET /pipeline/jobs — requiere pipeline:run.
+   */
+  async getJobRuns(params?: { job_type?: string; limit?: number }): Promise<JobRun[]> {
+    const response = await axiosInstance.get('/pipeline/jobs', { params });
+    return response.data;
+  },
+
+  // ── Institucionalidad por autoría + exclusiones ─────────────────────────────
+
+  /** Sube el Excel de contratados (reemplaza la base). POST /institutionality/personnel */
+  async uploadInstitutionalPersonnel(file: File): Promise<{ personnel_loaded: number }> {
+    const form = new FormData();
+    form.append('file', file);
+    const response = await axiosInstance.post('/institutionality/personnel', form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    return response.data;
+  },
+
+  /** Cuántos contratados hay cargados. GET /institutionality/personnel/count */
+  async getInstitutionalPersonnelCount(): Promise<{ count: number }> {
+    const response = await axiosInstance.get('/institutionality/personnel/count');
+    return response.data;
+  },
+
+  /**
+   * Sincroniza los contratados desde gruplac-scrap (con ORCID) — habilita el
+   * match por ORCID exacto. POST /institutionality/personnel/sync-gruplac
+   */
+  async syncInstitutionalPersonnelGruplac(): Promise<{ personnel_loaded: number; with_orcid: number }> {
+    const response = await axiosInstance.post('/institutionality/personnel/sync-gruplac');
+    return response.data;
+  },
+
+  /** Corre el índice y persiste scores (queda como job). POST /institutionality/analyze */
+  async analyzeInstitutionality(): Promise<AnalyzeSummary> {
+    const response = await axiosInstance.post('/institutionality/analyze');
+    return response.data;
+  },
+
+  /** Resultados del índice con estado actual. GET /institutionality/results */
+  async getInstitutionalityResults(params?: {
+    page?: number; page_size?: number; max_score?: number; clasificacion?: string;
+  }): Promise<{ items: InstitutionalityResult[]; total: number }> {
+    const response = await axiosInstance.get('/institutionality/results', { params });
+    return response.data;
+  },
+
+  /** Exporta los resultados del índice a Excel (.xlsx). GET /institutionality/results/export */
+  async exportInstitutionalityResults(params?: {
+    max_score?: number; clasificacion?: string; reviewed?: boolean; excluded?: boolean; reason?: string;
+  }): Promise<Blob> {
+    const response = await axiosInstance.get('/institutionality/results/export', {
+      params,
+      responseType: 'blob',
+      timeout: 90_000,
+    });
+    return response.data as Blob;
+  },
+
+  /** Marcar/desmarcar revisada en la cola. POST /institutionality/results/{id}/reviewed */
+  async setInstitutionalityReviewed(pubId: number, value: boolean): Promise<unknown> {
+    const response = await axiosInstance.post(`/institutionality/results/${pubId}/reviewed`, { value });
+    return response.data;
+  },
+
+  /** Excluir (no institucional): oculta + blacklist. POST /publications/{id}/exclude */
+  async excludePublication(pubId: number, reason?: string): Promise<unknown> {
+    const response = await axiosInstance.post(`/publications/${pubId}/exclude`, { reason });
+    return response.data;
+  },
+
+  /**
+   * Excluir por id y/o DOI. POST /publications/exclude
+   * Para cuando NO se tiene el id interno (el curador llega con un DOI de un
+   * reporte). Con el id a mano, `excludePublication` sigue siendo el camino.
+   * El DOI lo normaliza el servidor: se envía tal cual lo pegó el usuario.
+   */
+  async excludePublicationByRef(body: ExcludePublicationRef): Promise<ExcludePublicationResult> {
+    const response = await axiosInstance.post('/publications/exclude', body);
+    return response.data;
+  },
+
+  /** Revertir exclusión. POST /publications/{id}/include */
+  async includePublication(pubId: number): Promise<unknown> {
+    const response = await axiosInstance.post(`/publications/${pubId}/include`);
+    return response.data;
+  },
+
+  /** Blacklist de exclusiones. GET /publications/exclusions */
+  async getExclusions(params?: { page?: number; page_size?: number }): Promise<{ items: ExclusionEntry[]; total: number }> {
+    const response = await axiosInstance.get('/publications/exclusions', { params });
+    return response.data;
+  },
+
+  // ── Bitácora / Audit Trail ──────────────────────────────────────────────────
+
+  /**
+   * Consulta la bitácora del sistema (solo lectura). GET /audit — requiere audit:read.
+   * Params vacíos/undefined se omiten (axios ya los descarta). Paginación server-side
+   * con limit/offset; la respuesta trae `total` para calcular las páginas.
+   */
+  async getAudit(
+    params?: import('../types/audit').AuditParams,
+    signal?: AbortSignal,
+  ): Promise<import('../types/audit').AuditResponse> {
+    const response = await axiosInstance.get('/audit', { params, signal });
+    return response.data;
   },
 };
 

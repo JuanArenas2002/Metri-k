@@ -123,6 +123,12 @@ export interface Researcher {
   timeActive?: string;
   /** Última categoría Minciencias del integrante (si el backend la expone). */
   categoria?: string | null;
+  /** Identificadores del integrante (CvLAC, ORCID, …) con su URL. */
+  identificadores?: { tipo: string; url: string }[];
+  /** Redes sociales del integrante con su URL. */
+  redes_sociales?: { red_social: string; url: string }[];
+  /** Periodos de vinculación del integrante al grupo. */
+  periodos?: { fecha_inicio: string | null; fecha_fin: string | null; estado: boolean | null; tiempo_activo: string | null }[];
 }
 
 // KPI Types
@@ -277,9 +283,16 @@ export interface ResearcherProfile {
   wosId?: string;
   cvlacId?: string;
   googleScholarId?: string | null;
+  /**
+   * TODOS los ids por plataforma: `{ scopus: ['111','222'] }`. Los campos
+   * sueltos de arriba solo traen el principal de cada fuente.
+   */
+  externalIdsAll?: Record<string, string[]>;
   cedula?: string | null;
   isInstitutional: boolean;
   publicationCount: number;
+  /** Si no es null, este perfil es secundario y apunta al principal del grupo. */
+  primaryAuthorId?: number | null;
   createdAt: string;
   updatedAt: string;
   // Optional fields (for future expansion)
@@ -403,8 +416,11 @@ export interface InventoryYearSummary {
 }
 
 export interface InventorySummaryData {
+  /** De TODO el inventario de la persona, no de la página devuelta. */
   total_products: number;
   total_citations: number;
+  /** Opcional: backends anteriores a este campo no lo envían. */
+  total_open_access?: number;
   by_type: InventoryTypeSummary[];
   by_source: InventorySourceSummary[];
   by_year: InventoryYearSummary[];
@@ -446,6 +462,7 @@ export interface PublicationRead {
   citation_count: number;
   citations_by_source?: Record<string, number> | null;
   is_open_access?: boolean;
+  is_institutional?: boolean;
   institutional_authors_count?: number;
   sources_count?: number;
   field_provenance?: Record<string, string>;
@@ -453,6 +470,19 @@ export interface PublicationRead {
   source_links?: Record<string, string>;
   estado?: EstadoPublicacion | null;
   categoria_minciencias?: CategoriaMinciencias | null;
+  /** Categoría obtenida en convocatoria: "Artículos de investigación Con Calidad A1". */
+  nme_categoria_pd?: string | null;
+  /** Tipo de producto tal y como lo declara el grupo en GrupLAC. */
+  gruplac_product_type?: string | null;
+  /** Chulo de avalado en la última convocatoria. null si no está en GrupLAC. */
+  gruplac_avalado?: boolean | null;
+  /**
+   * Categoría PROYECTADA por el sistema (ART_OPEN_A1, ART_B…). Solo se muestra
+   * cuando no hay `nme_categoria_pd` oficial, y siempre marcada con asterisco.
+   */
+  categoria_proyectada?: string | null;
+  /** Cuartil con el que se proyectó (Q1..Q4). */
+  cuartil_proyectado?: string | null;
 }
 
 export interface CategoriaMinciencias {
@@ -490,6 +520,13 @@ export interface PublicationFilters {
   con_datos_abiertos?: boolean;
   page?: number;
   page_size?: number;
+  /**
+   * Orden aplicado en el SERVIDOR, sobre el conjunto filtrado completo (no
+   * sobre la página). Columnas admitidas: publication_year | title |
+   * citation_count | publication_type | source_journal | created_at.
+   */
+  order_by?: string;
+  order?: 'asc' | 'desc';
 }
 
 export interface PublicationsPaginatedResponse {
@@ -507,6 +544,7 @@ export interface PublicationAuthor {
   author_id: number;
   author_name: string;
   is_institutional: boolean;
+  is_corresponding?: boolean;
   author_position: number;
   orcid?: string;
   scopus_id?: string;
@@ -806,6 +844,25 @@ export interface RevistaMetricaAnual {
   categorias?: RevistaCategoriaMetrica[] | string;
 }
 
+/** Historial de clasificación Publindex (Minciencias) por convocatoria. */
+export interface RevistaPublindexHistorial {
+  ibn?: string;
+  clasificacion?: string; // A1 | A2 | B | C
+  issn?: string;
+  vigencia?: string; // p.ej. "2021 - 2023"
+}
+export interface RevistaPublindexHomologada {
+  calificacion?: string; // A1 | A2 | B | C
+  vigencia?: string;
+  sires?: string;
+}
+/** Bloque Publindex del servicio de Revistas. `null` = la revista NO pertenece a Publindex. */
+export interface RevistaPublindex {
+  clasificacion_actual?: string | null;
+  historial?: RevistaPublindexHistorial[];
+  homologadas_historial?: RevistaPublindexHomologada[];
+}
+
 export interface RevistaRead {
   source_id?: string;
   titulo: string;
@@ -827,11 +884,14 @@ export interface RevistaRead {
   frecuencia?: string | null;
   notas?: string | null;
   cobertura?: RevistaCoberturaItem[];
+  scopus_activa?: boolean | null;
+  descontinuada_scopus?: boolean | null;
   apc_usd?: number | null;
   fuentes?: RevistaFuente;
   metrica_del_anio?: RevistaMetricaAnual | null;
   anio_consultado?: number;
   anio_encontrado?: number;
+  publindex?: RevistaPublindex | null;
 }
 
 export interface RevistaSearchItem {
@@ -907,4 +967,57 @@ export interface RevistaFiltroResponse {
   resultados: RevistaFiltroItem[];
   offset?: number;
   limit?: number;
+}
+
+/* ── Alta de publicaciones por DOI (POST /publications/add-by-doi) ────────── */
+
+/** Detalle por plataforma consultada. */
+export interface PlatformHit {
+  found: boolean;
+  source_id?: string;
+  citations?: number;
+  error?: string;
+}
+
+export type AddByDoiStatus = 'created' | 'updated' | 'not_found' | 'error' | 'invalid_doi';
+
+/** Una fila del resultado. Los campos varían según `status`. */
+export interface AddByDoiItem {
+  /** Normalizado, salvo en `invalid_doi`: ahí viene tal como lo pegó el usuario. */
+  doi: string;
+  status: AddByDoiStatus;
+  error?: string;
+  canonical_id?: number;
+  title?: string;
+  platforms?: Record<string, PlatformHit>;
+  records_ingested?: number;
+  institutional_authors_count?: number;
+  institutional_authors?: { author_id: number; name: string }[];
+  warning?: string | null;
+}
+
+export interface AddByDoiResumen {
+  created: number;
+  updated: number;
+  not_found: number;
+  error: number;
+  invalid_doi: number;
+}
+
+export interface AddByDoiResponse {
+  total_recibidos: number;
+  total_procesados: number;
+  resumen: AddByDoiResumen;
+  /** Publicaciones marcadas institucionales sin ningún autor institucional. */
+  sin_autor_institucional: number;
+  results: AddByDoiItem[];
+}
+
+/** Institución del catálogo (GET /catalogs/institutions). */
+export interface Institution {
+  id: number;
+  name: string;
+  ror_id?: string | null;
+  country?: string | null;
+  type?: string | null;
 }
